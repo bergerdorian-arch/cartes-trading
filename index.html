@@ -16,20 +16,20 @@
 <style>
 @font-face{font-family:Onest;src:url(onest.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{color-scheme:light dark;--bg:light-dark(#edf1f4,#0b141c);--ink:light-dark(#0c1620,#f1f5f8);--soft:light-dark(#4d5b67,#a3b2be);--panel:light-dark(#fff,#16232e);--press:light-dark(#dfe6eb,#213240);--glass:light-dark(#ffffffd9,#1b2a37d9);
---risque:#ff7a55;--strategie:#82b1ff;--discipline:#ffcf3f;--intraday:#5fdcb8;--news:#ff9ecb;--k:#0c1620;--ease:cubic-bezier(.32,.72,0,1);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+--risque:#ff7a55;--strategie:#82b1ff;--discipline:#ffcf3f;--intraday:#5fdcb8;--news:#ff9ecb;--quant:#c3a6ff;--k:#0c1620;--ease:cubic-bezier(.32,.72,0,1);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
 h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
 h1,h2,h3{line-height:1.1;letter-spacing:-.025em;font-weight:700;text-wrap:balance}
-button,input,select{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button{cursor:pointer;border:0;background:none;padding:0;text-align:left}
 svg{display:block}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.risque{--c:var(--risque)}.strategie{--c:var(--strategie)}.discipline{--c:var(--discipline)}.intraday{--c:var(--intraday)}.news{--c:var(--news)}
+.risque{--c:var(--risque)}.strategie{--c:var(--strategie)}.discipline{--c:var(--discipline)}.intraday{--c:var(--intraday)}.news{--c:var(--news)}.quant{--c:var(--quant)}
 .ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* Ouverture */
@@ -55,7 +55,7 @@ h1{font-size:32px}.head h1{font-size:23px;flex:1}
 .view h2{font-size:22px;margin:34px 0 14px}
 .t{display:block;position:relative;overflow:hidden;background:var(--c,var(--panel));border-radius:26px;transition:transform .35s var(--ease)}
 .t:active,.row .go:active{transform:scale(.965)}
-.t.risque,.t.strategie,.t.discipline,.t.intraday,.t.news{color:var(--k)}
+.t.risque,.t.strategie,.t.discipline,.t.intraday,.t.news,.t.quant{color:var(--k)}
 #hero{width:100%;padding:24px;border-radius:34px;min-height:404px;display:flex;flex-direction:column}
 #hero h3{font-size:clamp(33px,9.2vw,52px);letter-spacing:-.04em;margin-top:8px}
 #hero .fig{flex:1;display:grid;align-items:center;margin:14px 0}
@@ -68,9 +68,9 @@ h1{font-size:32px}.head h1{font-size:23px;flex:1}
 #suite span:nth-child(2){flex:1}
 .vig{display:grid;place-items:center;flex:none;width:56px;height:56px;border-radius:16px;background:var(--c);color:var(--k);overflow:hidden}
 .vig svg{width:46px}.vig text{display:none}.vig .cours{stroke-width:11}.vig circle{display:none}.vig .s circle{display:block}
-.rayons{display:grid;grid-template-columns:1.12fr 1fr;grid-template-rows:148px 148px 128px;gap:12px}
+.rayons{display:grid;grid-template-columns:1.12fr 1fr;grid-template-rows:148px 148px 128px 112px;gap:12px}
 .rayon{padding:18px;display:flex;flex-direction:column;justify-content:space-between}
-.rayon:first-child{grid-row:span 2}
+.rayon:first-child{grid-row:span 2}.rayon:last-child{grid-column:1/-1}
 .rayon strong{font-size:21px;letter-spacing:-.025em;line-height:1.1}
 .rayon:first-child strong{font-size:29px}
 .rayon small{font-size:14px;font-weight:500}
@@ -100,7 +100,7 @@ h1{font-size:32px}.head h1{font-size:23px;flex:1}
 .chips{display:flex;gap:8px;overflow-x:auto;margin:22px -20px 0;padding:3px 20px;scrollbar-width:none}
 .chips button{flex:none;height:44px;padding:0 17px;border-radius:99px;background:var(--panel);font-weight:500;transition:background-color .25s,color .25s}
 .chips button[aria-pressed=true]{background:var(--c,var(--ink));color:var(--bg)}
-.chips .risque[aria-pressed=true],.chips .strategie[aria-pressed=true],.chips .discipline[aria-pressed=true],.chips .intraday[aria-pressed=true],.chips .news[aria-pressed=true]{color:var(--k)}
+.chips .risque[aria-pressed=true],.chips .strategie[aria-pressed=true],.chips .discipline[aria-pressed=true],.chips .intraday[aria-pressed=true],.chips .news[aria-pressed=true],.chips .quant[aria-pressed=true]{color:var(--k)}
 .list{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:4px 24px}
 .row{display:flex;align-items:center}
 .row .go{flex:1;display:flex;align-items:center;gap:14px;padding:8px 0;border-radius:18px;transition:transform .35s var(--ease)}
@@ -119,14 +119,51 @@ h1{font-size:32px}.head h1{font-size:23px;flex:1}
 /* Barre du bas */
 #dock{position:fixed;z-index:10;left:0;right:0;bottom:calc(14px + var(--sb));display:flex;justify-content:center;gap:10px;pointer-events:none;padding:0 14px}
 #dock>*{pointer-events:auto;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);box-shadow:0 10px 30px #0c162029}
-.tabs{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,88px));border-radius:99px;padding:5px}
-.tabs button{position:relative;height:54px;display:grid;justify-items:center;align-content:center;gap:1px;font-size:13px;font-weight:500;line-height:1.2;border-radius:99px}
+.tabs{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,84px));border-radius:99px;padding:5px}
+.tabs button{position:relative;height:54px;display:grid;justify-items:center;align-content:center;gap:1px;font-size:12px;letter-spacing:-.01em;font-weight:500;line-height:1.2;border-radius:99px}
 .tabs button[aria-current]{color:var(--bg)}.tabs button{transition:color .25s}
-#pil{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/4);border-radius:99px;background:var(--ink);transition:transform .5s var(--ease)}
+#pil{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/5);border-radius:99px;background:var(--ink);transition:transform .5s var(--ease)}
 #rand{width:64px;height:64px;border-radius:50%;display:grid;place-items:center}
 #rand:active svg{transform:rotate(180deg)}#rand svg{transition:transform .5s var(--ease)}
 
-@media(max-width:359px){.tabs button{font-size:12px}#dock{gap:6px;padding:0 8px}#rand{width:56px}}
+@media(max-width:374px){#rand{display:none}}
+
+/* Marché */
+.titre{display:flex;align-items:center;gap:10px}.titre h1{flex:1}.titre .star{background:var(--panel)}
+.volets{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;margin-top:16px;background:var(--panel);border-radius:18px;max-width:520px}
+.volets button{height:44px;border-radius:14px;text-align:center;font-weight:600;font-size:15px;transition:background-color .25s,color .25s}.volets button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#v-marche .chips{margin-top:10px}
+#tv{position:relative;margin:12px -20px 0;height:max(400px,calc(100dvh - 340px - var(--st) - var(--sb)));background:var(--panel);overflow:hidden}
+#tv .tradingview-widget-container,#tv .tradingview-widget-container__widget{height:100%;width:100%}#tv iframe{display:block}
+#tv .vide{padding:30px 20px}#v-marche .note{margin-top:14px}.vide a.bouton{display:inline-block;margin-top:18px;padding:13px 22px;border-radius:99px;background:var(--ink);color:var(--bg);font-weight:600;text-decoration:none}
+
+/* Journal */
+.plein{height:54px;padding:0 24px;border-radius:99px;background:var(--ink);color:var(--bg);font-weight:600;text-align:center;transition:transform .3s var(--ease)}.plein:active{transform:scale(.97)}
+#jDit:not(:empty){margin-top:12px;font-weight:500}#jAjout{width:100%;max-width:520px;margin-top:18px}
+.compte{margin-top:20px;background:var(--k);color:#eef3f6;border-radius:30px;padding:22px 22px 18px;border:1px solid #ffffff1f}
+.compte .gros{font-size:clamp(46px,14vw,72px);font-weight:700;letter-spacing:-.055em;line-height:1}
+.compte svg{width:100%;height:110px;margin:14px 0 6px;overflow:visible}
+.compte dl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0 0}.compte dt{font-size:14px;color:#a9b8c4;line-height:1.3}.compte dd{margin:0;font-size:22px;font-weight:700;letter-spacing:-.03em}
+.habit{display:block;width:100%;padding:12px 0}.habit span{display:flex;justify-content:space-between;gap:12px;font-weight:600}.habit small{display:block;font-size:14px;color:var(--soft)}
+.habit i{display:block;height:10px;border-radius:9px;margin:7px 0 5px;background:#1f9d7e;width:var(--l)}.habit i.m{background:#e0564d}
+.tr{display:flex;align-items:center;gap:14px;width:100%;padding:12px 0;border-top:1px solid var(--press)}.tr>span{flex:1}.tr b{display:block;font-weight:600;line-height:1.3}.tr small{display:block;font-size:14px;color:var(--soft)}
+.tr em{font-style:normal;text-align:right;font-weight:700;letter-spacing:-.02em;white-space:nowrap}.tr em small{font-weight:500;letter-spacing:0}
+.pos{color:light-dark(#0b7a5e,#4fd8b4)}.neg{color:light-dark(#c2352c,#ff8a82)}
+#fiche{width:min(100%,560px);max-width:none;max-height:none;height:100dvh;margin:0 auto;padding:0;border:0;background:var(--bg);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
+#fiche[open]{animation:monte .42s var(--ease)}@keyframes monte{from{transform:translateY(60%);opacity:0}}
+#fiche::backdrop{background:#0c1620b3}
+#fiche form{padding:calc(18px + var(--st)) 20px calc(28px + var(--sb));display:grid;grid-template-columns:1fr 1fr;gap:16px 12px}
+#fiche form>.l{grid-column:1/-1}#fiche header{display:flex;align-items:center;justify-content:space-between;gap:12px}#fiche h2{font-size:26px}
+#fiche .rond{--cc:var(--panel);box-shadow:none}
+.ch{display:block;font-weight:600;font-size:15px}.ch input,.ch textarea,.ch select{display:block;width:100%;height:52px;margin-top:6px;padding:0 14px;border:2px solid transparent;border-radius:14px;background:var(--panel);font-size:17px;font-weight:400;-webkit-appearance:none;appearance:none}.ch textarea{height:auto;padding:12px 14px;line-height:1.4;resize:vertical}
+.ch input:focus,.ch textarea:focus{outline:0;border-color:var(--ink)}.ch small{font-weight:400;color:var(--soft)}
+fieldset{border:0;margin:0;padding:0}legend{font-weight:600;font-size:15px;padding:0;margin-bottom:6px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--panel);border-radius:14px;padding:4px}.seg label,.tags label{position:relative;display:grid;place-items:center;height:44px;border-radius:11px;font-weight:600;cursor:pointer}
+.seg input,.tags input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}.seg label:has(:checked),.tags label:has(:checked){background:var(--ink);color:var(--bg)}.seg label:has(:focus-visible),.tags label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+.tags{display:flex;flex-wrap:wrap;gap:8px}.tags label{padding:0 16px;border-radius:99px;background:var(--panel);font-weight:500}
+#fMsg{min-height:1.5em;font-weight:500}#fiche .plein{width:100%}#fSup{padding:12px 0;font-weight:600;text-decoration:underline;text-underline-offset:3px;text-align:center}
+.outils{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.outils button{height:46px;padding:0 18px;border-radius:99px;background:var(--panel);font-weight:600}
+#jColle textarea{display:block;width:100%;max-width:620px;margin:14px 0;padding:12px 14px;border:2px solid var(--press);border-radius:14px;background:var(--panel);color:var(--ink);font:inherit;line-height:1.4;resize:none}
 
 /* Jeux */
 .jeux{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
@@ -206,7 +243,7 @@ h1{font-size:32px}.head h1{font-size:23px;flex:1}
 @media(min-width:900px){
  .accueil{display:grid;grid-template-columns:1.1fr 1fr;gap:0 28px}.accueil>*{grid-column:1/-1}
  #jour{grid-column:1;grid-row:2}#ray{grid-column:2;grid-row:2}#ray h2{position:absolute;clip-path:inset(50%)}
- #hero{min-height:520px}#hero h3{font-size:50px}.rayons{height:100%;grid-template-rows:1fr 1fr 1fr}
+ #hero{min-height:520px}#hero h3{font-size:50px}.rayons{height:100%;grid-template-rows:1fr 1fr 1fr .8fr}
  .in{max-width:1080px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto auto 1fr;gap:0 64px;align-content:center;padding-top:110px}
  .in>*{grid-column:1}.page h2{font-size:58px;margin-bottom:22px}.page .fig{grid-column:2;grid-row:1/6;align-self:center;margin:0}.page .fig>svg{max-height:none}
  .hautbar,.basbar{max-width:1108px}
@@ -232,7 +269,7 @@ h1{font-size:32px}.head h1{font-size:23px;flex:1}
 <div class="passe" id="passe"><h2 id="passeT"></h2><p id="passeP"></p><textarea id="code" rows="3" aria-labelledby="passeT" autocomplete="off" autocapitalize="off" spellcheck="false" hidden></textarea><button type="button" id="passeB"></button><p id="passeM" role="status"></p></div></div>
 </section>
 <section class="view" id="v-explorer" hidden>
-<h1>Explorer</h1>
+<div class="titre"><h1>Explorer</h1><button class="star" type="button" data-tab="favoris" aria-label="Mes favoris"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9z"/></svg></button></div>
 <label class="cherche"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg><span class="vh">Chercher une carte</span><input id="q" name="recherche" type="search" placeholder="Stop, panique, tendance" autocomplete="off" enterkeyhint="search"></label>
 <h2>Livres et études</h2><div class="file" id="livres" role="group" aria-label="Livres et études"></div>
 <div class="chips" id="chips" role="group" aria-label="Rayons"></div>
@@ -249,12 +286,30 @@ h1{font-size:32px}.head h1{font-size:23px;flex:1}
 <ul class="list" id="favs"></ul>
 <div class="vide" id="nofav"><p>Tu n’as pas encore de favori. Touche l’étoile d'une carte pour la retrouver ici.</p><button type="button" data-tab="explorer">Explorer les cartes</button></div>
 </section>
+<section class="view" id="v-marche" hidden>
+<h1>Marché</h1>
+<div class="volets" id="volets" role="group" aria-label="Que regarder"></div>
+<div class="chips" id="symboles" role="group"></div>
+<div id="tv"></div>
+<p class="note" id="tvN"></p>
+</section>
+<section class="view" id="v-journal" hidden>
+<h1>Journal</h1>
+<button class="plein" type="button" id="jAjout">Ajouter un trade</button><p id="jDit" role="status"></p>
+<div id="jCorps"></div>
+<h2>Sauvegarde</h2>
+<p class="note" style="margin-top:0" id="jOu"></p>
+<div class="outils"><button type="button" id="jCopie">Copier une sauvegarde</button><button type="button" id="jTable">Copier pour un tableur</button><button type="button" id="jRest">Restaurer</button></div>
+<div id="jColle" hidden><textarea id="jCode" rows="3" aria-label="Sauvegarde à restaurer" placeholder="Colle ta sauvegarde ici" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea><button class="plein" type="button" id="jOk">Restaurer ces trades</button></div>
+<p class="note" id="jMsg" role="status" style="margin-top:12px"></p>
+</section>
 </main>
 <div id="dock"><nav class="tabs" aria-label="Écrans"><i id="pil"></i>
 <button type="button" data-tab="accueil"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5.5v-6h-5v6H4z"/></svg>Accueil</button>
 <button type="button" data-tab="explorer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>Explorer</button>
 <button type="button" data-tab="jeux"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v3M8 15v4M16 6v3M16 17v3"/><rect x="5.500" y="7" width="5" height="8" rx="1"/><rect x="13.500" y="9" width="5" height="8" rx="1"/></svg>Jeux</button>
-<button type="button" data-tab="favoris"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9z"/></svg>Favoris</button></nav>
+<button type="button" data-tab="marche"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5.500-6 4 3.500L21 6M15.500 6H21v5.500"/></svg>Marché</button>
+<button type="button" data-tab="journal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500h12.500v17H6a1.500 1.500 0 0 1-1.500-1.500V5A1.500 1.500 0 0 1 6 3.500zM8.500 3.500v17M12 9h3.500M12 13h3.500"/></svg>Journal</button></nav>
 <button id="rand" type="button" aria-label="Ouvrir une carte au hasard"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3.5c5 0 6 10 11 10H21M3 17h3.5c1.8 0 3-1.300 4-3M13.500 10c1-1.700 2.200-3 4-3H21M18 4l3 3-3 3M18 14l3 3-3 3"/></svg></button></div>
 </div>
 <div id="reader" role="dialog" aria-modal="true" aria-label="Lecture des cartes" hidden>
@@ -266,6 +321,19 @@ h1{font-size:32px}.head h1{font-size:23px;flex:1}
 <div class="hautbar"><button class="rond" id="quitter" type="button" aria-label="Quitter le jeu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="where"><output id="jpos"></output><span class="jauge" aria-hidden="true"><i id="jfill"></i></span></div><div class="where" style="flex:none;min-width:84px;padding:14px 16px" id="jscore" aria-live="polite"></div></div>
 <div id="jeuC"></div>
 </div>
+<dialog id="fiche" aria-labelledby="fT"><form method="dialog" id="fForm" novalidate>
+<header class="l"><h2 id="fT"></h2><button class="rond" type="button" id="fX" aria-label="Fermer sans enregistrer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+<label class="ch">Date<input type="date" name="d" required></label><label class="ch">Heure<input type="time" name="h"></label>
+<label class="ch l">Marché<input name="m" list="fL" autocomplete="off" autocapitalize="characters" maxlength="40" placeholder="Nasdaq"><datalist id="fL"></datalist></label>
+<fieldset class="l"><legend>Sens</legend><div class="seg"><label><input type="radio" name="s" value="1" checked>Achat</label><label><input type="radio" name="s" value="-1">Vente</label></div></fieldset>
+<label class="ch">Prix d’entrée<input name="e" inputmode="decimal" autocomplete="off"></label><label class="ch">Stop de départ<input name="st" inputmode="decimal" autocomplete="off"></label>
+<label class="ch">Prix de sortie<input name="x" inputmode="decimal" autocomplete="off" placeholder="Vide si en cours"></label><label class="ch">Taille en lots<input name="q" inputmode="decimal" autocomplete="off"></label>
+<fieldset class="l"><legend>Résultat en $, frais compris</legend><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="seg"><label><input type="radio" name="g" value="1" checked>Gain</label><label><input type="radio" name="g" value="-1">Perte</label></div><div class="ch"><input name="r" inputmode="decimal" autocomplete="off" aria-label="Montant du résultat en dollars" style="margin:0"></div></div></fieldset>
+<fieldset class="l"><legend>Comment ça s’est passé ?</legend><div class="tags" id="fTags"></div></fieldset>
+<label class="ch l">Note<textarea name="n" rows="3" maxlength="600" placeholder="Pourquoi tu es entré, pourquoi tu es sorti"></textarea></label>
+<p class="l" id="fMsg" role="alert"></p>
+<button class="plein l" type="submit">Enregistrer</button><button class="l" type="button" id="fSup">Supprimer ce trade</button>
+</form></dialog>
 <script>window.APPLI=true;navigator.serviceWorker?.register("sw.js").catch(()=>{})</script>
 <script src="cards.js"></script>
 <script src="bougies.js"></script>
@@ -280,10 +348,10 @@ const store={get(k){try{return JSON.parse(localStorage.getItem('cartes-'+k))}cat
 const APPLI=!!window.APPLI,PERSO=APPLI&&store.get('perso');
 if(PERSO)for(const c of CARDS){const p=PERSO[c.id];if(typeof p?.m==='string'){c.m=p.m;if(p.d)c.d=p.d}}
 const byId=Object.fromEntries(CARDS.map(c=>[c.id,c]));
-const SHELF={risque:'Risque',strategie:'Swing',intraday:'Intraday',news:'Actualité',discipline:'Discipline'},PLUS={strategie:', sur plusieurs jours',intraday:', dans la journée'};
+const SHELF={risque:'Risque',strategie:'Swing',intraday:'Intraday',news:'Actualité',discipline:'Discipline',quant:'Quantitatif'},PLUS={strategie:', sur plusieurs jours',intraday:', dans la journée'};
 const recent=c=>BOOKS[c.b][2]>=2020;
-const FILTERS=[['tout','Toutes'],['risque','Risque'],['strategie','Swing'],['intraday','Intraday'],['news','Actualité'],['discipline','Discipline'],['recents','Depuis 2020'],['averifier','À vérifier'],...(CARDS.some(c=>c.m)?[['moi','Mes trades']]:[])];
-const COLOR={risque:'#ff7a55',strategie:'#82b1ff',discipline:'#ffcf3f',intraday:'#5fdcb8',news:'#ff9ecb'};
+const FILTERS=[['tout','Toutes'],['risque','Risque'],['strategie','Swing'],['intraday','Intraday'],['news','Actualité'],['discipline','Discipline'],['quant','Quantitatif'],['recents','Depuis 2020'],['averifier','À vérifier'],...(CARDS.some(c=>c.m)?[['moi','Mes trades']]:[])];
+const COLOR={risque:'#ff7a55',strategie:'#82b1ff',discipline:'#ffcf3f',intraday:'#5fdcb8',news:'#ff9ecb',quant:'#c3a6ff'};
 const EASE='cubic-bezier(.32,.72,0,1)', calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 for(const c of CARDS)c.hay=norm([c.t,c.x,c.a,c.m||'',BOOKS[c.b].join(' '),SHELF[c.r],PLUS[c.r]?'stratégie':'',(REEL[c.id]?.a||[]).map(q=>q[2]).join(' ')].join(' '));
 /* v écran, f rayon, book livre, q recherche, id et deck : dernière lecture */
@@ -317,8 +385,17 @@ function draw(d){
 const SIMS={
  taille:{c:[['Perte acceptée',50,1000,50,200,v=>v+' $'],['Distance du stop',10,200,5,50,v=>v+' points']],f:(r,s)=>[(Math.floor(r/s*5+1e-9)/100).toFixed(2)+' lot',`au plus, à 2 $ le point pour 0,1 lot`]},
  equation:{c:[['Réussite',10,80,5,40,v=>v+' %'],['Objectif',1,6,.5,2,v=>v+'R']],f:(p,o)=>{const e=+(p/100*o-1+p/100).toFixed(2);return [(e>0?'+':'')+e+'R','en moyenne par trade, avant les frais. '+(e>0?'La méthode gagne.':e<0?'La méthode perd.':'Tu fais du surplace.')]}},
- remonter:{c:[['Perte du compte',5,80,5,20,v=>v+' %']],f:p=>['+'+Math.round(100*p/(100-p))+' %','à gagner pour revenir au point de départ']}
+ remonter:{c:[['Perte du compte',5,80,5,20,v=>v+' %']],f:p=>['+'+Math.round(100*p/(100-p))+' %','à gagner pour revenir au point de départ']},
+ cent:{c:[['Réussite',30,70,5,45,v=>v+' %'],['Gain moyen',1,4,.5,1.5,v=>v+'R'],['Risque par trade',.5,10,.5,2,v=>v+' % du compte']],f:(p,g,r)=>{const [m,b]=cent(p/100,g,r/100);return [(m>=1?'+':'')+Math.round((m-1)*100)+' %',`au bout de 100 trades, une fois sur deux mieux, une fois sur deux moins bien. ${b<.005?'Presque aucune':b>.995?'Presque toutes les':Math.round(b*100)+' %'} ${b<.005?'chance':b>.995?'chances':'de chances'} de perdre 30 % en route.`]}},
+ kelly:{c:[['Réussite',35,70,5,60,v=>v+' %'],['Gain pour 1 risqué',.5,4,.5,1,v=>v+'']],f:(p,b)=>{const k=Math.max(0,p/100-(1-p/100)/b);return [Math.round(k*100)+' %',k?`du compte selon Kelly. La moitié : ${fr(Math.round(k*50*2)/2)} %. Pour des trades, 1 % est déjà une taille courante.`:'Aucun avantage, donc aucune mise. La bonne taille est zéro.']}}
 };
+/* 1 500 fois cent trades, toujours avec les mêmes tirages : seul l'effet des curseurs se voit */
+let des;function cent(p,g,r){
+ if(!des){let x=7;des=Float32Array.from({length:15e4},()=>(x=x*48271%2147483647)/2147483647)}
+ const fin=[],w=1+g*r,l=1-r;let bas=0;
+ for(let i=0;i<1500;i++){let c=1,h=1,t=0;for(let j=0;j<100;j++){c*=des[i*100+j]<p?w:l;if(c>h)h=c;else if(c<=.7*h)t=1}fin.push(c);bas+=t}
+ return[fin.sort((a,b)=>a-b)[750],bas/1500];
+}
 const vals={};
 const calc=id=>{const s=SIMS[id],v=vals[id]??=s.c.map(x=>x[4]);return s.f(...v).map((t,i)=>i?t:fr(t))};
 const sim=id=>`<div class="sim" data-sim="${id}"><p class="res" aria-live="polite"><span>${esc(calc(id)[0])}</span><small>${esc(calc(id)[1])}</small></p>${SIMS[id].c.map(([t,a,b,p,,u],i)=>`<label for="${id}${i}">${esc(t)}<b>${esc(fr(u(vals[id][i])))}</b><input type="range" id="${id}${i}" name="${id}${i}" min="${a}" max="${b}" step="${p}" value="${vals[id][i]}" data-i="${i}"></label>`).join('')}</div>`;
@@ -361,7 +438,7 @@ const detype=s=>s.replace(/ (?=[:;?!»%$])|(?<=«) /g,'\u00a0').replace(/'/g,'�
 /* Morceaux d'écran */
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9z"/></svg>';
 const star=id=>`<button class="star" type="button" data-star="${id}" aria-pressed="${favs.has(id)}" aria-label="Favori">${STAR}</button>`;
-const LU={entier:'Vérifié dans le texte complet.',extrait:'Vérifié dans un extrait officiel ou un texte de l’auteur.',resume:'Vérifié dans un résumé seulement.',calcul:'Calcul fait pour cette carte.',memoire:'À vérifier : ce passage du livre n’a pas encore été lu.'};
+const LU={entier:'Vérifié dans le texte complet.',extrait:'Vérifié dans un extrait officiel ou un texte de l’auteur.',partie:'Vérifié dans l’étude, lue en partie.',resume:'Vérifié dans un résumé seulement.',calcul:'Calcul fait pour cette carte.',memoire:'À vérifier : ce passage du livre n’a pas encore été lu.'};
 const lu=c=>c.v?`<span class="lu ${c.v[0]}">${esc(LU[c.v[0]])}${c.v[1]?` <a href="${c.v[1]}" target="_blank" rel="noopener">Ouvrir le texte</a>`:''}</span>`:'';
 const page=c=>`<article class="page ${c.r}" data-id="${c.id}"><div class="in"><h2 tabindex="-1">${esc(c.t)}</h2><div class="fig">${c.sim?sim(c.sim):REEL[c.id]?reel(c.id):draw(c.d)}</div><p class="txt">${esc(c.x)}</p>${c.m?`<p class="mine"><b>Dans ton journal</b>${esc(c.m)}</p>`:''}<p class="do"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.200l2.800 2.800L16 9.500"/></svg><span>${esc(c.a)}</span></p><p class="foot">${esc(SHELF[c.r]+(PLUS[c.r]||''))}.${c.b==='faits'?'':` D’après <cite>${esc(BOOKS[c.b][0])}</cite>, ${esc(BOOKS[c.b][1])}${BOOKS[c.b][2]?', '+BOOKS[c.b][2]:''}${c.c?', '+esc(c.c):''}.`}${c.s?` <a href="${c.s[1]}" target="_blank" rel="noopener">${esc(c.s[0])}</a>`:''}${lu(c)}</p></div></article>`;
 const thumb=c=>`<span class="vig ${c.r}${c.d.s?' s':''}" aria-hidden="true">${draw(c.d)}</span>`;
@@ -393,14 +470,14 @@ function explore(){
  $('list').innerHTML=l.map(c=>row(c,'explorer')).join('');$('empty').hidden=!!l.length;save();
 }
 function favourites(){const l=DECKS.favoris();$('favs').innerHTML=l.map(c=>row(c,'favoris')).join('');$('nofav').hidden=!!l.length}
-const draws={accueil:home,explorer:explore,jeux:()=>parties(),favoris:favourites},tops={};
+const draws={accueil:home,explorer:explore,jeux:()=>parties(),marche:()=>marche(),journal:()=>journal(),favoris:favourites},tops={},NAV=['accueil','explorer','jeux','marche','journal'],rang=v=>v==='favoris'?1.5:NAV.indexOf(v);
 function tab(v,still){
- const names=Object.keys(draws),dir=Math.sign(names.indexOf(v)-names.indexOf(S.v)),same=v===S.v&&!still;
+ const names=Object.keys(draws),dir=Math.sign(rang(v)-rang(S.v)),nav=v==='favoris'?'explorer':v,same=v===S.v&&!still;
  if(same){scrollTo({top:0,behavior:calm()?'instant':'smooth'});return}
  if(!still)tops[S.v]=scrollY;S.v=v;save();
  for(const n of names)$('v-'+n).hidden=n!==v;
- document.querySelectorAll('.tabs button').forEach(b=>b.dataset.tab===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
- $('pil').style.transform=`translateX(${names.indexOf(v)*100}%)`;
+ document.querySelectorAll('.tabs button').forEach(b=>b.dataset.tab===nav?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ $('pil').style.transform=`translateX(${NAV.indexOf(nav)*100}%)`;
  draws[v]();scrollTo(0,still?0:tops[v]||0);
  if(dir&&!still&&!calm())$('v-'+v).animate([{opacity:0,transform:`translateX(${dir*46}px)`},{opacity:1,transform:'none'}],{duration:380,easing:EASE});
 }
@@ -471,6 +548,8 @@ const JEUX={
  scene:['discipline','À leur place','Des scènes tirées des livres lus, de 1720 à 2008. Décide avant de lire la suite.',8],
  tenir:['strategie','Encaisser ou tenir ?','Ton trade gagne déjà. Tu prends, ou tu laisses courir ?',8],
  futur:['risque','Tu connais la fin','Le prix va perdre 10 %. Tu le sais. Et ton compte, il survit ?',7],
+ mise:['quant','Combien miser ?','Une pièce tombe de ton côté 6 fois sur 10. Fais grandir 1\u00a0000 $.',8],
+ vrai:['quant','Vrai marché ou hasard ?','Des bougies réelles, ou tirées au sort. Sauras-tu voir la différence ?',8],
  swing:['strategie','Décide sur plusieurs jours','Un vrai graphique sans nom ni date. Choisis un sens, puis un plan de sortie.',10],
  tortue:['risque','Mène un trade de Tortue','Entrée, stop, ajouts, sortie : applique leurs règles jour après jour.',8],
  seance:['intraday','Décide pendant la séance','Bougies de cinq minutes, frais compris.',10],
@@ -484,6 +563,7 @@ const PLANS=[['Serré','Stop à 1N, objectif à 2N.',1,{o:2}],['Tortue','Stop à
 const VISES=[['Ne rien vendre',0],['Vendre 2 fois le compte',2],['Vendre 5 fois',5],['Vendre 10 fois',10],['Vendre 20 fois',20]];
 const FRAIS=2e-4; // aller-retour supposé : 0,02 % du prix
 const FIGURES={'brooks-trois':['Trois poussées',1],'brooks-deuxieme':['Deux creux au même niveau',2],'brooks-range':['Marché entre deux bornes',3],'brooks-climax':['Hausse sans pause',4],'elder-kangourou':['Longue mèche vers le bas',2],'elder-fausse':['Fausse cassure par le bas',2],'faith-cassure':['Cassure d’un plus bas',5],'brooks-jambes':['Forte reprise, puis pause',4],'brooks-test':['Retour sur l’ancien sommet',1],'brooks-cassure':['Cassure, puis retour sur le niveau',6],'aziz-drapeau':['Drapeau : hausse, puis plat',6],'aziz-abcd':['ABCD : hausse, puis repli',6]};
+const MISES=[5,10,20,40],lance=(v,t,m)=>t.reduce((c,g)=>c*(1+(g?m:-m)/100),v);
 let scores=store.get('jeux')||{},P=null,jfilm;
 const melange=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a},pioche=a=>a[Math.random()*a.length|0];
 const enR=x=>{x=Math.round(x*10)/10||0;return(x>0?'+':'')+fr(x)+'R'},deuxR=x=>(x>0?'+':'')+fr((Math.round(x*100)/100||0).toFixed(2))+'R';
@@ -494,7 +574,7 @@ const dol=x=>String(Math.round(x)).replace(/\B(?=(\d{3})+$)/g,'\u00a0')+'\u00a0$
 function parties(){
  const deco=k=>{const e=REEL[{scene:'brooks-jambes',tenir:'faith-ajouter'}[k]]||REEL['faith-cassure'];return bougies({...e,d:e.d.slice(0,26)},25,1).replace('role="img"','aria-hidden="true"')};
  $('parties').innerHTML=Object.entries(JEUX).map(([k,[c,t,x,n]])=>{const s=scores[k],b=k==='swing'||k==='seance'||k==='tenir';
-  return `<button class="t partie ${c}" type="button" data-jeu="${k}">${['scene','tenir','futur'].includes(k)?deco(k):''}<strong>${esc(t)}</strong><small>${esc(!s?x:b?`${deuxR(s.r/s.n)} en moyenne sur ${s.n} décisions`:k==='futur'?`Meilleur compte : ${dol(s.top)}`:`Meilleur score : ${s.top}\u00a0sur\u00a0${n}`)}</small></button>`}).join('');
+  return `<button class="t partie ${c}" type="button" data-jeu="${k}">${['scene','tenir','futur'].includes(k)?deco(k):''}<strong>${esc(t)}</strong><small>${esc(!s?x:b?`${deuxR(s.r/s.n)} en moyenne sur ${s.n} décisions`:k==='futur'||k==='mise'?`Meilleur compte : ${dol(s.top)}`:`Meilleur score : ${s.top}\u00a0sur\u00a0${n}`)}</small></button>`}).join('');
 }
 const lab=t=>(t.getUTCDate()===1?'1er':t.getUTCDate())+' '+MOIS[t.getUTCMonth()]+' '+t.getUTCFullYear();
 const barres=[];
@@ -544,6 +624,8 @@ function questions(jeu){
  if(jeu==='tenir')return Array.from({length:n},()=>{const x=REGLES.tenir(serie,MARCHE,lab);return{x,e:{...x.e,n:'Marché inconnu',f:1,d:x.e.d.map(b=>['',...b.slice(1)])},c:['Tout encaisser','La moitié','Tout garder']}});
  if(jeu==='futur'){const g=REGLES.futur(serie,MARCHE,lab);return Object.assign(Array.from({length:n},(_,i)=>({i,c:[...(i?['Ne rien changer']:[]),...VISES.map(([t,l])=>!i?t:l?`Régler à ${l} fois le compte`:'Tout racheter')]})),{g})}
  if(jeu==='lu')return REGLES.lecture(n);
+ if(jeu==='mise')return REGLES.piece(n).map(t=>({t,c:MISES.map(m=>`${m} % du compte`)}));
+ if(jeu==='vrai')return Array.from({length:n},()=>{const x=REGLES.vrai(serie,MARCHE,lab),e={n:'Marché ou hasard',f:1,u:'j',k:59,d:x.d.map(b=>['',...b.slice(1)])};return{e,e2:x.reel?{n:x.n,u:'j',k:59,d:x.d}:null,q:'Vrai marché ou hasard ?',c:['Vrai marché','Hasard'],r:x.reel?0:1,s:x.reel?`C’était le ${x.n.split(' (')[0]}, ${x.quand}.`:`Ces bougies viennent du ${x.n.split(' (')[0]}, mais tirées au sort une par une. La figure que tu y vois n’a aucun sens.`}});
  if(jeu==='cassure')return Array.from({length:n},()=>{const x=REGLES.cassure(serie,MARCHE,lab),e={n:x.n,u:'j',k:x.k,d:x.d,l:x.l};return{x,e:{...e,n:'Marché inconnu',f:1,d:e.d.map(b=>['',...b.slice(1)])},e2:e,film:x.fin,q:x.s>0?'Le prix sort par le haut':'Le prix sort par le bas',c:['Ça tient','C’est un piège'],r:x.tient?0:1,s:`${x.tient?'Le prix a avancé d’une hauteur de zone':'Le prix est revenu au milieu de la zone'} en ${x.j} séance${x.j>1?'s':''}. C’était le ${x.n.split(' (')[0]}, le ${x.quand}.`,f:'Ça tient si le prix avance encore d’une hauteur de zone avant de revenir au milieu.',carte:'brooks-range'}});
  if(jeu==='nouvelle')return melange(NOUVELLES).slice(0,n);
  if(jeu==='figure')return melange(Object.keys(FIGURES)).slice(0,n).map(id=>{const f=FIGURES[id],c=melange([f[0],...melange(Object.values(FIGURES).filter(x=>x[1]!==f[1])).slice(0,3).map(x=>x[0])]);return{id,c,r:c.indexOf(f[0])}});
@@ -552,7 +634,7 @@ function questions(jeu){
 }
 const decide=()=>P.jeu==='swing'||P.jeu==='seance';
 const cadre=(e,n,hd)=>`<div class="reel"><p class="hd"><b>${esc(hd[0])}</b><span>${esc(hd[1])}</span></p><div class="gr">${bougies(e,n)}</div></div>`;
-const partie=jeu=>({jeu,c:REGLES.compte0(),ferme:0,tot:0,tenu:0,i:0,juste:0,r:0,b:0,rc:0,contre:0,plans:PLANS.map(()=>[0,0]),suite:[],q:questions(jeu)});
+const partie=jeu=>({jeu,v:1000,tr:[1000],c:REGLES.compte0(),ferme:0,tot:0,tenu:0,i:0,juste:0,r:0,b:0,rc:0,contre:0,plans:PLANS.map(()=>[0,0]),suite:[],q:questions(jeu)});
 async function jouer(jeu,from){
  if(P||open||moving)return;const J=$('jeu');
  P=partie(jeu);J.className=JEUX[jeu][0];back=document.activeElement;
@@ -566,7 +648,7 @@ function quitter(vers){
  const fin=()=>{J.hidden=true;J.getAnimations().forEach(a=>a.cancel());$('jeuC').innerHTML='';moving=false;if(vers)show(vers,byId[vers].r);else(back?.isConnected?back:$('parties').firstElementChild)?.focus({preventScroll:true})};
  if(calm())return fin();moving=true;J.animate([{transform:'none'},{transform:'translateY(105%)'}],{duration:380,easing:EASE,fill:'forwards'}).finished.then(fin,fin);
 }
-const points=()=>P.jeu==='futur'?dol(compteA()):decide()||P.jeu==='tenir'?enR(P.r):plur(P.juste,'juste','justes');
+const points=()=>P.jeu==='mise'?dol(P.v):P.jeu==='futur'?dol(compteA()):decide()||P.jeu==='tenir'?enR(P.r):plur(P.juste,'juste','justes');
 /* « Tu connais la fin » : prix en % du départ, compte et exposition à l'étape en cours */
 const prixA=()=>{const g=P.q.g;return P.fin?Math.min(g.but,g.d[g.f][1]):g.d[g.pas[P.i]][4]},compteA=()=>Math.max(0,REGLES.valeur(P.c,prixA()));
 const vueFutur=(a,x)=>{const g=P.q.g;return{n:x?g.n:'Marché inconnu',f:x?0:1,u:'j',d:[...g.vue(a,x),...Array(g.f-a).fill(0)],l:[[g.p0,'Départ',20,false]]}};
@@ -576,6 +658,7 @@ function poser(){
  if(decide()){const e=q.e;P.e={...e,n:'Marché inconnu',f:1,d:e.d.map(b=>['',...b.slice(1)])};h=`<h2 tabindex="-1">Que fais-tu maintenant ?</h2>${cadre(P.e,e.k,['Marché caché',UNITE[e.u]])}<p class="fait">Tu choisiras ensuite ton plan de sortie. Au plus tard, tu sors ${e.u==='j'?'après 20 séances':'deux heures plus tard'}.</p>`}
  else if(P.jeu==='nouvelle'){P.e={...q,a:null};h=`<h2 tabindex="-1">${esc(q.t)}</h2><p class="fait">${esc(q.q)}</p>${cadre(P.e,q.k,[q.n,'la veille de la nouvelle'])}`}
  else if(P.jeu==='figure'){const e=REEL[q.id];P.e={...e,d:e.d.slice(0,e.k+1),m:[],l:[],x:[],p:null,a:null};h=`<h2 tabindex="-1">Quelle figure vois‑tu à droite ?</h2>${cadre(P.e,e.k,[e.n,UNITE[e.u]])}`}
+ else if(P.jeu==='mise'){const M=Math.max(...P.tr);h=`<h2 tabindex="-1">${P.i?`Compte : ${dol(P.v)}`:'Combien mises‑tu à chaque lancer ?'}</h2>${P.i?`<div class="schema">${draw({p:P.tr.map(v=>4+v/M*92),alt:'Ton compte depuis le début'})}</div>`:''}<p class="fait">${esc(P.i?'Dix lancers de plus. La pièce n’a pas changé : 6 chances sur 10 de gagner ta mise.':'Tu as 1\u00a0000 $ fictifs. La pièce gagne 6 fois sur 10 et rapporte autant que tu mises. Chaque manche dure dix lancers, avec la même part du compte à chaque fois.')}</p>`}
  else if(P.jeu==='tenir'){P.e=q.e;const x=q.x;h=`<h2 tabindex="-1">Tu gagnes ${enR(x.tot)}. Que fais-tu ?</h2>${cadre(q.e,q.e.k,['Marché caché',UNITE.j])}<p class="fait">${esc(`Tu as ${x.s>0?'acheté':'vendu'} à la cassure de 20 jours. Ce que tu gardes sort quand le prix casse son ${x.s>0?'plus bas':'plus haut'} de 10 jours.`)}</p>`}
  else if(P.jeu==='futur'){const g=P.q.g,p=prixA(),v=compteA(),L=v?P.c.q*p/v:0,a=g.pas[q.i],e=vueFutur(a);h=`<h2 tabindex="-1">${q.i?`Compte : ${dol(v)}`:'Ce prix va perdre 10 %. Combien vends-tu ?'}</h2>${cadre(e,a-g.k+20,['Marché caché',UNITE.j])}<p class="fait">${esc(q.i?`Le prix est ${p<=g.p0?'à −'+fr((100*(1-p/g.p0)).toFixed(1))+' %':'au départ'} et doit encore atteindre −10 %. ${L?`Ta vente vaut ${fr(L.toFixed(1))} fois ton compte.`:'Tu n’as rien en cours.'}`:'Tu as 10 000 $ fictifs. Avant de revoir son prix de départ, ce marché perdra 10 %. Le chemin, tu ne le connais pas. Vendre 5 fois ton compte, c’est vendre pour 50 000 $.')}</p>`}
  else h=`<h2 tabindex="-1">${esc(q.q)}</h2>${q.d?`<div class="schema">${draw(q.d)}</div>`:''}${q.e?cadre(q.e,q.film?q.e.k:q.e.d.length-1,['Marché caché',UNITE.j]):''}${q.f?`<p class="fait">${esc(q.f)}</p>`:''}`;
@@ -601,7 +684,7 @@ function repondre(i){
   $('jret').innerHTML=`<p class="retour"><b>Quel plan de sortie ?</b>${esc('Dans les trois cas, tu risques la même somme : 1R. N est l’amplitude moyenne d’une bougie.')}</p><div class="plans">${PLANS.map(([t,x],j)=>`<button type="button" data-plan="${j}"><b>${esc(t)}</b>${esc(q.sens<0?x.replace('plus bas','plus haut'):x)}</button>`).join('')}</div>`;
   const d=$('jret').querySelector('.plans');d.lastChild.scrollIntoView({block:'end',behavior:calm()?'instant':'smooth'});d.firstChild.focus({preventScroll:true});return;
  }
- if(P.jeu==='tenir')return tenirFin(i);if(P.jeu==='futur')return futurFin(i);
+ if(P.jeu==='mise')return miseFin(i);if(P.jeu==='tenir')return tenirFin(i);if(P.jeu==='futur')return futurFin(i);
  const ok=i===q.r;if(ok)P.juste++;P.suite.push(ok?1:-1);B[q.r].classList.add('juste');if(!ok)B[i].classList.add('faux');const T=ok?'Juste':'Raté';
  if(P.jeu==='nouvelle'){P.e={...P.e,a:[[q.k+1,q.a,'']],k:999};avance(P.e,q.k,q.d.length-1,()=>retour(T,q.s))}
  else if(P.jeu==='figure'){const e=REEL[q.id];$('jeuC').querySelector('.gr').innerHTML=bougies({...e,d:e.d.slice(0,e.k+1),a:null,p:null},e.k);retour(T,`${FIGURES[q.id][0].split(' : ')[0]}. ${e.j||e.d[e.k][0]}.`,`<button class="lien" type="button" data-carte="${q.id}">Lire la carte « ${esc(byId[q.id].t)} »</button>`)}
@@ -621,10 +704,16 @@ function futurFin(i){
  avance(e,base,a-g.k+20,()=>{if(!P)return;if(q.i===P.q.length-1)P.fin=1;const v=P.fin?compteA():Math.max(0,REGLES.valeur(P.c,g.d[a][4]));P.suite.push(v-avant);
   retour(n?'Ton courtier a tout fermé':`${v>=avant?'+':'−'}${dol(Math.abs(v-avant))}`,`${n?'Le rebond a mangé la moitié de ta garantie. ':''}Il te reste ${dol(v)}.${P.fin?` Le prix a bien perdu 10 %.`:''}`);if(P)$('jscore').textContent=dol(v)});
 }
+function miseFin(i){
+ const q=P.q[P.i],m=MISES[i],a=P.v,g=q.t.filter(Boolean).length;for(const x of q.t)P.tr.push(P.v*=1+(x?m:-m)/100);P.suite.push(P.v-a);
+ retour(`${P.v>=a?'+':'−'}${dol(Math.abs(P.v-a))}`,`${g} lancers gagnés sur 10, avec ${m} % du compte à chaque fois. Il te reste ${dol(P.v)}.`,`<div class="schema">${draw({s:q.t.map(x=>x?'G':'P').join(''),alt:`${g} lancers gagnés sur 10`})}</div>`);
+}
 function detail(){ // ce que la partie apprend, en plus du score
  const p=t=>`<p class="fait">${esc(t)}</p>`;
  if(decide()){const a=P.plans.map(([r,n],i)=>n?`${PLANS[i][0]} ${enR(r)} en ${n} trade${n>1?'s':''}`:'').filter(Boolean);return(a.length?p(`Tes plans : ${a.join(', ')}. Les frais sont comptés à 0,02 % du prix par aller-retour : un stop serré les rend plus lourds.`):'')+(P.contre?p(`Tu es allé ${P.contre} fois contre le filtre d’Elder, pour ${enR(P.rc)}. Sur les cours du jeu, le suivre ne suffit pas non plus à gagner : c’est un garde-fou, pas un signal.`):'')}
  if(P.jeu==='tortue'){const f=P.q.fin;return`<div class="reel"><p class="hd"><b>${esc(f.e.n)}</b><span>le trade entier</span></p><div class="gr">${bougies(f.e,f.e.d.length-1)}</div></div>`+p(`Bien appliquée, la règle donnait ${enR(f.r)} avec ${f.u} unité${f.u>1?'s':''}, et ${enR(f.un)} avec une seule. Ici, 1R est le risque d’une unité, environ 2 % du compte. C’était le ${f.n.split(' (')[0]}, ${f.quand}.`)+p('Le jeu ne garde que des trades d’au moins sept jours, donc il cache les pertes rapides. Sans ce tri, sur les mêmes cours, la règle prend 459 trades, en gagne 22 % et perd 0,26R en moyenne avant frais. Elle était faite pour une vingtaine de marchés, pas pour un seul indice.')}
+ if(P.jeu==='mise')return`<div class="compare">${[10,20,40].map(m=>`<div>${m} % à chaque lancer<b>${dol(P.q.reduce((v,q)=>lance(v,q.t,m),1000))}</b></div>`).join('')}</div>`+p('Ce sont les mêmes lancers que les tiens. Kelly dit 20 %, et la moitié de Kelly 10 %. À 40 %, on finit le plus souvent sous les 1\u00a0000 $ de départ, avec une pièce pourtant gagnante.')+p('Ici, tu connais tes chances. En trading, tu ne les connais jamais : c’est pour cela qu’on mise bien moins.')+lien('kelly-ruine');
+ if(P.jeu==='vrai')return p('Un indice aide un peu : dans un vrai marché, les grosses bougies arrivent en groupe, et le calme aussi. Au tirage au sort, elles sont dispersées. Une ligne de tendance ou un double sommet, eux, apparaissent aussi par hasard.')+lien('coqueret-hasard');
  if(P.jeu==='tenir')return p(`Tout encaisser aurait donné ${enR(P.tot)}, tout garder ${enR(P.tenu)}.`)+p('Sur 153 trades de ce type, dans les cours du jeu, encaisser donne 1,22R en moyenne et garder 1,17R. Garder fait mieux 4 fois sur 10 seulement, mais ses meilleurs trades vont jusqu’à 8,5R. Crump conseille de prendre, Lefèvre de rester assis : ces chiffres ne donnent raison à aucun des deux.')+lien('lefevre-assis');
  if(P.jeu==='futur'){const g=P.q.g,M=[['5 fois, sans y toucher',5,0],['20 fois, sans y toucher',20,0],['20 fois, remis à chaque étape',20,1]].map(([t,l,x])=>{const m=REGLES.modele(g,l,x);return`<div>${esc(t)}<b>${dol(m.v)}</b></div>`}).join('');return`<div class="compare">${M}</div>`+`<div class="reel"><p class="hd"><b>${esc(g.n)}</b><span>le trajet entier</span></p><div class="gr">${bougies(vueFutur(g.f,1),g.f-g.k+20)}</div></div>`+p(`C’était le ${g.n.split(' (')[0]}, ${g.quand}.${P.ferme?` Ton courtier a fermé ta position ${P.ferme} fois, alors que tu avais raison.`:''}`)+p('Sur 400 tirages, celui qui remet 20 fois son compte à chaque étape est fermé d’office plus d’une fois sur deux. Vendre gros dès le départ marche ici pour une seule raison : le jeu te garantit que le prix ne remontera pas au-dessus. Aucun marché ne te le garantit.')+lien('gibson-futur')}
  if(P.jeu==='cassure'){const t=P.q.filter(q=>q.x.tient).length;return p(`${t} cassure${t>1?'s':''} sur ${P.q.length} ${t>1?'ont':'a'} tenu dans cette partie. Sur tous les cours du jeu, c’est environ 4 sur 10. L’équipe de Brooks parle plutôt de 2 sur 10, avec sa propre définition.`)}
@@ -642,12 +731,109 @@ function denoue(plan){ // montre la suite du graphique, puis compare les trois p
    sens?`<div class="compare">${PLANS.map(([t],j)=>`<div class="${j===plan?'pris':''}">${esc(t)}<b>${esc(enR(issue(e,sens,j).r))}</b></div>`).join('')}</div>${contre?lien('elder-impulse'):''}`:'')});
 }
 function bilan(){
- const n=P.q.length,d=decide(),t=P.jeu==='tenir',f=P.jeu==='futur',v=f?compteA():0,s=scores[P.jeu]??=d||t?{n:0,r:0,b:0}:{n:0,top:0};s.n+=n;if(d||t){s.r+=P.r;s.b+=P.b}else s.top=Math.max(s.top,f?Math.round(v):P.juste);garde();
+ const n=P.q.length,d=decide(),t=P.jeu==='tenir',mi=P.jeu==='mise',f=P.jeu==='futur'||mi,v=mi?P.v:f?compteA():0,s=scores[P.jeu]??=d||t?{n:0,r:0,b:0}:{n:0,top:0};s.n+=n;if(d||t){s.r+=P.r;s.b+=P.b}else s.top=Math.max(s.top,f?Math.round(v):P.juste);garde();
  const m=Math.max(...P.suite.map(Math.abs),.1),jeu=P.jeu;
  $('jpos').textContent='Terminé';$('jscore').textContent=points();
- $('jeuC').innerHTML=`<div class="jin"><h2 tabindex="-1">${esc(JEUX[jeu][1])}</h2><p class="bilan">${esc(d||t?enR(P.r):f?dol(v):P.juste+' / '+n)}</p><div class="serie" aria-hidden="true">${P.suite.map(x=>`<i class="${x<0?'m':''}" style="--h:${Math.abs(x)/m*32}px"></i>`).join('')}</div><p class="fait">${esc(d?`Acheter à chaque fois aurait donné ${enR(P.b)}. Compare-toi à ce chiffre${jeu==='swing'?', parce que ces marchés ont surtout monté':''}.`:t?`Sur ${n} trades. 1R est ce que tu risquais au départ sur chacun.`:f?(v>=1e4?`Parti de 10 000 $, avec la fin connue d’avance.`:'Tu connaissais la fin, et tu finis sous les 10 000 $ de départ.'):P.juste===n?'Tout est juste.':'Rejoue : les questions changent d’ordre, et certaines seront nouvelles.')}</p>${d?`<p class="fait">${esc(`En tout : ${deuxR(s.r/s.n)} en moyenne sur ${s.n} décisions, contre ${deuxR(s.b/s.n)} en achetant toujours.${s.n<50?' Attends au moins cinquante décisions avant d’en tirer une idée.':''}`)}</p>`:''}${detail()}<button class="suivre" type="button" id="encore">Rejouer</button><button class="lien" type="button" id="stop">Retour aux jeux</button></div>`;
+ $('jeuC').innerHTML=`<div class="jin"><h2 tabindex="-1">${esc(JEUX[jeu][1])}</h2><p class="bilan">${esc(d||t?enR(P.r):f?dol(v):P.juste+' / '+n)}</p><div class="serie" aria-hidden="true">${P.suite.map(x=>`<i class="${x<0?'m':''}" style="--h:${Math.abs(x)/m*32}px"></i>`).join('')}</div><p class="fait">${esc(d?`Acheter à chaque fois aurait donné ${enR(P.b)}. Compare-toi à ce chiffre${jeu==='swing'?', parce que ces marchés ont surtout monté':''}.`:t?`Sur ${n} trades. 1R est ce que tu risquais au départ sur chacun.`:mi?(v>=1e3?'Parti de 1\u00a0000 $, avec un avantage connu.':'La pièce te favorisait, et tu finis sous ta mise de départ.'):f?(v>=1e4?`Parti de 10 000 $, avec la fin connue d’avance.`:'Tu connaissais la fin, et tu finis sous les 10 000 $ de départ.'):P.juste===n?'Tout est juste.':'Rejoue : les questions changent d’ordre, et certaines seront nouvelles.')}</p>${d?`<p class="fait">${esc(`En tout : ${deuxR(s.r/s.n)} en moyenne sur ${s.n} décisions, contre ${deuxR(s.b/s.n)} en achetant toujours.${s.n<50?' Attends au moins cinquante décisions avant d’en tirer une idée.':''}`)}</p>`:''}${detail()}<button class="suivre" type="button" id="encore">Rejouer</button><button class="lien" type="button" id="stop">Retour aux jeux</button></div>`;
  $('encore').onclick=()=>{P=partie(jeu);poser();$('jeuC').querySelector('h2').focus({preventScroll:true})};$('stop').onclick=()=>quitter();$('jeuC').querySelector('h2').focus({preventScroll:true});
 }
+
+/* Codes à copier et coller entre la page et l'application */
+const ecrit=o=>btoa(Array.from(new TextEncoder().encode(JSON.stringify(o)),b=>String.fromCharCode(b)).join('')),lit=t=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.trim()),c=>c.charCodeAt(0))));
+
+/* Marché en direct : modules officiels de TradingView, chargés seulement quand l'écran s'ouvre, et seulement dans l'application installée */
+const SYMB=[['CAPITALCOM:US100','Nasdaq 100'],['CAPITALCOM:US500','S&P 500'],['CAPITALCOM:DE40','DAX'],['CAPITALCOM:FR40','CAC 40'],['CAPITALCOM:VIX','VIX'],['OANDA:XAUUSD','Or'],['CAPITALCOM:OIL_CRUDE','Pétrole'],['CAPITALCOM:EURUSD','Euro-dollar'],['CAPITALCOM:DXY','Dollar'],['BITSTAMP:BTCUSD','Bitcoin'],['NASDAQ:NVDA','Nvidia']];
+const VOLETS=[['graphique','Graphique'],['cours','Cours'],['nouvelles','Nouvelles'],['agenda','Agenda']],THEMES=[['index','Indices'],['stock','Actions'],['futures','Matières premières'],['forex','Devises'],['crypto','Crypto']];
+const M={volet:'graphique',s:SYMB[0][0],t:'index',...store.get('marche')};let tvCle='';
+const sombre=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches};
+function marche(){
+ const T=$('tv'),puces=(l,k,c)=>l.map(([v,t])=>`<button type="button" data-m="${k}" data-v="${v}" aria-pressed="${M[k]===v}">${esc(t)}</button>`).join('');
+ if(!APPLI){$('volets').hidden=$('symboles').hidden=true;T.style.height='auto';T.innerHTML='<div class="vide"><p>Les cours en direct s’ouvrent dans l’application installée. Claude bloque les modules extérieurs sur cette page.</p><a class="bouton" href="https://bergerdorian-arch.github.io/cartes-trading/#marche" target="_blank" rel="noopener">Ouvrir le marché</a></div>';$('tvN').textContent='Tu y trouveras le graphique, les cours, les nouvelles et l’agenda économique.';return}
+ if(!VOLETS.some(v=>v[0]===M.volet))M.volet='graphique';if(!SYMB.some(v=>v[0]===M.s))M.s=SYMB[0][0];if(!THEMES.some(v=>v[0]===M.t))M.t='index';store.set('marche',M);
+ $('volets').innerHTML=puces(VOLETS,'volet');
+ const g=M.volet==='graphique',n=M.volet==='nouvelles';$('symboles').hidden=!g&&!n;$('symboles').setAttribute('aria-label',g?'Marché':'Sujet');$('symboles').innerHTML=g?puces(SYMB,'s'):n?puces(THEMES,'t'):'';
+ $('tvN').textContent=(g?'Pour un autre marché, touche son nom dans le graphique. ':n?'Les titres viennent de TradingView et sont en anglais. ':'')+(M.volet==='agenda'?'Heures de ton téléphone. Une annonce importante peut traverser ton stop.':'Cours donnés par TradingView, à titre indicatif : ils peuvent différer de ceux de ton courtier. Les actions américaines ont du retard.')+' TradingView voit ton adresse Internet et le marché affiché, jamais ton journal.';
+ const cle=[M.volet,g?M.s:n?M.t:'',sombre()].join();if(cle===tvCle&&T.querySelector('iframe'))return;tvCle=cle;
+ const panne=t=>{tvCle='';T.innerHTML=`<div class="vide"><p>${esc(t)}</p><button type="button" id="tvR">Réessayer</button></div>`;$('tvR').onclick=marche};
+ if(!navigator.onLine)return panne('Pas de connexion. Le marché en direct a besoin d’Internet, le reste de l’application non.');
+ const base={colorTheme:sombre()?'dark':'light',isTransparent:true,width:'100%',height:'100%',locale:'fr'};
+ const [nom,o]={graphique:['advanced-chart',{autosize:true,symbol:M.s,interval:'5',timezone:'Europe/Paris',theme:base.colorTheme,style:'1',locale:'fr',allow_symbol_change:true,hide_side_toolbar:true,support_host:'https://www.tradingview.com'}],
+  cours:['market-quotes',{...base,showSymbolLogo:true,symbolsGroups:[['Indices',0,5],['Matières et devises',5,9],['Autres',9,11]].map(([name,a,b])=>({name,symbols:SYMB.slice(a,b).map(([name,displayName])=>({name,displayName}))}))}],
+  nouvelles:['timeline',{...base,feedMode:'market',market:M.t,displayMode:'regular'}],
+  agenda:['events',{...base,importanceFilter:'0,1',countryFilter:'us,eu,fr,de'}]}[M.volet];
+ T.innerHTML='<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div>';
+ const e=document.createElement('script');e.async=true;e.src=`https://s3.tradingview.com/external-embedding/embed-widget-${nom}.js`;e.textContent=JSON.stringify(o);e.onerror=()=>{if(tvCle===cle)panne('TradingView ne répond pas pour le moment.')};T.firstChild.append(e);
+}
+addEventListener('online',()=>{if(S.v==='marche')marche()});
+$('v-marche').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const {m,v}=b.dataset;M[m]=v;const x=b.parentElement.scrollLeft;marche();const c=[...document.querySelectorAll(`[data-m=${m}]`)].find(q=>q.dataset.v===v);c.parentElement.scrollLeft=x;c.focus({preventScroll:true})});
+
+/* Journal : un trade = {id, u dernière modification, d date, h heure, m marché, s sens, e entrée, st stop, x sortie, q lots, r résultat en $, g étiquette, n note, sup supprimé}
+   Il vit sur l'appareil, et dans la base privée de la page. Il n'est jamais dans le code. */
+const TAGS={plan:['Plan suivi','faith-resultat'],tot:['Sorti trop tôt','lefevre-assis'],vite:['Entré trop vite','crump-dehors'],panique:['Panique','selden-panique'],revanche:['Revanche','douglas-revanche'],sansstop:['Sans stop','tharp-sortie'],gros:['Trop gros','tharp-taille']};
+const propre=a=>(Array.isArray(a)?a:[]).filter(t=>t&&/^[\w-]{1,40}$/.test(t.id)&&(t.sup||/^\d{4}-\d\d-\d\d$/.test(t.d))).map(t=>{const o={id:t.id,u:+t.u||0};if(t.sup)return{...o,sup:1};
+ o.d=t.d;if(/^\d\d:\d\d$/.test(t.h))o.h=t.h;o.m=String(t.m||'').slice(0,40);o.s=t.s<0?-1:1;for(const k of ['e','st','x','q','r'])if(typeof t[k]==='number'&&isFinite(t[k]))o[k]=t[k];if(Object.hasOwn(TAGS,t.g))o.g=t.g;if(t.n)o.n=String(t.n).slice(0,600);return o}).sort((a,b)=>a.id<b.id?-1:1);
+let trades=propre(store.get('journal')),envT;
+function envoiJ(){clearTimeout(envT);envT=setTimeout(()=>{if(db)db.doc(path+'/journal').set({trades}).catch(()=>{})},600)}
+function fusionJ(a){const m=new Map(trades.map(t=>[t.id,t]));let n=0;for(const t of propre(a)){const v=m.get(t.id);if(!v||t.u>v.u){m.set(t.id,t);if(!t.sup)n++}}trades=propre([...m.values()]);store.set('journal',trades);return n}
+function gardeJ(){trades=propre(trades);let ok=true;try{localStorage.setItem('cartes-journal',JSON.stringify(trades))}catch{ok=false}envoiJ();return ok||!!db}
+const vifs=()=>trades.filter(t=>!t.sup).sort((a,b)=>(b.d+(b.h||''))<(a.d+(a.h||''))?-1:1),clos=t=>t.r!=null||t.x!=null;
+const enRj=t=>t.e!=null&&t.st!=null&&t.x!=null&&t.e!==t.st?t.s*(t.x-t.e)/Math.abs(t.e-t.st):null;
+const argent=x=>{const c=Math.round(Math.abs(x)*100)/100;return(x<0&&c?'−':x>0&&c?'+':'')+(c%1?c.toFixed(2):String(c)).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f')+'\u00a0$'};
+const jour=d=>{const [y,m,j]=d.split('-');return(+j===1?'1er':+j)+' '+MOIS[m-1]+(+y===new Date().getFullYear()?'':' '+y)},signe=x=>x>0?'pos':x<0?'neg':'';
+function courbe(v){
+ let c=0;const p=[0,...v.map(x=>c+=x)],hi=Math.max(...p),lo=Math.min(...p),X=i=>4+i*312/(p.length-1),Y=x=>104-(x-lo)/((hi-lo)||1)*98,k=c<0?BAS:HAUT;
+ return `<svg viewBox="0 0 320 110" preserveAspectRatio="none" role="img" aria-label="Total après chaque trade, de ${esc(argent(0))} à ${esc(argent(c))}"><path d="M4 ${Y(0)}H316" stroke="#ffffff45" stroke-dasharray="2 5" vector-effect="non-scaling-stroke"/><path d="M${p.map((x,i)=>X(i).toFixed(1)+' '+Y(x).toFixed(1)).join('L')}" fill="none" stroke="${k}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function journal(){
+ const l=vifs(),f=l.filter(clos),$$=f.filter(t=>t.r!=null),R=f.map(enRj).filter(x=>x!=null),net=t=>t.r??enRj(t),juges=f.filter(t=>net(t)!=null),tot=$$.reduce((a,t)=>a+t.r,0),g=juges.filter(t=>net(t)>0).length,sans=l.filter(t=>t.st==null).length;
+ let h='';
+ if(!l.length)h='<div class="vide"><p>Aucun trade noté pour le moment. Commence par le dernier que tu as pris, même perdant.</p></div>';
+ else{
+  if(f.length)h+=`<div class="compte"><p class="gros">${$$.length?esc(argent(tot)):R.length?esc(deuxR(R.reduce((a,b)=>a+b,0))):'–'}</p>${$$.length?courbe([...$$].reverse().map(t=>t.r)):''}<dl><div><dt>${f.length>1?'Trades fermés':'Trade fermé'}</dt><dd>${f.length}</dd></div><div><dt>Gagnants</dt><dd>${juges.length?Math.round(100*g/juges.length)+'\u00a0%':'–'}</dd></div><div><dt>R moyen</dt><dd>${R.length?esc(deuxR(R.reduce((a,b)=>a+b,0)/R.length)):'–'}</dd></div></dl></div>`;
+  h+=`<p class="note" style="margin-top:14px">${esc((sans?`${plur(sans,'trade n’a','trades n’ont')} pas de stop noté : sans lui, pas de R. `:'')+(f.length<30?`Avec ${plur(f.length,'trade fermé','trades fermés')}, ces moyennes changent encore vite.`:''))}</p>`;
+  const H=Object.entries(TAGS).map(([k,[t,c]])=>{const a=$$.filter(x=>x.g===k);return{t,c,n:a.length,v:a.reduce((q,x)=>q+x.r,0)}}).filter(x=>x.n).sort((a,b)=>a.v-b.v),mx=Math.max(1,...H.map(x=>Math.abs(x.v)));
+  if(H.length)h+=`<h2>Ce que chaque habitude te rapporte</h2>${H.map(x=>`<button class="habit" type="button" data-open="${x.c}" data-deck="${byId[x.c].r}"><span>${esc(x.t)}<b class="${signe(x.v)}">${esc(argent(x.v))}</b></span><i class="${x.v<0?'m':''}" style="--l:${Math.max(2,Math.abs(x.v)/mx*100)}%"></i><small>${esc(plur(x.n,'trade','trades'))}. Lire « ${esc(byId[x.c].t)} »</small></button>`).join('')}`;
+  h+=`<h2>Tes trades</h2>${l.map(t=>{const r=enRj(t),v=t.r??r;return `<button class="tr" type="button" data-trade="${t.id}"><span><b>${t.s<0?'Vente':'Achat'} ${esc(t.m||'sans marché')}</b><small>${esc(jour(t.d)+(t.h?' à '+t.h.replace(':',' h '):'')+(t.g?', '+TAGS[t.g][0].toLowerCase():''))}</small></span><em class="${signe(v)}">${esc(clos(t)?t.r!=null?argent(t.r):r!=null?deuxR(r):'Fermé':'En cours')}${t.r!=null&&r!=null?`<small>${esc(deuxR(r))}</small>`:''}</em></button>`}).join('')}`;
+ }
+ $('jCorps').innerHTML=h;
+ $('jOu').textContent=APPLI?'Tes trades restent sur ce téléphone. Si tu supprimes l’application, ils partent avec elle : copie une sauvegarde de temps en temps, par exemple dans tes notes.':db?'Tes trades sont dans ta base privée, visible par toi seul.':'Tes trades restent sur cet appareil. Copie une sauvegarde de temps en temps.';
+}
+const F=$('fiche'),FF=$('fForm').elements;let enCours=null,surS=0;
+$('fTags').innerHTML=Object.entries(TAGS).map(([k,[t]])=>`<label><input type="radio" name="g2" value="${k}">${esc(t)}</label>`).join('');
+$('fTags').addEventListener('click',e=>{const i=e.target.closest('label')?.querySelector('input');if(e.target===i&&i.dataset.on){i.checked=false;delete i.dataset.on}else if(e.target===i){$('fTags').querySelectorAll('input').forEach(x=>delete x.dataset.on);i.dataset.on=1}});
+const dec=x=>x==null?'':String(x).replace('.',',');
+function fiche(t){
+ enCours=t;surS=0;$('fForm').reset();$('fMsg').textContent='';$('fT').textContent=t?'Modifier le trade':'Ajouter un trade';$('fSup').hidden=!t;$('fSup').textContent='Supprimer ce trade';
+ const n=new Date(),z=x=>String(x).padStart(2,'0'),dern=vifs()[0];
+ $('jDit').textContent='';FF.d.value=t?.d||`${n.getFullYear()}-${z(n.getMonth()+1)}-${z(n.getDate())}`;FF.h.value=t?t.h||'':`${z(n.getHours())}:${z(n.getMinutes())}`;FF.m.value=t?t.m:dern?.m||'Nasdaq';
+ $('fL').innerHTML=[...new Set([...vifs().map(x=>x.m).filter(Boolean),...SYMB.map(x=>x[1])])].map(x=>`<option value="${esc(x)}">`).join('');
+ FF.s.value=t?.s<0?'-1':'1';for(const k of ['e','st','x','q'])FF[k].value=dec(t?.[k]);FF.r.value=t?.r!=null?dec(Math.abs(t.r)):'';FF.g.value=t?.r<0?'-1':'1';FF.n.value=t?.n||'';
+ $('fTags').querySelectorAll('input').forEach(i=>{i.checked=i.value===t?.g;if(i.checked)i.dataset.on=1;else delete i.dataset.on});
+ delete FF.h.dataset.vu;F.showModal();F.scrollTop=0;$('fX').focus();
+}
+FF.h.addEventListener('input',()=>FF.h.dataset.vu=1);FF.d.addEventListener('change',()=>{if(!enCours&&!FF.h.dataset.vu)FF.h.value=''}); // un autre jour : l'heure proposée n'a plus de sens
+$('fForm').addEventListener('submit',e=>{
+ e.preventDefault();const o={},faux=(k,t)=>{$('fMsg').textContent=t;FF[k].focus()};
+ if(!/^\d{4}-\d\d-\d\d$/.test(FF.d.value))return faux('d','Il manque la date.');
+ for(const [k,t] of [['e','Le prix d’entrée'],['st','Le stop'],['x','Le prix de sortie'],['q','La taille'],['r','Le résultat']]){let v=FF[k].value.replace(/[\s$€]/g,'');if(!v)continue;
+  v=v.includes(',')&&v.includes('.')?v.lastIndexOf(',')>v.lastIndexOf('.')?v.replace(/\./g,'').replace(',','.'):v.replace(/,/g,''):v.replace(',','.');
+  if(!/^[-−+]?\d*\.?\d+$/.test(v))return faux(k,`${t} doit être un nombre.`);o[k]=parseFloat(v.replace('−','-'))}
+ const s=+FF.s.value;if(o.e!=null&&o.st!=null&&s*(o.e-o.st)<=0)return faux('st',s>0?'Pour un achat, le stop de départ est sous le prix d’entrée.':'Pour une vente, le stop de départ est au-dessus du prix d’entrée.');
+ if(o.r!=null)o.r=o.r<0?o.r:+FF.g.value*o.r;
+ if(o.r!=null&&o.e!=null&&o.x!=null&&o.r>0&&s*(o.x-o.e)<0&&$('fMsg').dataset.vu!=='1'){$('fMsg').dataset.vu='1';return faux('r','D’après tes prix, ce trade perd. Vérifie le sens ou le résultat, ou enregistre de nouveau pour garder tel quel.')}
+ const t={id:enCours?.id||Date.now().toString(36)+Math.random().toString(36).slice(2,7),u:Date.now(),d:FF.d.value,h:FF.h.value,m:FF.m.value.trim(),s,...o,g:$('fTags').querySelector(':checked')?.value,n:FF.n.value.trim()};
+ trades=[...trades.filter(x=>x.id!==t.id),t];navigator.storage?.persist?.().catch(()=>{});
+ if(!gardeJ()){$('fMsg').textContent='L’appareil refuse d’enregistrer. Copie ta note avant de fermer.';return}
+ F.close();journal();$('jDit').textContent='Trade enregistré.';
+});
+F.addEventListener('close',()=>{delete $('fMsg').dataset.vu});$('fX').onclick=()=>F.close();
+$('fSup').onclick=()=>{if(!surS){surS=1;$('fSup').textContent='Toucher encore pour supprimer';return}trades=trades.map(x=>x.id===enCours.id?{id:x.id,u:Date.now(),sup:1}:x);gardeJ();F.close();journal();$('jDit').textContent='Trade supprimé.'};
+$('jAjout').onclick=()=>fiche();$('jCorps').addEventListener('click',e=>{const b=e.target.closest('[data-trade]');if(b)fiche(trades.find(t=>t.id===b.dataset.trade))});
+async function copie(t,ok){try{await navigator.clipboard.writeText(t);$('jMsg').textContent=ok}catch{$('jColle').hidden=false;$('jCode').value=t;$('jCode').select();$('jMsg').textContent='La copie automatique est bloquée ici. Copie le texte sélectionné.'}}
+$('jCopie').onclick=()=>copie(ecrit({journal:trades}),'Sauvegarde copiée. Colle-la dans un endroit privé.');
+$('jTable').onclick=()=>copie([['Date','Heure','Marché','Sens','Entrée','Stop','Sortie','Lots','Résultat $','R','Étiquette','Note'],...vifs().reverse().map(t=>[t.d,t.h||'',t.m,t.s<0?'Vente':'Achat',dec(t.e),dec(t.st),dec(t.x),dec(t.q),dec(t.r),enRj(t)==null?'':dec(+enRj(t).toFixed(2)),t.g?TAGS[t.g][0]:'',t.n||''])].map(l=>l.map(c=>{c=String(c).replace(/\s+/g,' ');return/^[=+@]/.test(c)?"'"+c:c}).join('\t')).join('\n'),'Tableau copié. Colle-le dans une feuille de calcul.');
+$('jRest').onclick=()=>{$('jColle').hidden=!$('jColle').hidden;$('jCode').value='';$('jMsg').textContent='';if(!$('jColle').hidden)$('jCode').focus()};
+$('jOk').onclick=()=>{try{const o=lit($('jCode').value);if(!Array.isArray(o.journal))throw 0;const n=fusionJ(o.journal);envoiJ();$('jColle').hidden=true;journal();$('jMsg').textContent=n?`${plur(n,'trade ajouté ou mis à jour','trades ajoutés ou mis à jour')}.`:'Tout était déjà là.'}catch{$('jMsg').textContent='Cette sauvegarde n’est pas complète. Copie-la de nouveau en entier.'}};
 
 /* Favoris et cartes lues : base de la page, avec copie sur l'appareil */
 let db=null,path='';const wait=new Map(),busy=new Set();
@@ -664,7 +850,7 @@ function toggle(id,b){const on=!favs.has(id);on?favs.add(id):favs.delete(id);wai
 let readT;const sendRead=()=>{clearTimeout(readT);readT=setTimeout(()=>{if(db)db.doc(path+'/lues').set({ids:[...lues]}).catch(()=>{})},1200)};
 async function sync(){
  for(const [k,v] of store.get('attente')||[])if(!wait.has(k))wait.set(k,v);
- const local=()=>say('Tes favoris et tes cartes lues sont gardés sur cet appareil seulement.');
+ const local=()=>say('Tes favoris, tes cartes lues et ton journal sont gardés sur cet appareil seulement.');
  if(APPLI)return;const c=window.claude;if(!c?.use){local();return}
  try{
   const [d,u]=await Promise.all([c.use('db'),c.use('user')]);const id=u&&await u.id();
@@ -677,6 +863,7 @@ async function sync(){
    const far=(s.docs.find(x=>x.id==='lues')?.data()?.ids||[]).filter(k=>byId[k]),had=lues.size,same=n.size===favs.size&&[...n].every(k=>favs.has(k));
    far.forEach(k=>lues.add(k));store.set('lues',[...lues]);if(lues.size>new Set(far).size)sendRead();
    fusion(s.docs.find(x=>x.id==='jeux')?.data()?.scores);
+   {const a=s.docs.find(x=>x.id==='journal')?.data()?.trades,t=JSON.stringify(trades);fusionJ(a);if(trades.length&&JSON.stringify(trades)!==JSON.stringify(propre(a)))envoiJ();if(S.v==='journal'&&!open&&!P&&t!==JSON.stringify(trades))journal()}
   favs=n;paint();if(!open&&!moving&&(S.v==='favoris'?!same:S.v==='accueil'&&lues.size!==had))draws[S.v]();
   },local);
   for(const k of [...wait.keys()])flush(k);
@@ -691,25 +878,25 @@ if(APPLI){
  $('passeB').textContent='Ajouter';$('code').hidden=false;$('code').placeholder='Code copié';
  $('passeB').onclick=()=>{
   try{
-   const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob($('code').value.trim()),c=>c.charCodeAt(0))));if(!o.cartes)throw 0;
-   store.set('perso',o.cartes);store.set('favoris',[...new Set([...favs,...o.favoris||[]])]);store.set('lues',[...new Set([...lues,...o.lues||[]])]);fusion(o.jeux);
+   const o=lit($('code').value);if(!o.cartes)throw 0;
+   store.set('perso',o.cartes);store.set('favoris',[...new Set([...favs,...o.favoris||[]])]);store.set('lues',[...new Set([...lues,...o.lues||[]])]);fusion(o.jeux);fusionJ(o.journal);
    if(!store.get('perso'))throw 0;location.reload();
   }catch{$('passeM').textContent='Ce code n’est pas complet. Copie-le de nouveau depuis ta page, puis colle-le en entier.'}
  };
 }else{
  $('passeT').textContent='Copier vers l’application';
- $('passeP').textContent='Ce code contient tes exemples de trades, tes favoris et tes cartes lues. Colle-le dans l’application installée, et nulle part ailleurs.';
+ $('passeP').textContent='Ce code contient tes exemples de trades, ton journal, tes favoris et tes cartes lues. Colle-le dans l’application installée, et nulle part ailleurs.';
  $('passeB').textContent='Copier pour mon téléphone';
  $('passeB').onclick=async()=>{
-  const o={cartes:Object.fromEntries(CARDS.filter(c=>c.m).map(c=>[c.id,{m:c.m,d:c.d}])),favoris:[...favs],lues:[...lues],jeux:scores};
-  const t=btoa(Array.from(new TextEncoder().encode(JSON.stringify(o)),b=>String.fromCharCode(b)).join(''));
+  const o={cartes:Object.fromEntries(CARDS.filter(c=>c.m).map(c=>[c.id,{m:c.m,d:c.d}])),favoris:[...favs],lues:[...lues],jeux:scores,journal:trades};
+  const t=ecrit(o);
   try{await navigator.clipboard.writeText(t);$('passeM').textContent='Code copié.'}
   catch{$('code').hidden=false;$('code').value=t;$('code').select();$('passeM').textContent='La copie automatique est bloquée ici. Copie le texte sélectionné.'}
  };
 }
 
 /* Gestes et boutons */
-$('livres').innerHTML=Object.entries(BOOKS).map(([k,[t,a,y]],i)=>`<button class="t livre" style="--p:var(--${Object.keys(SHELF)[i%5]})" type="button" data-b="${k}"><b>${esc(t)}</b><small>${esc(a)}${y?', '+y:''}</small></button>`).join('');
+$('livres').innerHTML=Object.entries(BOOKS).map(([k,[t,a,y]],i)=>`<button class="t livre" style="--p:var(--${Object.keys(SHELF)[i%6]})" type="button" data-b="${k}"><b>${esc(t)}</b><small>${esc(a)}${y?', '+y:''}</small></button>`).join('');
 document.addEventListener('click',e=>{
  const q=s=>e.target.closest(s);let b;
  if(b=q('[data-star]'))toggle(b.dataset.star,b);
@@ -732,7 +919,7 @@ addEventListener('keydown',e=>{if(P&&e.key==='Escape')quitter();if(!open||e.targ
 D.addEventListener('input',e=>{const b=e.target.closest('.sim');if(!b)return;const id=b.dataset.sim,i=+e.target.dataset.i;vals[id][i]=+e.target.value;const r=calc(id);b.querySelector('.res span').textContent=r[0];b.querySelector('.res small').textContent=r[1];e.target.previousElementSibling.textContent=fr(SIMS[id].c[i][5](vals[id][i]))});
 let tick;D.addEventListener('scroll',()=>{clearTimeout(tick);tick=setTimeout(()=>{const i=Math.min(shown.length-1,Math.round(D.scrollLeft/pageW()));if(open&&!moving&&i!==at&&shown[i]){at=i;mark()}},70)});
 let vw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==vw){vw=innerWidth;if(open)go(at)}});
-const fromHash=()=>{const h=location.hash.slice(1);if(h==='favoris')return tab('favoris',true),true;if(FILTERS.some(x=>x[0]===h)){S.f=h;tab('explorer',true);return true}};
+const fromHash=()=>{const h=location.hash.slice(1);if(['favoris','marche','journal','jeux'].includes(h))return tab(h,true),true;if(FILTERS.some(x=>x[0]===h)){S.f=h;tab('explorer',true);return true}};
 addEventListener('hashchange',()=>{if(!open)fromHash()});
 
 /* Ouverture : la bougie de droite du logo s'envole et devient la carte du jour */

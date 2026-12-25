@@ -67,6 +67,16 @@ function cassure(serie,series,date){
 }
 /* Questions de lecture : une seule bonne réponse, la première. Tout vient d'un texte lu, jamais d'un souvenir. */
 const LECTURE=[
+['kelly-ruine','Que devient Kelly complet avec un modèle un peu moins bon que le bookmaker ?',['La ruine, au basket et au football','Un gain plus lent','Rien ne change','Un gain plus rapide'],'La formule suppose des chances exactes. Personne ne les connaît.'],
+['kelly-moitie','Quelle façon de miser finit première ou presque dans l’étude tchèque ?',['Une fraction de Kelly','Kelly complet','Doubler après une perte','Toujours la même somme'],'Miser une fraction, souvent la moitié, est aussi la version la plus simple.'],
+['cfm-siecles','Pourquoi le suivi de tendance est-il si régulier sur deux siècles ?',['Il porte sur un panier de marchés','Il suit surtout le Nasdaq','Il change de règle chaque année','Il ne prend que des achats'],'Indices, taux, devises et matières premières se relaient. Un seul marché n’a pas cette régularité.'],
+['cfm-creux','Avec un Sharpe d’environ 0,7, combien dure souvent une période de perte ?',['Deux ans','Deux semaines','Deux mois','Dix ans'],'Même quatre ans restent normaux, d’après les auteurs.'],
+['cfm-trois','Que rapportent les tendances de trois jours depuis 2003 ?',['Plus rien','Autant qu’avant','Deux fois plus','Plus que les longues'],'Elles faiblissent depuis 1990. Celles de quelques mois ont tenu.'],
+['quantopian-test','Sur 888 stratégies, que valait le ratio de Sharpe du test pour prévoir la suite ?',['Presque rien','La moitié du résultat','Tout ou presque','Il prévoyait l’inverse'],'Il expliquait moins de 2,5 % des écarts. La baisse maximale en disait plus.'],
+['algos-moins','En Inde, comment s’en sortaient les trades passés par un programme ?',['Moins de pertes que les ordres à la main','De gros gains','Plus de pertes que les ordres à la main','Exactement pareil'],'−0,15 % contre −0,26 à −0,30 % face au marché, après dix jours.'],
+['mit-avis','Que change l’avis de cinq IA dans l’expérience du MIT ?',['On passe beaucoup moins son tour','On devient plus prudent','On gagne plus de paris','On suit mieux le marché'],'De 15 tours passés sur 100 à 2. Agir plus n’a pas aidé à gagner.'],
+['hsbc-obligations','Qu’ont prédit HSBC et IBM avec un ordinateur quantique ?',['Si un client accepterait un prix','Le cours du Nasdaq','La prochaine crise','Le taux de la banque centrale'],'C’est une question de teneur de marché sur des obligations, pas une prévision de cours.'],
+['agents-crypto','Quelle part des portefeuilles a perdu avec les agents crypto étudiés ?',['Environ 62 %','Environ 10 %','Environ 30 %','Environ 95 %'],'Et 1 % des gagnants a pris 81 % des gains.'],
 ['statman-tennis','Pourquoi répéter ne suffit-il pas pour progresser en trading ?',['Un adversaire joue en face','Les frais sont trop élevés','Les marchés ferment le soir','Les graphiques sont faux'],'Le plombier lutte contre un tuyau qui ne se défend pas. Toi, tu affrontes quelqu’un.'],
 ['statman-cent','Selon Statman, combien de trades suffisent pour juger une méthode ?',['Même cent sont trop peu','Dix','Trente','Cinquante'],'Le hasard pèse trop lourd. Une personne sur 1 024 obtient dix faces de suite avec une pièce.'],
 ['statman-cases','Après son signal d’achat, que faisait l’indicateur des lettres pessimistes ?',['Autant de hausses que de baisses','Presque toujours une hausse','Presque toujours une baisse','Deux hausses pour une baisse'],'54 hausses contre 55 baisses sur quatre semaines. On se souvenait surtout des réussites.'],
@@ -197,5 +207,17 @@ function impulse(d,k){
  const x=d.slice(0,k+1).map(b=>b[4]),E=(a,n)=>{let e=a[0];return a.map(z=>e+=(z-e)*2/(n+1))},m=E(x,13),a=E(x,12),b=E(x,26),q=a.map((z,i)=>z-b[i]),g=E(q,9),h=q.map((z,i)=>z-g[i]),u=m[k]-m[k-1],w=h[k]-h[k-1];
  return u>0&&w>0?1:u<0&&w<0?-1:0;
 }
-return{SCENES,scenes,viser,gain,tenir,futur,compte0,valeur,vendre,racheter,tenue,modele,haut,bas,tortue,cassure,lecture,impulse,campagne,N20,LECTURE};
+/* « Combien miser ? » : pièce qui gagne 60 fois sur 100, à gain égal. n manches de dix lancers, mêmes lancers pour toutes les mises. */
+const piece=n=>Array.from({length:n},()=>Array.from({length:10},()=>Math.random()<.6));
+/* « Vrai marché ou hasard ? » : 60 bougies réelles, ou les mêmes types de bougies dans le désordre */
+function vrai(serie,series,date){
+ const i=Math.random()*series.length|0,s=serie(i),T=s.t.length,x=Math.random()*(T-60)|0,reel=Math.random()<.5;
+ const net=q=>{const [a,h,b,c]=s.v.slice(q*4,q*4+4);return h-Math.max(a,c)<500&&Math.min(a,c)-b<500}; // écarte les mèches de plus de 5 %, souvent des erreurs dans les fichiers
+ let o=Array.from({length:60},(_,q)=>x+q);
+ if(o.some(q=>!net(q)))return vrai(serie,series,date);
+ if(!reel)o=o.map(()=>{let q;do q=Math.random()*T|0;while(!net(q));return q}); // tirées dans toute la série : l'enchaînement et les phases calmes ou agitées disparaissent
+ let c=100;const d=o.map((q,j)=>{const b=s.v.slice(q*4,q*4+4).map(z=>c*(1+z/1e4));c=b[3];return[reel?date(s.t[q]):'',...b]});
+ return{n:s.n,d,reel,quand:reel?`du ${d[0][0]} au ${d[59][0]}`:''};
+}
+return{SCENES,scenes,viser,gain,tenir,futur,compte0,valeur,vendre,racheter,tenue,modele,haut,bas,tortue,cassure,lecture,impulse,campagne,N20,LECTURE,piece,vrai};
 })();
