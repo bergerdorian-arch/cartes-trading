@@ -135,6 +135,12 @@ h1{font-size:32px}.head h1{font-size:23px;flex:1}
 #v-marche .chips{margin-top:10px}
 #tv{position:relative;margin:12px -20px 0;height:max(400px,calc(100dvh - 340px - var(--st) - var(--sb)));background:var(--panel);overflow:hidden}
 #tv .tradingview-widget-container,#tv .tradingview-widget-container__widget{height:100%;width:100%}#tv iframe{display:block}
+#tv.pile{height:auto;overflow:visible;background:none;display:grid;gap:12px;grid-auto-rows:max(440px,66dvh)}
+#ind{margin-top:12px;background:var(--panel);border-radius:20px;max-width:620px}#ind summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 18px;font-weight:600;cursor:pointer;list-style:none;-webkit-tap-highlight-color:transparent}#ind summary::-webkit-details-marker{display:none}
+#ind summary svg{transition:transform .3s var(--ease)}#ind[open] summary svg{transform:rotate(180deg)}
+.gr2{display:flex;flex-wrap:wrap;gap:8px;padding:4px 14px 12px}.gr2 button{height:44px;padding:0 16px;border-radius:99px;background:var(--bg);font-weight:600}.gr2 button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#ind h3{font-size:15px;letter-spacing:0;padding:6px 18px 8px}#ind li{display:flex;align-items:center;border-top:1px solid var(--press);margin:0 18px}#ind li label{flex:1;display:flex;align-items:center;gap:14px;min-height:60px;padding:8px 0;cursor:pointer}#ind li b,#ind li small{display:block;line-height:1.3}#ind li b{font-weight:600}#ind li small{font-size:14px;color:var(--soft)}
+#ind input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--ink)}#ind li button{flex:none;min-height:44px;padding:0 0 0 12px;font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 #tv .vide{padding:30px 20px}#v-marche .note{margin-top:14px}.vide a.bouton{display:inline-block;margin-top:18px;padding:13px 22px;border-radius:99px;background:var(--ink);color:var(--bg);font-weight:600;text-decoration:none}
 
 /* Journal */
@@ -290,6 +296,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;font-size:15px;paddi
 <h1>Marché</h1>
 <div class="volets" id="volets" role="group" aria-label="Que regarder"></div>
 <div class="chips" id="symboles" role="group"></div>
+<details id="ind"><summary><span id="indT"></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></summary><div class="gr2" id="indG" role="group" aria-label="Groupes d’indicateurs"></div><h3>Une bougie toutes les</h3><div class="gr2" id="indI" role="group" aria-label="Durée d’une bougie"></div><ul id="indL"></ul></details>
 <div id="tv"></div>
 <p class="note" id="tvN"></p>
 </section>
@@ -744,25 +751,42 @@ const ecrit=o=>btoa(Array.from(new TextEncoder().encode(JSON.stringify(o)),b=>St
 /* Marché en direct : modules officiels de TradingView, chargés seulement quand l'écran s'ouvre, et seulement dans l'application installée */
 const SYMB=[['CAPITALCOM:US100','Nasdaq 100'],['CAPITALCOM:US500','S&P 500'],['CAPITALCOM:DE40','DAX'],['CAPITALCOM:FR40','CAC 40'],['CAPITALCOM:VIX','VIX'],['OANDA:XAUUSD','Or'],['CAPITALCOM:OIL_CRUDE','Pétrole'],['CAPITALCOM:EURUSD','Euro-dollar'],['CAPITALCOM:DXY','Dollar'],['BITSTAMP:BTCUSD','Bitcoin'],['NASDAQ:NVDA','Nvidia']];
 const VOLETS=[['graphique','Graphique'],['cours','Cours'],['nouvelles','Nouvelles'],['agenda','Agenda']],THEMES=[['index','Indices'],['stock','Actions'],['futures','Matières premières'],['forex','Devises'],['crypto','Crypto']];
-const M={volet:'graphique',s:SYMB[0][0],t:'index',...store.get('marche')};let tvCle='';
+/* Indicateurs : clé → [nom, à quoi il sert, module, réglages, carte, sous le prix]. Le module refuse les couleurs choisies et n'en montre que cinq par graphique : au-delà, on empile les graphiques. */
+const INDIC={vwap:['VWAP','Qui domine la séance','VWAP',{},'aziz-vwap'],e9:['Moyenne 9','La tendance du jour','MAExp',{length:9},'aziz-moyennes'],e20:['Moyenne 20','Les replis courts','MAExp',{length:20}],e50:['Moyenne 50','Les replis plus profonds','MAExp',{length:50}],e13:['Moyenne 13','Zone de valeur et filtre d’Elder','MAExp',{length:13},'elder-impulse'],e26:['Moyenne 26','L’autre bord de la zone de valeur','MAExp',{length:26},'elder-valeur'],
+ d20:['Canal de Donchian 20','L’entrée des Tortues, en bougies d’un jour','DONCH',{length:20},'faith-cassure'],d10:['Canal de Donchian 10','La sortie des Tortues','DONCH',{length:10},'faith-sortie'],m25:['Moyenne simple 25','Le grand sens, avec la 350','MASimple',{length:25},'faith-filtre'],m350:['Moyenne simple 350','Au-dessus d’elle, la 25 autorise les achats','MASimple',{length:350},'faith-filtre'],
+ rsi:['RSI 14','Un mouvement qui s’essouffle','RSI',{length:14},'',1],macd:['MACD','Divergences et filtre d’Elder','MACD',{},'elder-divergence',1],atr:['ATR 20','L’amplitude normale, pour placer le stop','ATR',{length:20},'faith-2n',1]};
+const GROUPES=[['Intraday',['vwap','e20','rsi'],'5'],['Tendance',['d20','e50','atr'],'D'],['Tortues',['d20','d10','atr'],'D'],['Elder',['e13','e26','macd'],'D'],['Grand sens',['m25','m350'],'D'],['Tout',Object.keys(INDIC)],['Aucun',[]]];
+const DUREES=[['1','1 min'],['5','5 min'],['15','15 min'],['60','1 h'],['240','4 h'],['D','1 jour'],['W','1 semaine']];
+const M={volet:'graphique',s:SYMB[0][0],t:'index',i:'5',ind:[],...store.get('marche')};let tvCle='',indTps;
+function lots(){const o=k=>({id:INDIC[k][2]+'@tv-basicstudies',inputs:INDIC[k][3]});if(M.ind.length<6)return[M.ind.map(o)];const h=M.ind.filter(k=>!INDIC[k][5]),b=M.ind.filter(k=>INDIC[k][5]),r=[];for(let i=0;i<h.length;i+=5)r.push(h.slice(i,i+5).map(o));if(b.length)r.push(b.map(o));return r}
+function panneau(){
+ const n=M.ind.length,b=(t,on,d)=>`<button type="button" ${d} aria-pressed="${on}">${esc(t)}</button>`;
+ $('indT').textContent=n?plur(n,'indicateur','indicateurs')+(n>5?`, sur ${lots().length} graphiques`:''):'Ajouter des indicateurs';
+ $('indG').innerHTML=GROUPES.map(([t,l],i)=>b(t,l.length===n&&l.every(k=>M.ind.includes(k)),`data-ig="${i}"`)).join('');
+ $('indI').innerHTML=DUREES.map(([v,t])=>b(t,v===M.i,`data-ii="${v}"`)).join('');
+ $('indL').innerHTML=Object.entries(INDIC).map(([k,[t,x,,,c]])=>`<li><label><input type="checkbox" value="${k}"${M.ind.includes(k)?' checked':''}><span><b>${esc(t)}</b><small>${esc(x)}</small></span></label>${c?`<button type="button" data-open="${c}" data-deck="${byId[c].r}" aria-label="Lire la carte sur ${esc(t)}">La carte</button>`:''}</li>`).join('');
+}
+$('ind').addEventListener('click',e=>{const b=e.target.closest('[data-ig],[data-ii]');if(!b)return;const {ig,ii}=b.dataset;if(ig){const g=GROUPES[ig];M.ind=[...g[1]];if(g[2])M.i=g[2]}else M.i=ii;panneau();$('ind').querySelector(ig?`[data-ig="${ig}"]`:`[data-ii="${ii}"]`).focus({preventScroll:true});plusTard()});
+$('indL').addEventListener('change',e=>{const l=[...$('indL').querySelectorAll(':checked')].map(x=>x.value),k=e.target.value;M.ind=l;panneau();$('indL').querySelector(`[value=${k}]`).focus({preventScroll:true});plusTard()});
+const plusTard=()=>{store.set('marche',M);clearTimeout(indTps);indTps=setTimeout(()=>{if(S.v==='marche')marche()},700)}; // laisse le temps de cocher plusieurs cases
 const sombre=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches};
 function marche(){
  const T=$('tv'),puces=(l,k,c)=>l.map(([v,t])=>`<button type="button" data-m="${k}" data-v="${v}" aria-pressed="${M[k]===v}">${esc(t)}</button>`).join('');
- if(!APPLI){$('volets').hidden=$('symboles').hidden=true;T.style.height='auto';T.innerHTML='<div class="vide"><p>Les cours en direct s’ouvrent dans l’application installée. Claude bloque les modules extérieurs sur cette page.</p><a class="bouton" href="https://bergerdorian-arch.github.io/cartes-trading/#marche" target="_blank" rel="noopener">Ouvrir le marché</a></div>';$('tvN').textContent='Tu y trouveras le graphique, les cours, les nouvelles et l’agenda économique.';return}
- if(!VOLETS.some(v=>v[0]===M.volet))M.volet='graphique';if(!SYMB.some(v=>v[0]===M.s))M.s=SYMB[0][0];if(!THEMES.some(v=>v[0]===M.t))M.t='index';store.set('marche',M);
+ if(!APPLI){$('volets').hidden=$('symboles').hidden=$('ind').hidden=true;T.style.height='auto';T.innerHTML='<div class="vide"><p>Les cours en direct s’ouvrent dans l’application installée. Claude bloque les modules extérieurs sur cette page.</p><a class="bouton" href="https://bergerdorian-arch.github.io/cartes-trading/#marche" target="_blank" rel="noopener">Ouvrir le marché</a></div>';$('tvN').textContent='Tu y trouveras le graphique, les cours, les nouvelles et l’agenda économique.';return}
+ if(!VOLETS.some(v=>v[0]===M.volet))M.volet='graphique';if(!SYMB.some(v=>v[0]===M.s))M.s=SYMB[0][0];if(!THEMES.some(v=>v[0]===M.t))M.t='index';if(!DUREES.some(v=>v[0]===M.i))M.i='5';M.ind=Object.keys(INDIC).filter(k=>Array.isArray(M.ind)&&M.ind.includes(k));store.set('marche',M);
  $('volets').innerHTML=puces(VOLETS,'volet');
- const g=M.volet==='graphique',n=M.volet==='nouvelles';$('symboles').hidden=!g&&!n;$('symboles').setAttribute('aria-label',g?'Marché':'Sujet');$('symboles').innerHTML=g?puces(SYMB,'s'):n?puces(THEMES,'t'):'';
- $('tvN').textContent=(g?'Pour un autre marché, touche son nom dans le graphique. ':n?'Les titres viennent de TradingView et sont en anglais. ':'')+(M.volet==='agenda'?'Heures de ton téléphone. Une annonce importante peut traverser ton stop.':'Cours donnés par TradingView, à titre indicatif : ils peuvent différer de ceux de ton courtier. Les actions américaines ont du retard.')+' TradingView voit ton adresse Internet et le marché affiché, jamais ton journal.';
- const cle=[M.volet,g?M.s:n?M.t:'',sombre()].join();if(cle===tvCle&&T.querySelector('iframe'))return;tvCle=cle;
- const panne=t=>{tvCle='';T.innerHTML=`<div class="vide"><p>${esc(t)}</p><button type="button" id="tvR">Réessayer</button></div>`;$('tvR').onclick=marche};
+ const g=M.volet==='graphique',n=M.volet==='nouvelles';$('symboles').hidden=!g&&!n;$('ind').hidden=!g;if(g)panneau();$('symboles').setAttribute('aria-label',g?'Marché':'Sujet');$('symboles').innerHTML=g?puces(SYMB,'s'):n?puces(THEMES,'t'):'';
+ $('tvN').textContent=(g?(M.ind.filter(k=>INDIC[k][2][0]==='M'&&k!=='macd').length>1?'TradingView dessine toutes les moyennes dans la même couleur : leur valeur, en haut du graphique, dit laquelle est laquelle. ':'')+'Pour un autre marché, touche son nom dans le graphique. ':n?'Les titres viennent de TradingView et sont en anglais. ':'')+(M.volet==='agenda'?'Heures de ton téléphone. Une annonce importante peut traverser ton stop.':'Cours donnés par TradingView, à titre indicatif : ils peuvent différer de ceux de ton courtier. Les actions américaines ont du retard.')+' TradingView voit ton adresse Internet et le marché affiché, jamais ton journal.';
+ const cle=[M.volet,g?[M.s,M.i,...M.ind]:n?M.t:'',sombre()].join();if(cle===tvCle&&T.querySelector('iframe'))return;tvCle=cle;
+ const panne=t=>{tvCle='';T.classList.remove('pile');T.innerHTML=`<div class="vide"><p>${esc(t)}</p><button type="button" id="tvR">Réessayer</button></div>`;$('tvR').onclick=marche};
  if(!navigator.onLine)return panne('Pas de connexion. Le marché en direct a besoin d’Internet, le reste de l’application non.');
  const base={colorTheme:sombre()?'dark':'light',isTransparent:true,width:'100%',height:'100%',locale:'fr'};
- const [nom,o]={graphique:['advanced-chart',{autosize:true,symbol:M.s,interval:'5',timezone:'Europe/Paris',theme:base.colorTheme,style:'1',locale:'fr',allow_symbol_change:true,hide_side_toolbar:true,support_host:'https://www.tradingview.com'}],
+ const [nom,o]={graphique:['advanced-chart',{autosize:true,symbol:M.s,interval:M.i,timezone:'Europe/Paris',theme:base.colorTheme,style:'1',locale:'fr',allow_symbol_change:true,hide_side_toolbar:true,support_host:'https://www.tradingview.com'}],
   cours:['market-quotes',{...base,showSymbolLogo:true,symbolsGroups:[['Indices',0,5],['Matières et devises',5,9],['Autres',9,11]].map(([name,a,b])=>({name,symbols:SYMB.slice(a,b).map(([name,displayName])=>({name,displayName}))}))}],
   nouvelles:['timeline',{...base,feedMode:'market',market:M.t,displayMode:'regular'}],
   agenda:['events',{...base,importanceFilter:'0,1',countryFilter:'us,eu,fr,de'}]}[M.volet];
- T.innerHTML='<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div>';
- const e=document.createElement('script');e.async=true;e.src=`https://s3.tradingview.com/external-embedding/embed-widget-${nom}.js`;e.textContent=JSON.stringify(o);e.onerror=()=>{if(tvCle===cle)panne('TradingView ne répond pas pour le moment.')};T.firstChild.append(e);
+ const L=g?lots():[0];T.classList.toggle('pile',L.length>1);T.innerHTML='<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div>'.repeat(L.length);
+ L.forEach((l,i)=>{const e=document.createElement('script');e.async=true;e.src=`https://s3.tradingview.com/external-embedding/embed-widget-${nom}.js`;e.textContent=JSON.stringify(l?{...o,studies:l}:o);e.onerror=()=>{if(tvCle===cle)panne('TradingView ne répond pas pour le moment.')};T.children[i].append(e)});
 }
 addEventListener('online',()=>{if(S.v==='marche')marche()});
 $('v-marche').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const {m,v}=b.dataset;M[m]=v;const x=b.parentElement.scrollLeft;marche();const c=[...document.querySelectorAll(`[data-m=${m}]`)].find(q=>q.dataset.v===v);c.parentElement.scrollLeft=x;c.focus({preventScroll:true})});
