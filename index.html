@@ -132,7 +132,7 @@ button.cherche{width:100%;height:54px;margin:0 0 14px}.livre{width:136px;height:
 .titre{display:flex;align-items:center;gap:10px}.titre h1{flex:1}.titre .star{background:var(--panel)}
 .volets{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;margin-top:16px;background:var(--panel);border-radius:18px;max-width:520px}
 .volets button{height:44px;border-radius:14px;text-align:center;font-weight:600;font-size:15px;transition:background-color .25s,color .25s}.volets button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-#v-marche .chips{margin-top:10px}
+#v-marche .chips{margin-top:10px}.mt{display:flex;justify-content:space-between;align-items:center;gap:12px}.mt h1{min-width:0;font-size:24px}#mNom{display:flex;align-items:center;gap:6px;min-height:44px;font-weight:700;text-align:left}#mNom .ic{flex:none;width:22px;height:22px}#mRetour{flex:none;height:44px;padding:0 16px;border-radius:99px;background:var(--panel);font-weight:600;font-size:15px}html:not([data-v=graphe]) #gListe em.or,html:not([data-v=graphe]) #gListe [aria-current] b{color:#7a5600}html:not([data-v=graphe]) #gListe em.feu{color:#b93a10}.gl .large{grid-column:1/-1}.gl .clair{margin:0;height:54px;padding:0 16px;border-radius:16px;place-items:center start;max-width:none}#jDit button,#fVoir{display:block;min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 #tv{position:relative;margin:12px -20px 0;height:max(400px,calc(100dvh - 340px - var(--st) - var(--sb)));background:var(--panel);overflow:hidden}
 #tv .tradingview-widget-container,#tv .tradingview-widget-container__widget{height:100%;width:100%}#tv iframe{display:block}
 #tv.pile{height:auto;overflow:visible;background:none;display:grid;gap:12px;grid-auto-rows:max(440px,66dvh)}
@@ -143,7 +143,7 @@ button.cherche{width:100%;height:54px;margin:0 0 14px}.livre{width:136px;height:
 #ind input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--ink)}#ind li button{flex:none;min-height:44px;padding:0 0 0 12px;font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 #tv .vide{padding:30px 20px}#v-marche .note{margin-top:14px}.vide a.bouton{display:inline-block;margin-top:18px;padding:13px 22px;border-radius:99px;background:var(--ink);color:var(--bg);font-weight:600;text-decoration:none}
 
-/* Graphique : l'écran prend les couleurs du terminal de Dorian */
+/* Graphique : l'écran prend les couleurs du terminal */
 html[data-v=graphe]{color-scheme:dark;--bg:#1c0f0c;--ink:#fbeddb;--soft:#c9ae9b;--panel:#2b1712;--press:#4a2f27;--glass:#3a211ae6}
 #v-graphe{max-width:1240px;padding-top:calc(14px + var(--st))}
 .gt{display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap}.gt h1{font-size:20px;letter-spacing:-.02em}#gMarche{display:flex;align-items:center;gap:6px;height:44px;margin:-8px 0 4px -14px;padding:0 10px 0 14px;border-radius:14px;background:var(--panel);font-weight:700}#gMarche .ic{width:20px;height:20px}
@@ -300,6 +300,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;font-size:15px;paddi
 <div id="gBoite"><canvas id="gCv" role="img" tabindex="0"></canvas><div id="gVide"></div><div class="gz" id="gZone"><button type="button" id="gZm" aria-label="Voir plus de bougies">−</button><button type="button" id="gZp" aria-label="Agrandir les bougies">+</button><button type="button" id="gFin" hidden>Revenir au direct</button></div></div>
 </div><div>
 <div class="ordre"><button type="button" data-sens="1">Préparer un achat</button><button type="button" data-sens="-1">Préparer une vente</button></div>
+<div id="gLu" hidden></div>
 <h2 class="haut2">Ce qui se passe</h2><ul id="gEv"></ul>
 <div class="ct"><h2>Carnet d’ordres</h2></div>
 <p class="note">C’est le carnet d’Hyperliquid, pas celui du CME ni de ton courtier. Un ordre affiché peut être retiré à tout moment.</p>
@@ -308,7 +309,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;font-size:15px;paddi
 <div id="gBal" hidden><div><span id="gBalA"></span><span id="gBalV"></span></div><i><i id="gBalB"></i></i></div>
 <div id="gCarnet"></div><button type="button" id="gPlus" hidden></button>
 </div></div>
-<div class="gl"><button type="button" id="gNote">Noter un trade</button><button type="button" data-gv="nouvelles">Nouvelles</button><button type="button" data-gv="agenda">Agenda</button><button type="button" data-gv="graphique">TradingView</button></div>
+<div class="gl"><label class="clair" id="gCap">Lire une capture<input type="file" id="gImg" accept="image/*" multiple></label><button type="button" id="gNote">Noter un trade</button><button type="button" data-gv="nouvelles">Nouvelles</button><button type="button" data-gv="agenda">Agenda</button><button type="button" data-gv="graphique" class="large">TradingView</button></div>
 <p class="note" style="margin-top:18px">Les cours viennent d’un contrat perpétuel d’Hyperliquid qui suit <span id="gSuit"></span>. Il cote jour et nuit, week-end compris, avec moins de monde quand le marché officiel est fermé. Son prix peut s’écarter de celui de ton courtier : place toujours tes stops avec le prix de ton courtier. Les repères sont calculés par l’application, ce ne sont pas des conseils d’achat ou de vente. Les annonces affichées sont l’emploi, l’inflation et la Fed, jusqu’à fin 2027. Hyperliquid voit ton adresse Internet, jamais ton journal.</p>
 </section>
 <section class="view accueil" id="v-accueil">
@@ -344,7 +345,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;font-size:15px;paddi
 <div class="vide" id="nofav"><p>Tu n’as pas encore de favori. Touche l’étoile d'une carte pour la retrouver ici.</p><button type="button" data-tab="explorer">Explorer les cartes</button></div>
 </section>
 <section class="view" id="v-marche" hidden>
-<h1>Marché</h1>
+<div class="mt"><h1><button type="button" id="mNom" aria-haspopup="dialog"><span class="vh">Changer de marché. </span><span id="mNomT"></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.500l6 6 6-6"/></svg></button></h1><button type="button" id="mRetour">Mon graphique</button></div>
 <div class="volets" id="volets" role="group" aria-label="Que regarder"></div>
 <div class="chips" id="symboles" role="group"></div>
 <details id="ind"><summary><span id="indT"></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></summary><div class="gr2" id="indG" role="group" aria-label="Groupes d’indicateurs"></div><h3>Une bougie toutes les</h3><div class="gr2" id="indI" role="group" aria-label="Durée d’une bougie"></div><ul id="indL"></ul></details>
@@ -394,7 +395,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;font-size:15px;paddi
 <fieldset class="l"><legend>Comment ça s’est passé ?</legend><div class="tags" id="fTags"></div></fieldset>
 <label class="ch l">Note<textarea name="n" rows="3" maxlength="600" placeholder="Pourquoi tu es entré, pourquoi tu es sorti"></textarea></label>
 <p class="l" id="fMsg" role="alert"></p>
-<button class="plein l" type="submit">Enregistrer</button><button class="l" type="button" id="fSup">Supprimer ce trade</button>
+<button class="plein l" type="submit">Enregistrer</button><button class="l" type="button" id="fVoir">Voir sur le graphique</button><button class="l" type="button" id="fSup">Supprimer ce trade</button>
 </form></dialog>
 <dialog id="lu" class="fiche" aria-labelledby="lT"><form method="dialog" id="lForm" novalidate>
 <header class="l"><h2 id="lT"></h2><button class="rond" type="button" id="lX" aria-label="Fermer sans enregistrer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
@@ -557,12 +558,12 @@ function explore(){
  $('list').innerHTML=l.map(c=>row(c,'explorer')).join('');$('empty').hidden=!!l.length;save();
 }
 function favourites(){const l=DECKS.favoris();$('favs').innerHTML=l.map(c=>row(c,'favoris')).join('');$('nofav').hidden=!!l.length}
-const draws={graphe:()=>graphe(),accueil:home,explorer:explore,jeux:()=>parties(),marche:()=>marche(),journal:()=>journal(),favoris:favourites},tops={},NAV=['graphe','accueil','jeux','journal'],rang=v=>({marche:.5,explorer:1.3,favoris:1.6})[v]??NAV.indexOf(v),PREMIER=APPLI?'graphe':'accueil';
+const draws={graphe:()=>graphe(),accueil:home,explorer:explore,jeux:()=>parties(),marche:()=>marche(),journal:()=>journal(),favoris:favourites},tops={},NAV=['graphe','accueil','jeux','journal'],rang=v=>({marche:.5,explorer:1.3,favoris:1.6})[v]??NAV.indexOf(v),PREMIER=APPLI?store.get('ecran')==='marche'?'marche':'graphe':'accueil';
 const teinte=()=>document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.body).backgroundColor;
 function tab(v,still){
  const names=Object.keys(draws),dir=Math.sign(rang(v)-rang(S.v)),nav=v==='favoris'||v==='explorer'?'accueil':v==='marche'?'graphe':v,same=v===S.v&&!still;
  if(same){scrollTo({top:0,behavior:calm()?'instant':'smooth'});return}
- if(!still)tops[S.v]=scrollY;if(S.v==='graphe'&&v!=='graphe')GX?.sort();S.v=v;save();document.documentElement.dataset.v=v;if(!open&&!$('splash'))teinte();
+ if(!still)tops[S.v]=scrollY;if(S.v==='graphe'&&v!=='graphe')GX?.sort();S.v=v;if(v==='graphe')store.set('ecran',v);save();document.documentElement.dataset.v=v;if(!open&&!$('splash'))teinte();
  for(const n of names)$('v-'+n).hidden=n!==v;
  document.querySelectorAll('.tabs button').forEach(b=>b.dataset.tab===nav?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  $('pil').style.transform=`translateX(${NAV.indexOf(nav)*100}%)`;
@@ -854,7 +855,7 @@ const sombre=()=>{const t=document.documentElement.dataset.theme;return t?t==='d
 function marche(){
  const T=$('tv'),puces=(l,k,c)=>l.map(([v,t])=>`<button type="button" data-m="${k}" data-v="${v}" aria-pressed="${M[k]===v}">${esc(t)}</button>`).join('');
  if(!APPLI){$('volets').hidden=$('symboles').hidden=$('ind').hidden=$('tvO').hidden=true;T.style.height='auto';T.innerHTML='<div class="vide"><p>Les cours en direct s’ouvrent dans l’application installée. Claude bloque les modules extérieurs sur cette page.</p><a class="bouton" href="https://bergerdorian-arch.github.io/cartes-trading/#marche" target="_blank" rel="noopener">Ouvrir le marché</a></div>';$('tvN').textContent='Tu y trouveras le graphique, les cours, les nouvelles et l’agenda économique.';return}
- if(!VOLETS.some(v=>v[0]===M.volet))M.volet='graphique';if(!SYMB.some(v=>v[0]===M.s))M.s=SYMB[0][0];if(!THEMES.some(v=>v[0]===M.t))M.t='index';if(!DUREES.some(v=>v[0]===M.i))M.i='5';M.ind=Object.keys(INDIC).filter(k=>Array.isArray(M.ind)&&M.ind.includes(k));store.set('marche',M);
+ if(!VOLETS.some(v=>v[0]===M.volet))M.volet='graphique';if(!SYMB.some(v=>v[0]===M.s))M.s=SYMB[0][0];if(!THEMES.some(v=>v[0]===M.t))M.t='index';if(!DUREES.some(v=>v[0]===M.i))M.i='5';M.ind=Object.keys(INDIC).filter(k=>Array.isArray(M.ind)&&M.ind.includes(k));store.set('marche',M);store.set('ecran',M.volet==='graphique'?'marche':'graphe');$('mNomT').textContent=M.volet==='graphique'?SYMB.find(v=>v[0]===M.s)[1]:'Marché';
  $('volets').innerHTML=puces(VOLETS,'volet');
  const g=M.volet==='graphique',n=M.volet==='nouvelles';$('symboles').hidden=!g&&!n;$('ind').hidden=$('tvO').hidden=!g;if(g)panneau();$('symboles').setAttribute('aria-label',g?'Marché':'Sujet');$('symboles').innerHTML=g?puces(SYMB,'s'):n?puces(THEMES,'t'):'';
  $('tvN').textContent=(g?(M.ind.filter(k=>INDIC[k][2][0]==='M'&&k!=='macd').length>1?'TradingView dessine toutes les moyennes dans la même couleur : leur valeur, en haut du graphique, dit laquelle est laquelle. ':'')+'Pour un autre marché, touche son nom dans le graphique. ':n?'Les titres viennent de TradingView et sont en anglais. ':'')+(M.volet==='agenda'?'Heures de ton téléphone. Une annonce importante peut traverser ton stop.':'Cours donnés par TradingView, à titre indicatif : ils peuvent différer de ceux de ton courtier. Les actions américaines ont du retard.')+' TradingView voit ton adresse Internet et le marché affiché, jamais ton journal.';
@@ -873,17 +874,20 @@ addEventListener('online',()=>{if(S.v==='marche')marche()});
 
 /* Graphique maison : tout est dans graphe.js. Une page Claude ne peut pas joindre Hyperliquid, seule l'application l'affiche. */
 let GX=null;
+const gx=()=>GX??=GRAPHE({$,esc,detype,store,plur,byId,trades:vifs,clos,calm,montrer:(id,b)=>show(id,byId[id].r,b),ouvrirTV:(v,s)=>{M.volet=v;if(s)M.s=s;if(S.v==='marche')marche();else tab('marche');const c=$('symboles').querySelector('[aria-pressed=true]');if(c)$('symboles').scrollLeft=c.offsetLeft-20},billet:s=>billet(s,GX.marche()),noter:m=>{fiche(null);FF.m.value=m},ecart:(id,o)=>{trades=trades.map(t=>t.id===id?{...t,o}:t);store.set('journal',trades)},retour:()=>tab('graphe')});
 function graphe(){
  if(!APPLI){$('v-graphe').innerHTML='<h1>Graphique</h1><div class="vide"><p>Le graphique en direct s’ouvre dans l’application installée. Claude bloque les connexions extérieures sur cette page.</p><a class="bouton" href="https://bergerdorian-arch.github.io/cartes-trading/" target="_blank" rel="noopener">Ouvrir le graphique</a></div>';return}
- GX??=GRAPHE({$,esc,detype,store,plur,byId,trades:vifs,clos,calm,montrer:(id,b)=>show(id,byId[id].r,b),ouvrirTV:(v,s)=>{M.volet=v;if(s)M.s=s;tab('marche');const c=$('symboles').querySelector('[aria-pressed=true]');if(c)$('symboles').scrollLeft=c.offsetLeft-20},billet:s=>billet(s,GX.marche()),noter:m=>{fiche(null);FF.m.value=m}});GX.entre();
+ gx().entre();
 }
+$('mNom').onclick=()=>gx().choix();$('mRetour').onclick=()=>{if(M.volet==='graphique')gx().comme(M.s);tab('graphe')};if(!APPLI)document.querySelector('.mt').innerHTML='<h1>Marché</h1><span id="mNomT" hidden></span>';
 $('v-marche').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const {m,v}=b.dataset;M[m]=v;const x=b.parentElement.scrollLeft;marche();const c=[...document.querySelectorAll(`[data-m=${m}]`)].find(q=>q.dataset.v===v);c.parentElement.scrollLeft=x;c.focus({preventScroll:true})});
 
-/* Journal : un trade = {id, u dernière modification, d date, h heure, m marché, s sens, e entrée, st stop, x sortie, q lots, r résultat en $, g étiquette, n note, o écart entre le prix de Vantage et celui du graphique, sup supprimé}
+/* Journal : un trade = {id, u dernière modification, d date, h heure, m marché, s sens, e entrée, st stop, x sortie, q lots, r résultat en $, g étiquette, n note, f date et heure de sortie, o écart entre le prix de Vantage et celui du graphique, sup supprimé}
    Il vit sur l'appareil, et dans la base privée de la page. Il n'est jamais dans le code. */
 const TAGS={plan:['Plan suivi','faith-resultat'],tot:['Sorti trop tôt','lefevre-assis'],vite:['Entré trop vite','crump-dehors'],panique:['Panique','selden-panique'],revanche:['Revanche','douglas-revanche'],sansstop:['Sans stop','tharp-sortie'],gros:['Trop gros','tharp-taille']};
 const propre=a=>(Array.isArray(a)?a:[]).filter(t=>t&&/^[\w-]{1,40}$/.test(t.id)&&(t.sup||/^\d{4}-\d\d-\d\d$/.test(t.d))).map(t=>{const o={id:t.id,u:+t.u||0};if(t.sup)return{...o,sup:1};
- o.d=t.d;if(/^\d\d:\d\d$/.test(t.h))o.h=t.h;o.m=String(t.m||'').slice(0,40);o.s=t.s<0?-1:1;for(const k of ['e','st','x','q','r','o'])if(typeof t[k]==='number'&&isFinite(t[k]))o[k]=t[k];if(Object.hasOwn(TAGS,t.g))o.g=t.g;if(t.n)o.n=String(t.n).slice(0,600);return o}).sort((a,b)=>a.id<b.id?-1:1);
+ o.d=t.d;if(/^\d\d:\d\d$/.test(t.h))o.h=t.h;o.m=String(t.m||'').slice(0,40);o.s=t.s<0?-1:1;for(const k of ['e','st','x','q','r','o'])if(typeof t[k]==='number'&&isFinite(t[k]))o[k]=t[k];if(Object.hasOwn(TAGS,t.g))o.g=t.g;if(t.n)o.n=String(t.n).slice(0,600);if(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(t.f))o.f=t.f;
+ else if(o.n==='Lu sur une capture, à l’heure de fermeture.'&&o.h){o.f=o.d+'T'+o.h;delete o.h;delete o.n}return o}).sort((a,b)=>a.id<b.id?-1:1);
 let trades=propre(store.get('journal')),envT;
 function envoiJ(){clearTimeout(envT);envT=setTimeout(()=>{if(db)db.doc(path+'/journal').set({trades}).catch(()=>{})},600)}
 function fusionJ(a){const m=new Map(trades.map(t=>[t.id,t]));let n=0;for(const t of propre(a)){const v=m.get(t.id);if(!v||t.u>v.u){m.set(t.id,t);if(!t.sup)n++}}trades=propre([...m.values()]);store.set('journal',trades);return n}
@@ -915,7 +919,7 @@ $('fTags').innerHTML=Object.entries(TAGS).map(([k,[t]])=>`<label><input type="ra
 $('fTags').addEventListener('click',e=>{const i=e.target.closest('label')?.querySelector('input');if(e.target===i&&i.dataset.on){i.checked=false;delete i.dataset.on}else if(e.target===i){$('fTags').querySelectorAll('input').forEach(x=>delete x.dataset.on);i.dataset.on=1}});
 const dec=x=>x==null?'':String(x).replace('.',',');
 function fiche(t){
- enCours=t;surS=0;$('fForm').reset();$('fMsg').textContent='';$('fT').textContent=t?'Modifier le trade':'Ajouter un trade';$('fSup').hidden=!t;$('fSup').textContent='Supprimer ce trade';
+ enCours=t;surS=0;$('fForm').reset();$('fMsg').textContent='';$('fT').textContent=t?'Modifier le trade':'Ajouter un trade';$('fSup').hidden=!t;$('fVoir').hidden=!t||!APPLI||!gx().peut(t);$('fSup').textContent='Supprimer ce trade';
  const n=new Date(),z=x=>String(x).padStart(2,'0'),dern=vifs()[0];
  $('jDit').textContent='';FF.d.value=t?.d||`${n.getFullYear()}-${z(n.getMonth()+1)}-${z(n.getDate())}`;FF.h.value=t?t.h||'':`${z(n.getHours())}:${z(n.getMinutes())}`;FF.m.value=t?t.m:dern?.m||'Nasdaq';
  $('fL').innerHTML=[...new Set([...vifs().map(x=>x.m).filter(Boolean),...SYMB.map(x=>x[1])])].map(x=>`<option value="${esc(x)}">`).join('');
@@ -933,12 +937,13 @@ $('fForm').addEventListener('submit',e=>{
  const s=+FF.s.value;if(o.e!=null&&o.st!=null&&s*(o.e-o.st)<=0)return faux('st',s>0?'Pour un achat, le stop de départ est sous le prix d’entrée.':'Pour une vente, le stop de départ est au-dessus du prix d’entrée.');
  if(o.r!=null)o.r=o.r<0?o.r:+FF.g.value*o.r;
  if(o.r!=null&&o.e!=null&&o.x!=null&&o.r>0&&s*(o.x-o.e)<0&&$('fMsg').dataset.vu!=='1'){$('fMsg').dataset.vu='1';return faux('r','D’après tes prix, ce trade perd. Vérifie le sens ou le résultat, ou enregistre de nouveau pour garder tel quel.')}
- const t={...(enCours?.o!=null&&enCours.m===FF.m.value.trim()?{o:enCours.o}:{}),id:enCours?.id||Date.now().toString(36)+Math.random().toString(36).slice(2,7),u:Date.now(),d:FF.d.value,h:FF.h.value,m:FF.m.value.trim(),s,...o,g:$('fTags').querySelector(':checked')?.value,n:FF.n.value.trim()};
+ const t={...(enCours?.f&&enCours.d===FF.d.value?{f:enCours.f}:{}),...(enCours?.o!=null&&enCours.m===FF.m.value.trim()&&enCours.d===FF.d.value&&(enCours.h||'')===FF.h.value&&o.e!=null&&Math.abs(o.e/enCours.e-1)<.003?{o:enCours.o}:{}),id:enCours?.id||Date.now().toString(36)+Math.random().toString(36).slice(2,7),u:Date.now(),d:FF.d.value,h:FF.h.value,m:FF.m.value.trim(),s,...o,g:$('fTags').querySelector(':checked')?.value,n:FF.n.value.trim()};
  trades=[...trades.filter(x=>x.id!==t.id),t];navigator.storage?.persist?.().catch(()=>{});
  if(!gardeJ()){$('fMsg').textContent='L’appareil refuse d’enregistrer. Copie ta note avant de fermer.';return}
  F.close();journal();GX?.rafraichis();$('jDit').textContent='Trade enregistré.';
 });
 F.addEventListener('close',()=>{delete $('fMsg').dataset.vu});$('fX').onclick=()=>F.close();
+$('fVoir').onclick=()=>{const t=enCours;F.close();gx().voir(t)};
 $('fSup').onclick=()=>{if(!surS){surS=1;$('fSup').textContent='Toucher encore pour supprimer';return}trades=trades.map(x=>x.id===enCours.id?{id:x.id,u:Date.now(),sup:1}:x);gardeJ();F.close();journal();$('jDit').textContent='Trade supprimé.'};
 $('jAjout').onclick=()=>fiche();$('jCorps').addEventListener('click',e=>{const b=e.target.closest('[data-trade]');if(b)fiche(trades.find(t=>t.id===b.dataset.trade))});
 async function copie(t,ok){try{await navigator.clipboard.writeText(t);$('jMsg').textContent=ok}catch{$('jColle').hidden=false;$('jCode').value=t;$('jCode').select();$('jMsg').textContent='La copie automatique est bloquée ici. Copie le texte sélectionné.'}}
@@ -951,16 +956,16 @@ const nomM=s=>s.toLowerCase().replace(/[^a-z0-9]/g,''),pres=(a,b,k)=>a!=null&&b!
 function connu(u,L){for(const t of L){if(nomM(t.m)!==nomM(u.m)||t.s!==u.s||!u.d||joursE(t.d,u.d)>14)continue;
   if(clos(t)){if(!u.ouvert&&pres(t.e,u.e,5e-5)&&joursE(t.d,u.d)<=1&&(t.x==null||u.x==null||pres(t.x,u.x,5e-5))&&(t.r==null||u.r==null||Math.abs(t.r-u.r)<.011))return{t,deja:1}}
   else if(u.ouvert?pres(t.e,u.e,5e-5):pres(t.e,u.e,2e-3))return{t,deja:!!u.ouvert}}return null}
-$('jCap').hidden=!APPLI;
-$('jImg').addEventListener('change',async e=>{const fs=[...e.target.files].slice(0,12);e.target.value='';if(!fs.length)return;
- $('jImg').disabled=true;$('jLu').hidden=false;$('jDit').textContent='';const T=[],txt=[];let rate=0;
+$('jCap').hidden=!APPLI;let luDe='journal';
+for(const id of['jImg','gImg'])$(id)?.addEventListener('change',async e=>{luDe=S.v;const bloc=$('jLu');if(luDe==='graphe'){$('gLu').hidden=false;$('gLu').append(bloc);scrollTo({top:0,behavior:'smooth'})}else $('jCorps').before(bloc);const fs=[...e.target.files].slice(0,12);e.target.value='';if(!fs.length)return;
+ $('jImg').disabled=$('gImg').disabled=true;$('jLu').hidden=false;$('jDit').textContent='';const T=[],txt=[];let rate=0;
  try{for(const [i,f] of fs.entries()){const dit=p=>{$('jLuT').textContent=p==null?'Je prépare la lecture. La première fois, elle télécharge environ 7 Mo.':`Je lis ${fs.length>1?`la capture ${i+1} sur ${fs.length}`:'ta capture'}.`;$('jLuB').style.transform=`scaleX(${(i+(p||0))/fs.length})`};dit(null);
    try{const L=await LECTURE.lis(f,dit),im=await createImageBitmap(f);txt.push(L.map(LECTURE.texte).join('\n'));for(const u of LECTURE.trades(L)){const k=im.width/LECTURE.k,c=document.createElement('canvas'),y=Math.max(0,u.y0*k),h=Math.min(im.height-y,(u.y1-u.y0)*k);c.width=Math.min(1000,im.width);c.height=Math.max(1,Math.round(h*c.width/im.width));c.getContext('2d').drawImage(im,0,y,im.width,h,0,0,c.width,c.height);T.push({...u,c})}im.close()}
    catch(x){if(x?.message==='réseau'||!window.Tesseract||!navigator.onLine)throw x;rate++}}
   montreLu(T,txt.join('\n\n'),rate)}
- catch{$('jDit').textContent='Le lecteur n’a pas pu se charger. La première fois, il faut Internet. Réessaie, ou ajoute le trade à la main.'}
- finally{$('jLu').hidden=true;$('jImg').disabled=false;LECTURE.ferme()}});
-const dateLu=u=>{if(!u.d)return{};const d=new Date(`${u.d}T${u.h||'12:00'}`);if(u.h&&$('lH').checked&&!u.main&&(u.serveur||!luT.some(q=>q.u.serveur)))d.setHours(d.getHours()-1);const z=x=>String(x).padStart(2,'0');return{d:`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`,h:u.h?`${z(d.getHours())}:${z(d.getMinutes())}`:''}};
+ catch{if(luDe==='graphe')tab('journal');$('jDit').textContent='Le lecteur n’a pas pu se charger. La première fois, il faut Internet. Réessaie, ou ajoute le trade à la main.'}
+ finally{$('jLu').hidden=true;$('jImg').disabled=$('gImg').disabled=false;$('jCorps').before(bloc);$('gLu').hidden=true;LECTURE.ferme()}});
+const dateLu=(u,D=u.d,H=u.h)=>{if(!D)return{};const d=new Date(`${D}T${H||'12:00'}`);if(H&&$('lH').checked&&!(u.main&&D===u.d&&H===u.h)&&(u.serveur||!luT.some(q=>q.u.serveur)))d.setHours(d.getHours()-1);const z=x=>String(x).padStart(2,'0');return{d:`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`,h:H?`${z(d.getHours())}:${z(d.getMinutes())}`:''}};
 const resume=u=>{const {d,h}=dateLu(u);return[u.e!=null?dec(u.e)+(!u.ouvert&&u.x!=null?' à '+dec(u.x):''):'',u.q!=null?`${dec(u.q)} lot${u.q>=2?'s':''}`:'',u.ouvert?'en cours':u.r!=null?argent(u.r):'',d?jour(d)+(h?(u.fin?', fermé à ':' à ')+h.replace(':',' h '):''):''].filter(Boolean).join(', ')};
 function montreLu(T,txt,rate){const faits=[];const n=new Date(),z=x=>String(x).padStart(2,'0');
  luT=T.map(u=>{const D=LECTURE.doutes(u);if(!u.d&&u.ouvert){u.d=`${n.getFullYear()}-${z(n.getMonth()+1)}-${z(n.getDate())}`;u.h=`${z(n.getHours())}:${z(n.getMinutes())}`;u.main=1}
@@ -979,11 +984,11 @@ $('lForm').addEventListener('input',e=>{$('lMsg').textContent='';if(e.target.id=
   else{const x=v.trim()?parseFloat(v.replace(/[\s$€]/g,'').replace('−','-').replace(',','.')):null;q.faux=x!=null&&!isFinite(x)?n:null;u[n]=x!=null&&isFinite(x)?x:undefined;if(n==='x'||n==='r')u.ouvert=u.x==null&&u.r==null;if(n==='e')u.e=x>0?x:undefined}}majLu()});
 $('lForm').addEventListener('submit',e=>{e.preventDefault();const faux=(i,n,t)=>{$('lMsg').textContent=t;const b=$('lL').querySelector(`[data-i="${i}"]`);b.querySelector('details').open=true;b.querySelector(`[name=${n}]`).focus()};
  for(const [i,{u,ok,faux:f}] of luT.entries()){if(!ok)continue;const q=`${u.s<0?'Vente':'Achat'} ${u.m} : `;if(f)return faux(i,f,q+'il faut un nombre.');if(!u.m)return faux(i,'m','Il manque le nom du marché.');if(u.e==null&&u.r==null)return faux(i,'e',q+'il manque le prix d’entrée.');if(!u.d)return faux(i,'d',q+'il manque la date.')}
- let a=0,c=0;const now=Date.now();for(const [i,{u,ok,k}] of luT.entries()){if(!ok)continue;const v={m:u.m,s:u.s},{d,h}=dateLu(u);for(const n of['e','st','q'])if(u[n]!=null)v[n]=u[n];if(!u.ouvert){if(u.x!=null)v.x=u.x;if(u.r!=null)v.r=u.r}
-  const t0=k&&!k.deja&&k.t.id?trades.find(t=>t.id===k.t.id):null;if(t0){trades=trades.map(t=>t===t0?{...t0,...v,...(t0.st!=null?{st:t0.st}:{}),d:t0.d,h:t0.h,u:now}:t);c++}
-  else{trades=[...trades,{id:now.toString(36)+i+Math.random().toString(36).slice(2,6),u:now,d,...(h?{h}:{}),...v,...(u.fin&&h?{n:'Lu sur une capture, à l’heure de fermeture.'}:{})}];a++}}
+ let a=0,c=0;const now=Date.now(),faits=[];for(const [i,{u,ok,k}] of luT.entries()){if(!ok)continue;const v={m:u.m,s:u.s},{d,h}=dateLu(u);for(const n of['e','st','q'])if(u[n]!=null)v[n]=u[n];if(!u.ouvert){if(u.x!=null)v.x=u.x;if(u.r!=null)v.r=u.r;if(u.fd&&u.fh&&!(u.fin&&u.main)){const q=dateLu(u,u.fd,u.fh);v.f=q.d+'T'+q.h}else if(u.fin&&u.main&&u.h)v.f=u.d+'T'+u.h}
+  const t0=k&&!k.deja&&k.t.id?trades.find(t=>t.id===k.t.id):null;if(t0){trades=trades.map(t=>t===t0?{...t0,...v,...(t0.st!=null?{st:t0.st}:{}),d:t0.d,h:t0.h,u:now}:t);c++;faits.push(t0.id)}
+  else{const id=now.toString(36)+i+Math.random().toString(36).slice(2,6);trades=[...trades,{id,u:now,d,...(h&&!u.fin?{h}:{}),...v}];a++;faits.push(id)}}
  if(!gardeJ()){$('lMsg').textContent='L’appareil refuse d’enregistrer. Garde tes captures et réessaie.';return}
- LUD.close();journal();GX?.rafraichis();$('jDit').textContent=[a?plur(a,'trade ajouté','trades ajoutés'):'',c?plur(c,'trade complété','trades complétés'):''].filter(Boolean).join(', ')+'.';luT=[]});
+ LUD.close();journal();gx().rafraichis();const vu=faits.map(id=>trades.find(t=>t.id===id)).find(t=>t&&GX.peut(t));if(luDe==='graphe'&&vu){luT=[];GX.voir(vu);return}if(luDe==='graphe')tab('journal');$('jDit').textContent=[a?plur(a,'trade ajouté','trades ajoutés'):'',c?plur(c,'trade complété','trades complétés'):''].filter(Boolean).join(', ')+'.'+(vu?'':' Ce marché n’est pas sur ton graphique : les trades ne s’y dessinent pas.');if(vu){const b=document.createElement('button');b.type='button';b.textContent='Voir sur le graphique';b.onclick=()=>GX.voir(vu);$('jDit').append(b)}luT=[]});
 $('lX').onclick=()=>LUD.close();$('lCop').onclick=()=>navigator.clipboard.writeText($('lTxt').textContent).then(()=>$('lCop').textContent='Texte copié',()=>{});
 /* Préparer un trade : calcule stop, objectif et taille, copie le tout, puis ouvre Vantage. Aucun ordre n'est envoyé d'ici.
    Une page web ne peut pas ouvrir Vantage directement (pas d'adresse d'ouverture connue) : App Store, ou raccourci de l'iPhone. */
@@ -1082,7 +1087,7 @@ document.addEventListener('click',e=>{
  else if(b=q('[data-choix]'))repondre(+b.dataset.choix);
  else if(b=q('[data-plan]'))denoue(+b.dataset.plan);
  else if(b=q('[data-open]'))show(b.dataset.open,b.dataset.deck,b);
- else if(b=q('[data-tab]'))tab(b.dataset.tab);
+ else if(b=q('[data-tab]')){const v=b.dataset.tab;tab(v==='graphe'&&(S.v==='marche'||S.v!=='graphe'&&store.get('ecran')==='marche')?'marche':v)}
  else if(b=q('[data-f]')){S.f=b.dataset.f;explore();$('chips').querySelector(`[data-f=${S.f}]`).focus({preventScroll:true})}
  else if(b=q('[data-b]')){S.book=S.book===b.dataset.b?'':b.dataset.b;explore()}
 });

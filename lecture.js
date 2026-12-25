@@ -53,7 +53,7 @@ const LECTURE=(()=>{
   if(o.r==null&&o.net==null)for(const s of T){const q=s.replace(DT,' ').match(/([-+−–]\s?[$€]?\s?\d[\d ,.\u202f]*)(?!\s?%)|(\d[\d ,.\u202f]*)\s?(?:USD|EUR|[$€])/);if(q&&!/%/.test(s)){const v=nombre((q[1]||q[2]).replace(/[$€]/g,''));if(v!=null&&v!==o.e&&v!==o.x&&v!==o.q){o.r=v;break}}}
   const D=T.flatMap(dates).sort((a,b)=>a.d+a.h<b.d+b.h?-1:1),td=o.td||(D.length>1||o.tf?D[0]:null),tf=o.tf||D.at(-1)||null,t=td||tf;
   const net=o.net!=null?o.net:o.r!=null?+(o.r+(o.w||0)+(o.c||0)).toFixed(2):null;
-  const u={m:o.m,s:o.s};if(m?.flou)u.flou=1;if(o.e>0)u.e=o.e;if(o.x>0)u.x=o.x;else if(o.cur>0)u.x=o.cur;if(o.st>0)u.st=o.st;if(o.q>0)u.q=o.q;if(net!=null)u.r=net;if(t){u.d=t.d;if(t.h)u.h=t.h}
+  const u={m:o.m,s:o.s};if(m?.flou)u.flou=1;if(o.e>0)u.e=o.e;if(o.x>0)u.x=o.x;else if(o.cur>0)u.x=o.cur;if(o.st>0)u.st=o.st;if(o.q>0)u.q=o.q;if(net!=null)u.r=net;if(t){u.d=t.d;if(t.h)u.h=t.h}if(tf?.h&&o.cur==null){u.fd=tf.d;u.fh=tf.h}
   u.ouvert=o.cur!=null&&o.x==null;u.date=!!D.length;u.serveur=D.some(q=>q.serveur);u.fin=!td&&!!tf;u.repare=!!o.repare;u.euro=/€|\d ?EUR\b/.test(T.join(' '));
   if(!u.s){u.sans=1;u.s=net&&u.e&&u.x&&u.e!==u.x&&Math.sign(net*(u.x-u.e))||1} // fin : seule l'heure de fermeture est visible
   return u}
@@ -62,7 +62,7 @@ const LECTURE=(()=>{
   /* Un trade commence à la ligne qui porte son marché : le sens est dessus, ou juste dessous. Sens illisible : il faut des lots. */
   const sy=T.map(symbole);T.forEach((s,i)=>{if(!sy[i])return;const pres=[0,1,2].filter(k=>i+k<T.length&&(!k||!sy.slice(i+1,i+k+1).some(Boolean)));if(pres.some(k=>cote(T[i+k]))||/\d ?lots?\b/i.test(s))A.push(i)});
   const g=T.join(' '),enC=/\b(?:equity|free margin|margin level|marge libre|[ée]quit[ée]|open positions|positions ouvertes)\b/i.test(g),H=/\b(?:history|historique|closed|ferm[ée]e?s?)\b/i.test(g);
-  return A.map((a,j)=>{const z=L.slice(a,Math.min(A[j+1]??L.length,a+14)),u=bloc(z);u.alt=z.flatMap(l=>l.mots.filter(m=>m.alt&&/\d/.test(m.t)&&!/^#/.test(m.t)&&!m.t.replace(/\D/g,'').endsWith(m.alt.replace(/\D/g,''))).map(m=>[m.t,m.alt]));u.y0=z[0].y-z[0].h*1.2;u.y1=Math.max(...z.filter((l,i)=>i<2||/\d/.test(texte(l))&&l.y-z[i-1].y<z[0].h*6).map(l=>l.y+l.h));if(!u.ouvert)u.ouvert=enC&&!H&&!u.date;return u}).filter(u=>u.e||u.x||u.r!=null)}
+  return A.map((a,j)=>{const z=L.slice(a,Math.min(A[j+1]??L.length,a+14)),u=bloc(z);u.alt=z.flatMap(l=>l.mots.filter(m=>m.alt&&/\d/.test(m.t)&&!symbole(m.t)&&!/^#/.test(m.t)&&!m.t.replace(/\D/g,'').endsWith(m.alt.replace(/\D/g,''))).map(m=>[m.t,m.alt]));u.y0=z[0].y-z[0].h*1.2;u.y1=Math.max(...z.filter((l,i)=>i<2||/\d/.test(texte(l))&&l.y-z[i-1].y<z[0].h*6).map(l=>l.y+l.h));if(!u.ouvert)u.ouvert=enC&&!H&&!u.date;return u}).filter(u=>u.e||u.x||u.r!=null)}
  /* Ce qui cloche dans un trade lu : à montrer, jamais à corriger tout seul */
  function doutes(u){const r=[];if(u.flou||!u.m)r.push('m');if(u.sans)r.push('s');if(u.alt?.length)r.push('alt');if(!u.e)r.push('e');if(!u.ouvert&&u.x==null&&u.r==null)r.push('x');if(!u.d)r.push('d');if(u.euro&&u.r!=null)r.push('euro');if(u.repare)r.push('virgule');
   {const n=v=>(String(v).split('.')[1]||'').length;if(u.e&&u.x&&u.e<1e3&&Math.abs(n(u.e)-n(u.x))===1&&String(u.e)[0]===String(u.x)[0])r.push('decimale')}if(u.q==null)r.push('q');

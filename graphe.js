@@ -58,7 +58,7 @@ const CALCULS=(()=>{
  return{etatCME,cloturesCME,semaines,ny,utc,jourDe,etat,ANNONCES,FIN,mme,mms,canal,atr,rsi,macd,vwap,ouverture,fausses,kangourous,clotures,iso}
 })();
 
-function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,noter,billet}){
+function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,noter,billet,ecart,retour}){
  const K=CALCULS;
  /* clé → n nom, co contrat, g groupe, d décimales, u unité, h horaires (ws Wall Street, cme, crypto), suit ce que le contrat suit, re noms possibles dans le journal */
  const MARCHES={
@@ -70,7 +70,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   cu:{n:'Cuivre',co:'xyz:COPPER',g:'Métaux',d:4,u:' $',h:'cme',suit:'le contrat à terme sur le cuivre, la livre en dollars',re:/cuivre|copper|\bhg\b/i},
   pt:{v:'XPTUSD',n:'Platine',co:'xyz:PLATINUM',g:'Métaux',d:1,u:' $',h:'cme',suit:'le platine au comptant, l’once en dollars',re:/platin|xpt/i},
   pd:{v:'XPDUSD',n:'Palladium',co:'xyz:PALLADIUM',g:'Métaux',d:1,u:' $',h:'cme',suit:'le palladium au comptant, l’once en dollars',re:/pallad|xpd/i},
-  cl:{v:'CL-OIL',n:'Pétrole WTI',co:'xyz:CL',g:'Énergie',d:2,u:' $',h:'cme',suit:'le contrat à terme sur le pétrole WTI, le baril',re:/wti|p[ée]trole|crude|usoil|\bm?cl\b/i},
+  cl:{v:'CL-OIL',n:'Pétrole WTI',co:'xyz:CL',g:'Énergie',d:2,u:' $',h:'cme',suit:'le contrat à terme sur le pétrole WTI, le baril',re:/wti|usousd|p[ée]trole|crude|usoil|\bm?cl\b/i},
   bz:{v:'UKOUSDft',n:'Pétrole Brent',co:'xyz:BRENTOIL',g:'Énergie',d:2,u:' $',h:'cme',suit:'le contrat à terme sur le Brent, le baril',re:/brent|ukoil|ukousd/i},
   ng:{n:'Gaz naturel',co:'xyz:NATGAS',g:'Énergie',d:3,u:' $',h:'cme',suit:'le contrat à terme sur le gaz naturel américain',re:/\bgaz|natgas|natural|\bng\b/i},
   ho:{n:'Fioul',co:'xyz:HO',g:'Énergie',d:4,u:' $',h:'cme',suit:'le contrat à terme sur le fioul',re:/fioul|heating|diesel|\bho\b/i},
@@ -126,7 +126,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   try{const l=await bougies(src(),Date.now()-800*p,Date.now()+p);if(n!==jeton)return;if(!l.length)throw Error('vide');
    recu=vu=Date.now();pose(l);plusVieux=l.length>=700;etatR=ws?.readyState===1?'direct':'releve';
    try{localStorage.setItem('cartes-graphe-vu',JSON.stringify({m:mk,i,t:vu,b:brut.slice(-260)}))}catch{}
-  }catch(e){if(n!==jeton)return;etatR=B.length?'coupe':'panne'}finally{if(n===jeton)charge=false;peinsEtat();evenements()}
+  }catch(e){if(n!==jeton)return;etatR=B.length?'coupe':'panne'}finally{if(n===jeton)charge=false;peinsEtat();evenements();aligne()}
  }
  async function lireHeures(){const k=Q.m,h=mc().h,t=Date.now();try{const l=await bougies('1h',t-(h==='crypto'?1.2:16)*864e5,t+36e5);if(k!==Q.m)return;const x=l.filter(b=>b[0]+36e5<=t-864e5).pop();H=h==='ws'?K.clotures(l):h==='cme'?K.cloturesCME(l):x?[{t:x[0]+36e5,p:x[4]}]:[];peinsEtat();redessine();evenements()}catch{setTimeout(()=>{if(actif&&k===Q.m&&!H.length)lireHeures()},8000)}}
  async function avant(){
@@ -165,8 +165,24 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   for(const k of['d20','d10'])if(mis(k))L[k]=K.canal(B,+k.slice(1));
   if(mis('rsi'))C.rsi=K.rsi(c);if(mis('macd'))C.macd=K.macd(c);
   if(bon('orb'))C.o=K.ouverture(B,pas());C.f=K.fausses(B,A);if(mis('kang'))C.k=K.kangourous(B);return C}
- const mesTrades=()=>trades().filter(t=>mc().re.test(t.m)&&t.e!=null).map(t=>{if(!t.h&&!long())return null;const x=new Date(`${t.d}T${t.h||'12:00'}`).getTime();if(t.o==null&&/ft$/i.test(t.m))return null; /* prix d'un contrat à échéance sans écart connu : sa place sur ce graphique serait fausse */
-  const o=t.o||0,p=v=>v==null?v:v-o;return{...t,e0:t.e,st0:t.st,e:p(t.e),st:p(t.st),sortie:p(t.x),x,ouv:!clos(t)}}).filter(Boolean);
+ const cle=m=>Object.keys(MARCHES).find(k=>MARCHES[k].re.test(m)),quandT=(d,h)=>new Date(`${d}T${h}`).getTime();
+ /* o : écart entre le prix du courtier et celui de ce graphique. Sans lui, un contrat à échéance serait dessiné au mauvais endroit. */
+ const mesTrades=()=>trades().filter(t=>mc().re.test(t.m)&&t.e!=null).map(t=>{const xf=t.f?quandT(...t.f.split('T')):null;if(!t.h&&!xf&&!long()||rates.has(t.id)||t.o==null&&/ft$/i.test(t.m))return null;
+  const o=t.o||0,p=v=>v==null?v:v-o;return{...t,e0:t.e,st0:t.st,e:p(t.e),st:p(t.st),sortie:p(t.x),x:t.h||!xf?quandT(t.d,t.h||'12:00'):null,xf,ouv:!clos(t)}}).filter(Boolean);
+ /* Cale chaque trade sur la bougie de son heure : le courtier et Hyperliquid n'ont pas exactement le même prix. Au-delà de 3 % d'écart, on ne dessine pas. */
+ const rates=new Set(),vusT=new Set();let cale=false;
+ async function aligne(){if(cale||!actif)return;cale=true;try{for(const t of trades()){if(!mc().re.test(t.m)||t.o!=null||vusT.has(t.id+t.u))continue;const deb=t.h&&t.e!=null,q=deb?quandT(t.d,t.h):t.f&&t.x!=null?quandT(...t.f.split('T')):null,p=deb?t.e:t.x;if(!q||q>Date.now())continue;
+   const m=Q.m,age=(Date.now()-q)/864e5,[i,w]=age<3?['1m',1]:age<16?['5m',5]:age<50?['15m',15]:age<200?['1h',60]:['1d',1440],l=await bougies(i,q-2*w*MN,q+w*MN);if(m!==Q.m)break;const b=l.filter(b=>b[0]<=q).pop();vusT.add(t.id+t.u);if(!b){rates.add(t.id);continue}
+   const o=p>=b[3]&&p<=b[2]?0:p-(b[2]+b[3])/2;if(Math.abs(o)>p*.03){rates.add(t.id);continue}rates.delete(t.id);ecart(t.id,+o.toFixed(6))}}
+  catch{setTimeout(aligne,8000)}finally{cale=false;redessine();evenements()}}
+ /* Trade à montrer : le graphique recule jusqu'à lui, et l'échelle garde ses niveaux visibles */
+ let vise=null;
+ function vaVers(){if(!vise||vise.fait||!B.length)return;if(B[0][0]>vise.a){if(plusVieux){avant();return}if(B[0][0]>vise.z)return}
+  const i=Math.max(0,rang(vise.a)),j=Math.max(i,rang(vise.z)),n=B.length;V.bw=Math.max(2,Math.min(10.5,plot*.5/(j-i+2)));V.off=Math.max(0,Math.round(n-1-(i+j)/2-plot/V.bw/2));vise.fait=1}
+ function voir(t){const k=cle(t.m),d=t.h?quandT(t.d,t.h):null,f=t.f?quandT(...t.f.split('T')):null,a=d??f??quandT(t.d,'12:00'),z=f??(clos(t)?a:Date.now());if(!k)return false;
+  const age=(Date.now()-Math.min(a,z))/864e5;let i=!d&&!f?'1d':age<4?'5m':age<14?'15m':age<60?'1h':age<250?'4h':'1d';if(z-a>9e7&&i==='5m')i='15m';
+  bascule(k,i);vise={id:t.id,a:Math.min(a,z),z:Math.max(a,z)};if(actif){redessine();scrollTo({top:0,behavior:calm()?'instant':'smooth'})}else retour();return true}
+
  const rang=t=>{let a=0,b=B.length-1;if(b<0||t<B[0][0])return-1;while(a<b){const m=a+b+1>>1;B[m][0]<=t?a=m:b=m-1}return a};
 
  /* --- Dessin --- */
@@ -187,11 +203,12 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
  const ronds=e=>{const m=10**Math.floor(Math.log10(e)),r=e/m;return m*(r<1.5?1:r<3.5?2:r<7.5?5:10)};
  function courbe(v,Y,c,w=1.8,d=[]){X.strokeStyle=c;X.lineWidth=w;X.lineJoin='round';X.setLineDash(d);X.beginPath();let on=false;for(let i=geo.a;i<=geo.z;i++){if(v[i]==null){on=false;continue}on?X.lineTo(geo.x(i),Y(v[i])):X.moveTo(geo.x(i),Y(v[i]));on=true}X.stroke();X.setLineDash([])}
  function peins(){
-  sale=false;if(!actif)return;taille();X.clearRect(0,0,W,HT);const n=B.length;$('gVide').hidden=!!n;$('gZone').hidden=!n;if(!n)return;borne();
+  sale=false;if(!actif)return;taille();X.clearRect(0,0,W,HT);const n=B.length;$('gVide').hidden=!!n;$('gZone').hidden=!n;if(!n)return;vaVers();borne();
   $('gZone').style.top=HP-50+'px';const c=calc(),bw=V.bw,marge=V.off<=0?Math.min(6,48/bw+1):0,xr=n-1-V.off+marge,x=i=>plot-(xr-i)*bw,a=Math.max(0,Math.floor(xr-plot/bw)-1),fin=Math.min(n-1,Math.ceil(xr));geo={a,z:fin,x,xr};voit={};
   if(a<60)avant();
   let hi=-1/0,lo=1/0;for(let i=a;i<=fin;i++){hi=Math.max(hi,B[i][2]);lo=Math.min(lo,B[i][3])}
   const T=mesTrades(),et=hi-lo||hi*.001,HI=hi,LO=lo;for(const t of T)if(t.ouv&&V.off<=0)for(const p of[t.e,t.st])if(p!=null&&p<HI+2*et&&p>LO-2*et){hi=Math.max(hi,p);lo=Math.min(lo,p)}
+  {const t=vise?.fait&&T.find(t=>t.id===vise.id);if(t&&vise.z>=B[a][0]&&vise.a<=B[fin][0]+pas()*MN)for(const p of[t.e,t.st,t.sortie])if(p!=null){hi=Math.max(hi,p);lo=Math.min(lo,p)}}
   const pad=(hi-lo||hi*.001)*.1;hi+=pad;lo-=pad;const HAUTP=26,BASP=52,Y=p=>HAUTP+(hi-p)/(hi-lo)*(HP-HAUTP-BASP);geo.Y=Y;geo.prix=y=>hi-(y-HAUTP)/(HP-HAUTP-BASP)*(hi-lo);
   /* échelles */
   const e=ronds((hi-lo)/5);for(let p=Math.ceil(lo/e)*e;p<hi;p+=e){trait(0,Y(p),plot,Y(p),'#ffffff10');texte(nb(p,dec(e)),plot+DR-7,Y(p),DOUX,'right')}
@@ -216,10 +233,16 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   if(mis('orb'))for(const o of c.o)if(o.k!=null)marque(o.k,-o.s,'O',IND.orb[2]);
   if(mis('kang'))for(const k of c.k)marque(k.i,k.s,'K',IND.kang[2]);
   /* mes trades */
-  let etq=[];for(const t of T){const i=rang(t.x);if(i<0||t.x>B[n-1][0]+pas()*MN)continue;const x1=x(i),x2=t.ouv?plot:Math.min(plot,x1+Math.max(60,bw*8));if(x2<0||x1>plot)continue;const k=t.s>0?OR:FEU;
-   trait(x1,Y(t.e),x2,Y(t.e),ENCRE,1.6);if(t.st!=null)trait(x1,Y(t.st),x2,Y(t.st),'#ff8a82',1.6,[5,4]);if(!t.ouv&&t.sortie!=null){trait(x1,Y(t.sortie),x2,Y(t.sortie),DOUX,1.4,[1,4]);texte('Sortie',x2-4,Y(t.sortie)-8,DOUX,'right')}
-   X.fillStyle=k;X.strokeStyle=FOND;X.lineWidth=2;X.beginPath();const y=Y(t.e),u=t.s;X.moveTo(x1,y);X.lineTo(x1-8,y+u*14);X.lineTo(x1+8,y+u*14);X.closePath();X.stroke();X.fill();
-   texte(t.s>0?'Achat':'Vente',Math.max(4,Math.min(plot-40,x1+10)),y+u*14,ENCRE,'left','600 12px');if(t.st!=null)texte('Stop',Math.max(4,Math.min(plot-34,x1+10)),Y(t.st)+(t.s>0?10:-10),'#ff8a82','left','600 12px');
+  let etq=[];for(const t of T){const der=B[n-1][0]+pas()*MN,ref=t.x??t.xf,i=rang(ref);if(i<0||ref>der)continue;
+   const xs=t.xf!=null&&t.xf<=der?x(Math.max(0,rang(t.xf))):null,x1=t.x!=null?x(i):xs-Math.max(60,bw*6),x2=t.ouv?plot:xs!=null?Math.max(xs,x1):Math.min(plot,x1+Math.max(60,bw*8));if(x2<0||x1>plot)continue;
+   const k=t.s>0?OR:FEU,gain=t.r!=null?t.r:t.sortie!=null?t.s*(t.sortie-t.e):0,kf=gain>0?'#5fdcb8':gain<0?'#ff8a82':DOUX,court=x2-x1<70;
+   trait(x1,Y(t.e),x2,Y(t.e),ENCRE,1.6,t.x==null?[3,4]:[]);if(t.st!=null)trait(x1,Y(t.st),x2,Y(t.st),'#ff8a82',1.6,[5,4]);
+   if(!t.ouv&&t.sortie!=null){if(xs!=null){trait(x1,Y(t.e),x2,Y(t.sortie),kf,1.8,[2,4]);X.fillStyle=kf;X.strokeStyle=FOND;X.lineWidth=2;X.beginPath();X.arc(x2,Y(t.sortie),6,0,7);X.fill();X.stroke()}else trait(x1,Y(t.sortie),x2,Y(t.sortie),DOUX,1.4,[1,4]);
+    const bas=t.sortie<t.e;texte('Sortie',xs!=null?Math.min(plot-42,x2+11):x2-4,Y(t.sortie)+(xs!=null?bas?8:-8:-8),xs!=null?kf:DOUX,xs!=null?'left':'right','600 12px')}
+   if(t.x!=null){X.fillStyle=k;X.strokeStyle=FOND;X.lineWidth=2;X.beginPath();const y=Y(t.e),u=t.s;X.moveTo(x1,y);X.lineTo(x1-8,y+u*14);X.lineTo(x1+8,y+u*14);X.closePath();X.stroke();X.fill();
+    texte(t.s>0?'Achat':'Vente',court&&!t.ouv?Math.max(40,x1-11):Math.max(4,Math.min(plot-40,x1+10)),y+u*14,ENCRE,court&&!t.ouv?'right':'left','600 12px')}
+   else texte(t.s>0?'Achat':'Vente',Math.max(4,x1),Y(t.e)+(t.sortie<t.e?-9:9),ENCRE,'left','600 12px');
+   if(t.st!=null)texte('Stop',Math.max(4,Math.min(plot-34,x1+10)),Y(t.st)+(t.s>0?10:-10),'#ff8a82','left','600 12px');
    if(t.ouv)etq.push(t)}
   X.restore();
   sousPanneaux(c,a,fin,x,w);
@@ -285,6 +308,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
  function evenements(doux){
   if(doux&&Date.now()-tE<2000)return;tE=Date.now();const R=[],t=Date.now(),n=B.length,add=(k,titre,sous,carte,rg)=>R.push({titre,sous,carte,rg});
   if(n>30){const c=calc(),i=n-1,P=pas()*MN,frais=k=>t-(B[k][0]+P)<Math.max(12*P,30*MN)&&n-1-k<=12;
+   if(vise&&rates.has(vise.id))add('t','Je n’arrive pas à placer ce trade','À cette date, le cours est loin de son prix, ou manque. Vérifie le prix, la date et l’heure dans ton journal.','elder-journal',0);
    for(const q of mesTrades().filter(q=>q.ouv&&q.x<=t)){const r=q.st!=null&&q.e!==q.st?q.s*(cours-q.e)/Math.abs(q.e-q.st):null,pt=q.s*(cours-q.e);add('t',`Ton ${q.s>0?'achat':'vente'} à ${nb(q.e0)}`.replace('Ton vente','Ta vente'),q.st==null?`Environ ${sg(pt)+mc().u}. Aucun stop n’est noté.`:`Environ ${sg(pt)+mc().u}, soit ${sg(r,1)}R. Stop noté à ${nb(q.st0)}.`,q.st==null?'tharp-sortie':'elder-stop',0)}
    const f=c.f[c.f.length-1];if(f&&frais(f.i))add('f',`Fausse cassure ${f.s>0?'par le haut':'par le bas'}, bougie ${Q.i==='1w'?'de la semaine du '+leJour(B[f.i][0]):Q.i==='1d'?'du '+leJour(B[f.i][0]):'de '+heure(B[f.i][0])}`,`Le prix a dépassé ${nb(f.p)}, puis a refermé ${f.s>0?'dessous':'dessus'}. L’excès est allé à ${nb(f.x)}.`,'elder-fausse',2+(n-f.i)/20);
    const o=c.o[c.o.length-1];if(o&&t<o.fin&&o.h>o.l){if(t<o.pret)add('o','La première fourchette se forme',`Wall Street vient d’ouvrir. Elle sera complète à ${heure(o.pret)}.`,'aziz-ouverture',1);else if(o.k!=null&&frais(o.k))add('o',`Cassure de l’ouverture ${o.s>0?'par le haut':'par le bas'}, bougie de ${heure(B[o.k][0])}`,`Première clôture hors de la fourchette ${nb(o.l)} à ${nb(o.h)}.`,'aziz-ouverture',1.5+(n-o.k)/20);else if(o.k==null)add('o','Le prix reste dans la première fourchette',`Entre ${nb(o.l)} et ${nb(o.h)}, aucune clôture dehors pour l’instant.`,'aziz-ouverture',4)}
@@ -305,15 +329,16 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   $('gIG').innerHTML=GR.map(([t,l],i)=>`<button type="button" data-gr="${i}" aria-pressed="${l.length===Q.ind.length&&l.every(k=>Q.ind.includes(k))}">${esc(t)}</button>`).join('');
   $('gIL').innerHTML=Object.entries(IND).map(([k,[t,x,c,ca]])=>`<li><label><input type="checkbox" value="${k}"${Q.ind.includes(k)?' checked':''}><i style="background:${c}"></i><span><b>${esc(t)}</b><small>${esc(x+(bon(k)?'':'. Pas avec ce marché ou cette durée'))}</small></span></label>${ca?`<button type="button" data-gcarte="${ca}" aria-label="${esc('Lire la carte sur '+t)}">La carte</button>`:''}</li>`).join('')}
  let grpV='';function peinsGrp(){const h=NIV.map((_,k)=>`<button type="button" data-gg="${k}" aria-pressed="${k===Q.p}">${k===4?'Tout':cours?'±\u00a0'+nb(20*pal(k),dec(20*pal(k))):'…'}</button>`).join('');if(h!==grpV)$('gGrp').innerHTML=grpV=h;$('gUn').textContent=mc().u.trim()?`Distance au prix, en ${mc().u.trim()}`:'Distance au prix'}
- function vide(){brut=[];B=[];C=null;sel=null;V.off=0;etatR='attente';plusVieux=false}
+ function vide(){vise=null;brut=[];B=[];C=null;sel=null;V.off=0;etatR='attente';plusVieux=false}
  const montreD=()=>{const b=$('gDur').querySelector('[aria-pressed=true]');if(b)$('gDur').scrollLeft=b.offsetLeft-$('gDur').clientWidth/2+b.offsetWidth/2};
  function duree(i){if(i===Q.i)return;abo(aCours(),'unsubscribe');Q.i=i;vide();garde();const x=$('gDur').scrollLeft;reglages();$('gDur').scrollLeft=x;abo(aCours());peinsEtat();redessine();lire()}
- function marcheA(m){if(m===Q.m)return;abo(aCours(),'unsubscribe');abo(aCarnet(),'unsubscribe');Q.m=m;vide();H=[];carnet=null;profil={};cours=0;okC='';prixV='';garde();reglages();montreD();abo(aCours());abo(aCarnet());peinsEtat();peinsCarnet(1);evenements();redessine();lire();lireHeures();lireProfil()}
+ function bascule(m,i){if(actif){abo(aCours(),'unsubscribe');abo(aCarnet(),'unsubscribe')}Q.m=m;if(i)Q.i=i;jeton++;charge=false;vide();H=[];carnet=null;profil={};cours=0;okC='';prixV='';garde();if(!actif)return;reglages();montreD();abo(aCours());abo(aCarnet());peinsEtat();peinsCarnet(1);evenements();redessine();lire();lireHeures();lireProfil()}
+ function marcheA(m){if(m!==Q.m)bascule(m);if(!actif)retour()}
  /* Liste des marchés, avec le prix et la variation sur 24 h */
  const FM=$('gListe');async function liste(){
   const G=[...new Set(Object.values(MARCHES).map(x=>x.g))];$('gML').innerHTML=`<div class="sauts"><button type="button" data-saut="0">Avec carnet</button><button type="button" data-saut="1">Futures Vantage</button><button type="button" data-saut="2">Autres</button></div>`+G.map((g,i)=>`<h3${i?'':' data-s="0"'}>${g}</h3><ul>${Object.entries(MARCHES).filter(x=>x[1].g===g).map(([k,x])=>`<li><button type="button" data-gm="${k}"${k===Q.m?' aria-current="true"':''}><b>${esc(x.n)}</b><span data-px="${x.co}"></span></button></li>`).join('')}</ul>`).join('')+[['Contrats futures, cours de Vantage','Les CFD à échéance de ton courtier. Leur graphique s’ouvre dans TradingView, sans carnet.',VANTAGE],['Métaux au comptant, cours de Vantage','Je n’ai pas trouvé de contrat à échéance sur ces métaux chez Vantage.',COMPTANT]].map(([t,p,l])=>`<h3${l===VANTAGE?' data-s="1"':''}>${t}</h3><p class="note">${p}</p><ul>${l.map(([s,n,v])=>`<li><button type="button" data-gtv="${s}"><b>${esc(n)}</b><span>${esc(v)}</span></button></li>`).join('')}</ul>`).join('')+`<h3 data-s="2">Autres marchés dans TradingView</h3><p class="note">Hyperliquid n’a pas ces marchés. Leur graphique s’ouvre dans TradingView, sans carnet.</p><ul>${AILLEURS.map(([s,n])=>`<li><button type="button" data-gtv="${s}"><b>${esc(n)}</b></button></li>`).join('')}</ul>`;
   for(const dex of['xyz',''])demande({type:'metaAndAssetCtxs',...(dex?{dex}:{})}).then(([u,c])=>u.universe.forEach((a,i)=>{const e=$('gML').querySelector(`[data-px="${CSS.escape(a.name)}"]`),p=+c[i]?.markPx,o=+c[i]?.prevDayPx,x=Object.values(MARCHES).find(q=>q.co===a.name);if(!e||!x||!(p>0))return;const v=o>0?(p/o-1)*100:null;e.innerHTML=`${nb(p,x.d)}${v==null?'':` <em class="${v>=0?'or':'feu'}">${sg(v,2)}\u00a0%</em>`}`})).catch(()=>{})}
- $('gMarche').onclick=()=>{liste();FM.showModal();FM.scrollTop=0};$('gLX').onclick=()=>FM.close();FM.addEventListener('click',e=>{if(e.target===FM)return FM.close();const j=e.target.closest('[data-saut]');if(j){FM.querySelector(`[data-s="${j.dataset.saut}"]`).scrollIntoView({behavior:calm()?'instant':'smooth'});return}const b=e.target.closest('[data-gm],[data-gtv]');if(!b)return;FM.close();b.dataset.gm?marcheA(b.dataset.gm):ouvrirTV('graphique',b.dataset.gtv)});
+ const choix=()=>{liste();FM.showModal();FM.scrollTop=0};$('gMarche').onclick=choix;$('gLX').onclick=()=>FM.close();FM.addEventListener('click',e=>{if(e.target===FM)return FM.close();const j=e.target.closest('[data-saut]');if(j){FM.querySelector(`[data-s="${j.dataset.saut}"]`).scrollIntoView({behavior:calm()?'instant':'smooth'});return}const b=e.target.closest('[data-gm],[data-gtv]');if(!b)return;FM.close();b.dataset.gm?marcheA(b.dataset.gm):ouvrirTV('graphique',b.dataset.gtv)});
  $('gDur').addEventListener('click',e=>{const b=e.target.closest('[data-gi]');if(b){duree(b.dataset.gi);$('gDur').querySelector(`[data-gi="${Q.i}"]`).focus({preventScroll:true})}});
  $('gGrp').addEventListener('click',e=>{const b=e.target.closest('[data-gg]');if(!b||+b.dataset.gg===Q.p)return;abo(aCarnet(),'unsubscribe');Q.p=+b.dataset.gg;carnet=profil[Q.p]||null;garde();peinsGrp();abo(aCarnet());peinsCarnet(1);redessine();$('gGrp').querySelector(`[data-gg="${Q.p}"]`).focus({preventScroll:true})});
  $('gPlus').onclick=()=>{Q.tout=!Q.tout;garde();peinsCarnet(1)};
@@ -325,7 +350,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
  for(const b of document.querySelectorAll('#v-graphe [data-sens]'))b.onclick=()=>billet(+b.dataset.sens);
  $('gNote').onclick=()=>noter(mc().n);
  const zoom=(k,cx=plot)=>{const av=V.bw;V.bw=Math.max(2.5,Math.min(34,V.bw*k));if(V.off>0||cx<plot-1){const d=(plot-cx)*(1/av-1/V.bw);V.off=Math.max(0,V.off+d)}redessine()};
- $('gZp').onclick=()=>zoom(1.35);$('gZm').onclick=()=>zoom(1/1.35);$('gFin').onclick=()=>{V.off=0;redessine();cv.focus({preventScroll:true})};
+ $('gZp').onclick=()=>zoom(1.35);$('gZm').onclick=()=>zoom(1/1.35);$('gFin').onclick=()=>{V.off=0;vise=null;redessine();cv.focus({preventScroll:true})};
  const choisis=i=>{i=Math.max(0,Math.min(B.length-1,i));sel=B[i][0];const x=geo.x(i);if(x<10)V.off+=Math.ceil((10-x)/V.bw);else if(x>plot)V.off=Math.max(0,V.off-Math.ceil((x-plot)/V.bw));redessine()};
  const pts=new Map();let gl=null;
  cv.addEventListener('pointerdown',e=>{if(!B.length)return;pts.set(e.pointerId,e.offsetX);try{cv.setPointerCapture(e.pointerId)}catch{}const v=[...pts.values()];gl=v.length>1?{ec:Math.max(20,Math.abs(v[0]-v[1])),bw:V.bw,m:true}:{x:e.offsetX,y:e.offsetY,off:V.off,m:false}});
@@ -351,8 +376,11 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
  return{
   entre(){actif=true;reglages();montreD();peinsEtat();peinsCarnet(1);evenements();peins();marche()},
   sort(){actif=false;arret();if(F.open)F.close();if(FM.open)FM.close()},
+  choix,voir,peut:t=>!!cle(t.m)&&t.e!=null,
+  /* Le même marché dans ce graphique, quand il existe */
+  comme(s){const v=[...VANTAGE,...COMPTANT].find(q=>q[0]===s)?.[2],k=v&&Object.keys(MARCHES).find(k=>MARCHES[k].v===v);if(k&&k!==Q.m)bascule(k)},
   marche(){const A=B.length>21?calc().A:[],a=A[A.length-1];return{n:mc().n,v:mc().v||mc().n,cours,atr:a>0?a:null,d:dg(),duree:DUREES.find(d=>d[0]===Q.i)[1]}},
-  rafraichis(){if(actif){redessine();evenements()}},
+  rafraichis(){rates.clear();vusT.clear();if(actif){aligne();redessine();evenements()}},
   cible(){if(!B.length||!geo)return null;const i=geo.z,b=B[i],r=cv.getBoundingClientRect(),y=geo.Y(Math.max(b[1],b[4])),w=V.bw*.76;return{x:r.left+geo.x(i)-w/2,y:r.top+y,w,h:Math.max(3,Math.abs(geo.Y(b[1])-geo.Y(b[4]))),c:b[4]>=b[1]?OR:'#e8541d'}}
  }
 }
