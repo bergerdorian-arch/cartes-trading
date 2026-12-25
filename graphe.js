@@ -84,7 +84,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
  const AILLEURS=[['CAPITALCOM:US30','Dow Jones'],['CAPITALCOM:RTY','Russell 2000'],['CAPITALCOM:DE40','DAX'],['CAPITALCOM:EU50','Euro Stoxx 50'],['CAPITALCOM:FR40','CAC 40'],['CAPITALCOM:HK50','Hong Kong'],['CAPITALCOM:CORN','Maïs'],['CAPITALCOM:WHEAT','Blé'],['CAPITALCOM:SOYBEAN','Soja'],['CAPITALCOM:COFFEEARABICA','Café'],['CAPITALCOM:COCOA','Cacao'],['OANDA:SUGARUSD','Sucre'],['OANDA:USB10YUSD','Obligation US 10 ans']];
  const mc=()=>MARCHES[Q.m],dg=()=>mc().d,un=x=>nb(x)+mc().u;
  /* Regroupements du carnet, du plus fin au plus large. Chacun donne 20 paliers par côté : le dernier couvre presque tout le carnet. */
- const NIV=[{},{nSigFigs:5,mantissa:5},{nSigFigs:4},{nSigFigs:3},{nSigFigs:2}],pal=k=>[1,5,10,100,1000][k]*10**(Math.floor(Math.log10(cours||1)+1e-9)-4),dec=s=>Math.max(0,Math.ceil(-Math.log10(s)-1e-9));
+ const NIV=[{},{nSigFigs:5,mantissa:5},{nSigFigs:4},{nSigFigs:3},{nSigFigs:2}],pal=k=>[1,5,10,100,1000][k]*10**(Math.floor(Math.log10(cours-D>0?cours-D:1)+1e-9)-4),dec=s=>Math.max(0,Math.ceil(-Math.log10(s)-1e-9));
  const URL='https://api.hyperliquid.xyz/info',MN=6e4;
  const DUREES=[['1m','1 min',1],['3m','3 min',3],['5m','5 min',5],['15m','15 min',15],['30m','30 min',30],['1h','1 h',60],['2h','2 h',120],['4h','4 h',240],['1d','1 jour',1440],['1w','1 semaine',10080]];
  /* clé → nom, à quoi il sert, couleur, carte, genre (l ligne, r repère, b sous le prix), durées où il a un sens */
@@ -103,7 +103,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
  const GR=[['Mes repères',['fausse','orb','veille','news','carnet','vwap']],['Intraday',['fausse','orb','veille','news','carnet','vwap','e20','rsi'],'5m'],['Tendance',['news','d20','e50','atr'],'1d'],['Tortues',['d20','d10','atr'],'1d'],['Elder',['fausse','kang','e13','e26','macd'],'1d'],['Grand sens',['m25','m350'],'1d'],['Tout',Object.keys(IND)],['Aucun',[]]];
  const OR='#f2b632',FEU='#ff6a2e',DOUX='#c9ae9b',ENCRE='#fbeddb',FOND='#1c0f0c',TRAIT='#4a2f27';
  const CORPS={1:['#e9b13a','#a8731a','#ffe08d','#f3c868'],[-1]:['#e8541d','#9c2d08','#ff9a62','#f57a45']};
- const Q={m:'nq',i:'5m',ind:[...GR[0][1]],p:4,tout:false,...store.get('graphe')};delete Q.g;if(!Object.hasOwn(MARCHES,Q.m))Q.m='nq';
+ const Q={m:'nq',i:'5m',ind:[...GR[0][1]],p:4,tout:false,...store.get('graphe')};if(!Q.d||typeof Q.d!=='object')Q.d={};for(const k in Q.d)if(!Number.isFinite(Q.d[k]?.o)||!Number.isFinite(Q.d[k]?.t))delete Q.d[k];delete Q.g;if(!Object.hasOwn(MARCHES,Q.m))Q.m='nq';
  if(!DUREES.some(d=>d[0]===Q.i))Q.i='5m';Q.ind=Object.keys(IND).filter(k=>Array.isArray(Q.ind)&&Q.ind.includes(k));if(!NIV[Q.p])Q.p=4;
  const garde=()=>store.set('graphe',Q),pas=()=>DUREES.find(d=>d[0]===Q.i)[2],src=()=>Q.i==='1w'?'1d':Q.i,psrc=()=>Q.i==='1w'?1440:pas(),long=()=>pas()>=1440,bon=k=>!(k==='orb'&&mc().h!=='ws'||k==='veille'&&mc().h==='crypto')&&(!IND[k][5]||IND[k][5].split(' ').includes(Q.i)),mis=k=>Q.ind.includes(k)&&bon(k);
  const nb=(x,d=dg())=>{const [e,f]=Math.abs(x).toFixed(d).split('.');return(x<0?'−':'')+e.replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f')+(f?','+f:'')},sg=(x,d)=>(x>0?'+':'')+nb(x,d);
@@ -111,12 +111,17 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
  const leJour=t=>{const d=new Date(t);return `${JR[d.getDay()]} ${d.getDate()} ${MO[d.getMonth()]}`},quand=t=>new Date(t).toDateString()===new Date().toDateString()?'à '+heure(t):`${leJour(t)} à ${heure(t)}`;
 
  let brut=[],B=[],H=[],C=null,carnet=null,profil={},okC='',cours=0,vu=0,recu=0,etatR='attente',plusVieux=false,charge=false,jeton=0,sel=null,actif=false;
- const V={bw:10.5,off:0};let ws=null,essais=0,tRe,tPing,tSec,tPoll,tPro,sale=true,rafId=0;
+ const V={bw:10.5,off:0,ech:null}; // ech : échelle des prix choisie au doigt, sinon automatique
+ /* D : écart ajouté à tous les prix d'Hyperliquid pour afficher ceux du courtier. Q.d le garde pour chaque marché, avec l'heure du calage. */
+ const calage=()=>Q.d[Q.m]?.o||0;let D=calage();let ws=null,essais=0,tRe,tPing,tSec,tPoll,tPro,sale=true,rafId=0;
 
  /* --- Réseau --- */
  const demande=async(o,ms=12000)=>{const a=new AbortController(),t=setTimeout(()=>a.abort(),ms);try{const r=await fetch(URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(o),signal:a.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}};
- const net=x=>{const r=[+x.t,+x.o,+x.h,+x.l,+x.c,+x.v];return r.every(Number.isFinite)&&r[4]>0?r:null};
+ const net=x=>{const r=[+x.t,+x.o+D,+x.h+D,+x.l+D,+x.c+D,+x.v];return r.every(Number.isFinite)&&+x.c>0?r:null};
  const bougies=async(i,de,a)=>{const r=await demande({type:'candleSnapshot',req:{coin:mc().co,interval:i,startTime:Math.round(de),endTime:Math.round(a)}});if(!Array.isArray(r))throw Error('format');return r.map(net).filter(Boolean)};
+ function decale(o){const k=o-D;if(!k)return;D=o;brut=brut.map(b=>[b[0],b[1]+k,b[2]+k,b[3]+k,b[4]+k,b[5]]);H=H.map(q=>({...q,p:q.p+k}));const f=c=>c&&{...c,a:c.a.map(q=>[q[0]+k,q[1]]),v:c.v.map(q=>[q[0]+k,q[1]])};carnet=f(carnet);for(const q in profil)profil[q]=f(profil[q]);if(cours)cours+=k;if(V.ech)V.ech={hi:V.ech.hi+k,lo:V.ech.lo+k};refait();prixV='';if(actif){peinsPrix();peinsCarnet(1);peinsCale();redessine();evenements()}}
+ /* Le dernier trade placé sert de calage, sauf si un calage plus récent existe */
+ function apprends(){let n=null;for(const t of trades())if(t.o!=null&&mc().re.test(t.m)&&t.e>0&&Math.abs(t.o)<=t.e*.05){const q=t.h?quandT(t.d,t.h):t.f?quandT(...t.f.split('T')):quandT(t.d,'12:00');if(!n||q>n.t)n={o:t.o,t:q}}if(n&&n.t>(Q.d[Q.m]?.t||0)){Q.d[Q.m]=n;garde()}if(!vise)decale(calage())}
  const refait=()=>{B=Q.i==='1w'?K.semaines(brut):brut;C=null};
  function pose(l){ // fusionne des bougies, la plus récente version gagne
   const m=new Map(brut.map(b=>[b[0],b]));for(const b of l)m.set(b[0],b);const der=B[B.length-1]?.[0];brut=[...m.values()].sort((a,b)=>a[0]-b[0]);refait();
@@ -125,7 +130,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   const n=++jeton,i=Q.i,mk=Q.m,p=psrc()*MN;charge=true;
   try{const l=await bougies(src(),Date.now()-800*p,Date.now()+p);if(n!==jeton)return;if(!l.length)throw Error('vide');
    recu=vu=Date.now();pose(l);plusVieux=l.length>=700;etatR=ws?.readyState===1?'direct':'releve';
-   try{localStorage.setItem('cartes-graphe-vu',JSON.stringify({m:mk,i,t:vu,b:brut.slice(-260)}))}catch{}
+   try{localStorage.setItem('cartes-graphe-vu',JSON.stringify({m:mk,i,t:vu,o:D,b:brut.slice(-260)}))}catch{}
   }catch(e){if(n!==jeton)return;etatR=B.length?'coupe':'panne'}finally{if(n===jeton)charge=false;peinsEtat();evenements();aligne()}
  }
  async function lireHeures(){const k=Q.m,h=mc().h,t=Date.now();try{const l=await bougies('1h',t-(h==='crypto'?1.2:16)*864e5,t+36e5);if(k!==Q.m)return;const x=l.filter(b=>b[0]+36e5<=t-864e5).pop();H=h==='ws'?K.clotures(l):h==='cme'?K.cloturesCME(l):x?[{t:x[0]+36e5,p:x[4]}]:[];peinsEtat();redessine();evenements()}catch{setTimeout(()=>{if(actif&&k===Q.m&&!H.length)lireHeures()},8000)}}
@@ -135,7 +140,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
  }
  const abo=(o,s='subscribe')=>{if(ws?.readyState===1)ws.send(JSON.stringify({method:s,subscription:o}))};
  const aCarnet=()=>({type:'l2Book',coin:mc().co,...NIV[Q.p]}),aCours=()=>({type:'candle',coin:mc().co,interval:src()}),cleC=s=>[s.coin,s.nSigFigs||'',s.mantissa||''].join('|');
- const net2=d=>{if(d?.coin!==mc().co||!Array.isArray(d.levels)||d.levels.length<2)return null;const f=l=>l.map(x=>[+x.px,+x.sz]).filter(x=>x[0]>0&&x[1]>=0);return{a:f(d.levels[0]),v:f(d.levels[1]),t:Date.now()}};
+ const net2=d=>{if(d?.coin!==mc().co||!Array.isArray(d.levels)||d.levels.length<2)return null;const f=l=>l.filter(x=>+x.px>0&&+x.sz>=0).map(x=>[+x.px+D,+x.sz]);return{a:f(d.levels[0]),v:f(d.levels[1]),t:Date.now()}};
  const recoit=d=>{const c=net2(d);if(!c)return;carnet=c;if(mis('carnet'))redessine();peinsCarnet()};
  /* Le reste du carnet : trois regroupements plus larges, relus toutes les cinq secondes */
  async function lireProfil(){const m=Q.m;await Promise.all([2,3,4].map(async k=>{try{const c=net2(await demande({type:'l2Book',coin:mc().co,...NIV[k]}));if(m===Q.m&&c)profil[k]=c}catch{}}));if(m===Q.m&&actif){peinsCarnet(1);if(mis('carnet'))redessine()}}
@@ -167,13 +172,13 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   if(bon('orb'))C.o=K.ouverture(B,pas());C.f=K.fausses(B,A);if(mis('kang'))C.k=K.kangourous(B);return C}
  const cle=m=>Object.keys(MARCHES).find(k=>MARCHES[k].re.test(m)),quandT=(d,h)=>new Date(`${d}T${h}`).getTime();
  /* o : écart entre le prix du courtier et celui de ce graphique. Sans lui, un contrat à échéance serait dessiné au mauvais endroit. */
- const mesTrades=()=>trades().filter(t=>mc().re.test(t.m)&&t.e!=null).map(t=>{const xf=t.f?quandT(...t.f.split('T')):null;if(!t.h&&!xf&&!long()||rates.has(t.id)||t.o==null&&/ft$/i.test(t.m))return null;
-  const o=t.o||0,p=v=>v==null?v:v-o;return{...t,e0:t.e,st0:t.st,e:p(t.e),st:p(t.st),sortie:p(t.x),x:t.h||!xf?quandT(t.d,t.h||'12:00'):null,xf,ouv:!clos(t)}}).filter(Boolean);
+ const mesTrades=()=>trades().filter(t=>mc().re.test(t.m)&&t.e!=null).map(t=>{const xf=t.f?quandT(...t.f.split('T')):null;if(!t.h&&!xf&&!long()||rates.has(t.id)||t.o==null&&!D&&/ft$/i.test(t.m))return null;
+  const o=(t.o??D)-D,p=v=>v==null?v:v-o;return{...t,e0:t.e,st0:t.st,e:p(t.e),st:p(t.st),sortie:p(t.x),x:t.h||!xf?quandT(t.d,t.h||'12:00'):null,xf,ouv:!clos(t)}}).filter(Boolean);
  /* Cale chaque trade sur la bougie de son heure : le courtier et Hyperliquid n'ont pas exactement le même prix. Au-delà de 3 % d'écart, on ne dessine pas. */
  const rates=new Set(),vusT=new Set();let cale=false;
  async function aligne(){if(cale||!actif)return;cale=true;try{for(const t of trades()){if(!mc().re.test(t.m)||t.o!=null||vusT.has(t.id+t.u))continue;const deb=t.h&&t.e!=null,q=deb?quandT(t.d,t.h):t.f&&t.x!=null?quandT(...t.f.split('T')):null,p=deb?t.e:t.x;if(!q||q>Date.now())continue;
    const m=Q.m,age=(Date.now()-q)/864e5,[i,w]=age<3?['1m',1]:age<16?['5m',5]:age<50?['15m',15]:age<200?['1h',60]:['1d',1440],l=await bougies(i,q-2*w*MN,q+w*MN);if(m!==Q.m)break;const b=l.filter(b=>b[0]<=q).pop();vusT.add(t.id+t.u);if(!b){rates.add(t.id);continue}
-   const o=p>=b[3]&&p<=b[2]?0:p-(b[2]+b[3])/2;if(Math.abs(o)>p*.03){rates.add(t.id);continue}rates.delete(t.id);ecart(t.id,+o.toFixed(6))}}
+   const o=[0,calage()].find(o=>p-o>=b[3]-D&&p-o<=b[2]-D)??p-(b[2]+b[3])/2+D;if(Math.abs(o)>p*.03){rates.add(t.id);continue}rates.delete(t.id);ecart(t.id,+o.toFixed(6));if(vise?.id===t.id)decale(o)}apprends()}
   catch{setTimeout(aligne,8000)}finally{cale=false;redessine();evenements()}}
  /* Trade à montrer : le graphique recule jusqu'à lui, et l'échelle garde ses niveaux visibles */
  let vise=null;
@@ -181,7 +186,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   const i=Math.max(0,rang(vise.a)),j=Math.max(i,rang(vise.z)),n=B.length;V.bw=Math.max(2,Math.min(10.5,plot*.5/(j-i+2)));V.off=Math.max(0,Math.round(n-1-(i+j)/2-plot/V.bw/2));vise.fait=1}
  function voir(t){const k=cle(t.m),d=t.h?quandT(t.d,t.h):null,f=t.f?quandT(...t.f.split('T')):null,a=d??f??quandT(t.d,'12:00'),z=f??(clos(t)?a:Date.now());if(!k)return false;
   const age=(Date.now()-Math.min(a,z))/864e5;let i=!d&&!f?'1d':age<4?'5m':age<14?'15m':age<60?'1h':age<250?'4h':'1d';if(z-a>9e7&&i==='5m')i='15m';
-  bascule(k,i);vise={id:t.id,a:Math.min(a,z),z:Math.max(a,z)};if(actif){redessine();scrollTo({top:0,behavior:calm()?'instant':'smooth'})}else retour();return true}
+  bascule(k,i);if(t.o!=null)decale(t.o);vise={id:t.id,a:Math.min(a,z),z:Math.max(a,z)};if(actif){redessine();scrollTo({top:0,behavior:calm()?'instant':'smooth'})}else retour();return true}
 
  const rang=t=>{let a=0,b=B.length-1;if(b<0||t<B[0][0])return-1;while(a<b){const m=a+b+1>>1;B[m][0]<=t?a=m:b=m-1}return a};
 
@@ -209,7 +214,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   let hi=-1/0,lo=1/0;for(let i=a;i<=fin;i++){hi=Math.max(hi,B[i][2]);lo=Math.min(lo,B[i][3])}
   const T=mesTrades(),et=hi-lo||hi*.001,HI=hi,LO=lo;for(const t of T)if(t.ouv&&V.off<=0)for(const p of[t.e,t.st])if(p!=null&&p<HI+2*et&&p>LO-2*et){hi=Math.max(hi,p);lo=Math.min(lo,p)}
   {const t=vise?.fait&&T.find(t=>t.id===vise.id);if(t&&vise.z>=B[a][0]&&vise.a<=B[fin][0]+pas()*MN)for(const p of[t.e,t.st,t.sortie])if(p!=null){hi=Math.max(hi,p);lo=Math.min(lo,p)}}
-  const pad=(hi-lo||hi*.001)*.1;hi+=pad;lo-=pad;const HAUTP=26,BASP=52,Y=p=>HAUTP+(hi-p)/(hi-lo)*(HP-HAUTP-BASP);geo.Y=Y;geo.prix=y=>hi-(y-HAUTP)/(HP-HAUTP-BASP)*(hi-lo);
+  const pad=(hi-lo||hi*.001)*.1;hi+=pad;lo-=pad;if(V.ech)({hi,lo}=V.ech);const HAUTP=26,BASP=52,Y=p=>HAUTP+(hi-p)/(hi-lo)*(HP-HAUTP-BASP);geo.Y=Y;geo.hi=hi;geo.lo=lo;$('gEch').style.height=HP+'px';$('gAuto').style.top=HP-50+'px';$('gAuto').hidden=!V.ech;cv.style.touchAction=V.ech?'none':'';geo.prix=y=>hi-(y-HAUTP)/(HP-HAUTP-BASP)*(hi-lo);
   /* échelles */
   const e=ronds((hi-lo)/5);for(let p=Math.ceil(lo/e)*e;p<hi;p+=e){trait(0,Y(p),plot,Y(p),'#ffffff10');texte(nb(p,dec(e)),plot+DR-7,Y(p),DOUX,'right')}
   temps(a,fin,x);
@@ -247,7 +252,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   X.restore();
   sousPanneaux(c,a,fin,x,w);
   /* sélection */
-  if(sel){const i=rang(sel);if(B[i]?.[0]===sel&&i>=a&&i<=fin){trait(x(i),0,x(i),HT-BAS,'#fbeddb80',1,[3,3]);trait(0,Y(B[i][4]),plot,Y(B[i][4]),'#fbeddb80',1,[3,3]);etiquette(nb(B[i][4]),Y(B[i][4]),'#6b5c55',ENCRE)}}
+  if(sel){const i=rang(sel);if(B[i]?.[0]===sel&&i>=a&&i<=fin){trait(x(i),0,x(i),HT-BAS,'#fbeddb80',1,[3,3]);trait(0,Y(B[i][4]),plot,Y(B[i][4]),'#fbeddb80',1,[3,3]);if(Y(B[i][4])>8&&Y(B[i][4])<HP-8)etiquette(nb(B[i][4]),Y(B[i][4]),'#6b5c55',ENCRE)}}
   const yc=Math.max(10,Math.min(HP-24,Y(B[n-1][4]))),loin=q=>q>yc-21&&q<yc+34?(q<yc?yc-21:yc+34):q;for(const t of etq){if(Y(t.e)>14&&Y(t.e)<HP-6)etiquette(nb(t.e),loin(Y(t.e)),ENCRE,FOND);if(t.st!=null){const q=Y(t.st);etiquette((q<14?'↑ ':q>HP-14?'↓ ':'')+nb(t.st),loin(Math.max(14,Math.min(HP-14,q))),'#ff8a82',FOND)}}
   /* dernier prix, avec le temps qui reste à la bougie */
   const d=B[n-1],y=Math.max(10,Math.min(HP-24,Y(d[4]))),m=d[4]>=d[1]?OR:FEU;if(Y(d[4])>0&&Y(d[4])<HP)trait(0,Y(d[4]),plot,Y(d[4]),m+'90',1,[2,3]);
@@ -324,21 +329,29 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
  /* --- Commandes --- */
  function reglages(){
   $('gDur').innerHTML=DUREES.map(([v,t])=>`<button type="button" data-gi="${v}" aria-pressed="${v===Q.i}">${esc(t)}</button>`).join('');
-  peinsGrp();$('gNom').textContent=mc().n;$('gSuit').textContent=mc().suit;
+  peinsGrp();peinsCale();$('gNom').textContent=mc().n;$('gSuit').textContent=mc().suit;
   $('gIndN').textContent=Q.ind.length;cv.setAttribute('aria-label',`Graphique : ${mc().n}, ${DUREES.find(d=>d[0]===Q.i)[1]} par bougie. Flèches pour choisir une bougie, plus et moins pour zoomer.`);
   $('gIG').innerHTML=GR.map(([t,l],i)=>`<button type="button" data-gr="${i}" aria-pressed="${l.length===Q.ind.length&&l.every(k=>Q.ind.includes(k))}">${esc(t)}</button>`).join('');
   $('gIL').innerHTML=Object.entries(IND).map(([k,[t,x,c,ca]])=>`<li><label><input type="checkbox" value="${k}"${Q.ind.includes(k)?' checked':''}><i style="background:${c}"></i><span><b>${esc(t)}</b><small>${esc(x+(bon(k)?'':'. Pas avec ce marché ou cette durée'))}</small></span></label>${ca?`<button type="button" data-gcarte="${ca}" aria-label="${esc('Lire la carte sur '+t)}">La carte</button>`:''}</li>`).join('')}
  let grpV='';function peinsGrp(){const h=NIV.map((_,k)=>`<button type="button" data-gg="${k}" aria-pressed="${k===Q.p}">${k===4?'Tout':cours?'±\u00a0'+nb(20*pal(k),dec(20*pal(k))):'…'}</button>`).join('');if(h!==grpV)$('gGrp').innerHTML=grpV=h;$('gUn').textContent=mc().u.trim()?`Distance au prix, en ${mc().u.trim()}`:'Distance au prix'}
- function vide(){vise=null;brut=[];B=[];C=null;sel=null;V.off=0;etatR='attente';plusVieux=false}
+ function vide(){vise=null;V.ech=null;D=calage();brut=[];B=[];C=null;sel=null;V.off=0;etatR='attente';plusVieux=false}
  const montreD=()=>{const b=$('gDur').querySelector('[aria-pressed=true]');if(b)$('gDur').scrollLeft=b.offsetLeft-$('gDur').clientWidth/2+b.offsetWidth/2};
  function duree(i){if(i===Q.i)return;abo(aCours(),'unsubscribe');Q.i=i;vide();garde();const x=$('gDur').scrollLeft;reglages();$('gDur').scrollLeft=x;abo(aCours());peinsEtat();redessine();lire()}
- function bascule(m,i){if(actif){abo(aCours(),'unsubscribe');abo(aCarnet(),'unsubscribe')}Q.m=m;if(i)Q.i=i;jeton++;charge=false;vide();H=[];carnet=null;profil={};cours=0;okC='';prixV='';garde();if(!actif)return;reglages();montreD();abo(aCours());abo(aCarnet());peinsEtat();peinsCarnet(1);evenements();redessine();lire();lireHeures();lireProfil()}
+ function bascule(m,i){if(actif){abo(aCours(),'unsubscribe');abo(aCarnet(),'unsubscribe')}Q.m=m;if(i)Q.i=i;jeton++;charge=false;vide();H=[];carnet=null;profil={};cours=0;okC='';prixV='';garde();apprends();if(!actif)return;reglages();montreD();abo(aCours());abo(aCarnet());peinsEtat();peinsCarnet(1);evenements();redessine();lire();lireHeures();lireProfil()}
  function marcheA(m){if(m!==Q.m)bascule(m);if(!actif)retour()}
+ const aMoi=v=>Object.keys(MARCHES).find(k=>MARCHES[k].v===v),leur=()=>[...VANTAGE,...COMPTANT].find(q=>q[2]===mc().v)?.[0];
+ /* Calage sur le prix du courtier */
+ const FC=$('gCalF'),nomC=()=>mc().v||'ton courtier';
+ function peinsCale(){const q=Q.d[Q.m],o=vise&&D!==calage();$('gCalT').textContent=o?`Prix de ${nomC()} au moment de ce trade.`:q&&q.o?`Prix calés sur ${nomC()} ${quand(q.t).replace(/^(?!à)/,'le ')}, écart de ${sg(q.o,Math.max(1,dg()))+mc().u}.`:'Prix d’Hyperliquid, un peu différents de ceux de ton courtier.';$('gCale').textContent=q&&q.o?'Recaler':'Caler sur Vantage'}
+ function caler(){$('gCalN').textContent=mc().v||mc().n;$('gCalP').value='';$('gCalM').textContent='';$('gCal0').hidden=!calage();FC.showModal();$('gCalP').focus()}
+ $('gCale').onclick=caler;$('gCalX').onclick=()=>FC.close();FC.addEventListener('click',e=>{if(e.target===FC)FC.close()});
+ const poseC=o=>{Q.d[Q.m]={o,t:Date.now()};garde();FC.close();vise=null;V.off=0;decale(o);peinsCale();redessine()};$('gCal0').onclick=()=>poseC(0);
+ $('gCalB').addEventListener('submit',e=>{e.preventDefault();const p=parseFloat($('gCalP').value.replace(/[\s$€]/g,'').replace(',','.')),c=cours-D,M=t=>{$('gCalM').textContent=t};if(!(p>0))return M('Recopie le prix affiché par Vantage.');if(!cours||etatR!=='direct'&&etatR!=='releve')return M('Le cours en direct n’est pas encore arrivé. Réessaie dans un instant.');if(Math.abs(p-c)>c*.05)return M(`Ce prix est trop loin du cours actuel, ${nb(c)}. Vérifie le marché et les chiffres.`);poseC(+(p-c).toFixed(6))});
  /* Liste des marchés, avec le prix et la variation sur 24 h */
  const FM=$('gListe');async function liste(){
-  const G=[...new Set(Object.values(MARCHES).map(x=>x.g))];$('gML').innerHTML=`<div class="sauts"><button type="button" data-saut="0">Avec carnet</button><button type="button" data-saut="1">Futures Vantage</button><button type="button" data-saut="2">Autres</button></div>`+G.map((g,i)=>`<h3${i?'':' data-s="0"'}>${g}</h3><ul>${Object.entries(MARCHES).filter(x=>x[1].g===g).map(([k,x])=>`<li><button type="button" data-gm="${k}"${k===Q.m?' aria-current="true"':''}><b>${esc(x.n)}</b><span data-px="${x.co}"></span></button></li>`).join('')}</ul>`).join('')+[['Contrats futures, cours de Vantage','Les CFD à échéance de ton courtier. Leur graphique s’ouvre dans TradingView, sans carnet.',VANTAGE],['Métaux au comptant, cours de Vantage','Je n’ai pas trouvé de contrat à échéance sur ces métaux chez Vantage.',COMPTANT]].map(([t,p,l])=>`<h3${l===VANTAGE?' data-s="1"':''}>${t}</h3><p class="note">${p}</p><ul>${l.map(([s,n,v])=>`<li><button type="button" data-gtv="${s}"><b>${esc(n)}</b><span>${esc(v)}</span></button></li>`).join('')}</ul>`).join('')+`<h3 data-s="2">Autres marchés dans TradingView</h3><p class="note">Hyperliquid n’a pas ces marchés. Leur graphique s’ouvre dans TradingView, sans carnet.</p><ul>${AILLEURS.map(([s,n])=>`<li><button type="button" data-gtv="${s}"><b>${esc(n)}</b></button></li>`).join('')}</ul>`;
-  for(const dex of['xyz',''])demande({type:'metaAndAssetCtxs',...(dex?{dex}:{})}).then(([u,c])=>u.universe.forEach((a,i)=>{const e=$('gML').querySelector(`[data-px="${CSS.escape(a.name)}"]`),p=+c[i]?.markPx,o=+c[i]?.prevDayPx,x=Object.values(MARCHES).find(q=>q.co===a.name);if(!e||!x||!(p>0))return;const v=o>0?(p/o-1)*100:null;e.innerHTML=`${nb(p,x.d)}${v==null?'':` <em class="${v>=0?'or':'feu'}">${sg(v,2)}\u00a0%</em>`}`})).catch(()=>{})}
- const choix=()=>{liste();FM.showModal();FM.scrollTop=0};$('gMarche').onclick=choix;$('gLX').onclick=()=>FM.close();FM.addEventListener('click',e=>{if(e.target===FM)return FM.close();const j=e.target.closest('[data-saut]');if(j){FM.querySelector(`[data-s="${j.dataset.saut}"]`).scrollIntoView({behavior:calm()?'instant':'smooth'});return}const b=e.target.closest('[data-gm],[data-gtv]');if(!b)return;FM.close();b.dataset.gm?marcheA(b.dataset.gm):ouvrirTV('graphique',b.dataset.gtv)});
+  const G=[...new Set(Object.values(MARCHES).map(x=>x.g))];$('gML').innerHTML=`<div class="sauts"><button type="button" data-saut="0">Avec carnet</button><button type="button" data-saut="1">Futures Vantage</button><button type="button" data-saut="2">Autres</button></div>`+G.map((g,i)=>`<h3${i?'':' data-s="0"'}>${g}</h3><ul>${Object.entries(MARCHES).filter(x=>x[1].g===g).map(([k,x])=>`<li><button type="button" data-gm="${k}"${k===Q.m?' aria-current="true"':''}><b>${esc(x.n)}</b><span data-px="${x.co}"></span></button></li>`).join('')}</ul>`).join('')+[['Contrats futures, cours de Vantage','Les CFD à échéance de ton courtier. Ceux qu’Hyperliquid suit s’ouvrent dans ton graphique, calés sur le prix de Vantage. Les autres s’ouvrent dans TradingView, sans tes trades.',VANTAGE],['Métaux au comptant, cours de Vantage','Je n’ai pas trouvé de contrat à échéance sur ces métaux chez Vantage.',COMPTANT]].map(([t,p,l])=>`<h3${l===VANTAGE?' data-s="1"':''}>${t}</h3><p class="note">${p}</p><ul>${l.map(([s,n,v])=>`<li><button type="button" ${aMoi(v)?`data-gca="${aMoi(v)}"`:`data-gtv="${s}"`}><b>${esc(n)}</b><span>${esc(v)}${aMoi(v)?'':', TradingView'}</span></button></li>`).join('')}</ul>`).join('')+`<h3 data-s="2">Autres marchés dans TradingView</h3><p class="note">Hyperliquid n’a pas ces marchés. Leur graphique s’ouvre dans TradingView, sans carnet.</p><ul>${AILLEURS.map(([s,n])=>`<li><button type="button" data-gtv="${s}"><b>${esc(n)}</b></button></li>`).join('')}</ul>`;
+  for(const dex of['xyz',''])demande({type:'metaAndAssetCtxs',...(dex?{dex}:{})}).then(([u,c])=>u.universe.forEach((a,i)=>{const e=$('gML').querySelector(`[data-px="${CSS.escape(a.name)}"]`),p=+c[i]?.markPx,o=+c[i]?.prevDayPx,x=Object.values(MARCHES).find(q=>q.co===a.name);if(!e||!x||!(p>0))return;const v=o>0?(p/o-1)*100:null;e.innerHTML=`${nb(p+(Q.d[Object.keys(MARCHES).find(k=>MARCHES[k]===x)]?.o||0),x.d)}${v==null?'':` <em class="${v>=0?'or':'feu'}">${sg(v,2)}\u00a0%</em>`}`})).catch(()=>{})}
+ const choix=()=>{liste();FM.showModal();FM.scrollTop=0};$('gMarche').onclick=choix;$('gLX').onclick=()=>FM.close();FM.addEventListener('click',e=>{if(e.target===FM)return FM.close();const j=e.target.closest('[data-saut]');if(j){FM.querySelector(`[data-s="${j.dataset.saut}"]`).scrollIntoView({behavior:calm()?'instant':'smooth'});return}const b=e.target.closest('[data-gm],[data-gtv],[data-gca]');if(!b)return;FM.close();if(b.dataset.gca){marcheA(b.dataset.gca);if(!Q.d[Q.m])caler();return}b.dataset.gm?marcheA(b.dataset.gm):ouvrirTV('graphique',b.dataset.gtv)});
  $('gDur').addEventListener('click',e=>{const b=e.target.closest('[data-gi]');if(b){duree(b.dataset.gi);$('gDur').querySelector(`[data-gi="${Q.i}"]`).focus({preventScroll:true})}});
  $('gGrp').addEventListener('click',e=>{const b=e.target.closest('[data-gg]');if(!b||+b.dataset.gg===Q.p)return;abo(aCarnet(),'unsubscribe');Q.p=+b.dataset.gg;carnet=profil[Q.p]||null;garde();peinsGrp();abo(aCarnet());peinsCarnet(1);redessine();$('gGrp').querySelector(`[data-gg="${Q.p}"]`).focus({preventScroll:true})});
  $('gPlus').onclick=()=>{Q.tout=!Q.tout;garde();peinsCarnet(1)};
@@ -346,22 +359,29 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
  const change=()=>{C=null;garde();redessine();evenements()};
  $('gIL').addEventListener('change',()=>{Q.ind=[...$('gIL').querySelectorAll(':checked')].map(x=>x.value);change();$('gIndN').textContent=Q.ind.length;$('gIG').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',GR[i][1].length===Q.ind.length&&GR[i][1].every(k=>Q.ind.includes(k))))});
  $('gIG').addEventListener('click',e=>{const b=e.target.closest('[data-gr]');if(!b)return;const g=GR[b.dataset.gr];Q.ind=[...g[1]];if(g[2]&&g[2]!==Q.i)duree(g[2]);change();reglages();$('gIG').querySelector(`[data-gr="${b.dataset.gr}"]`).focus({preventScroll:true})});
- for(const q of[$('v-graphe'),F])q.addEventListener('click',e=>{const b=e.target.closest('[data-gcarte],[data-gv]');if(!b)return;if(b.dataset.gv)return ouvrirTV(b.dataset.gv);if(F.open)F.close();montrer(b.dataset.gcarte,b)});
+ for(const q of[$('v-graphe'),F])q.addEventListener('click',e=>{const b=e.target.closest('[data-gcarte],[data-gv]');if(!b)return;if(b.dataset.gv)return ouvrirTV(b.dataset.gv,b.dataset.gv==='graphique'?leur():'');if(F.open)F.close();montrer(b.dataset.gcarte,b)});
  for(const b of document.querySelectorAll('#v-graphe [data-sens]'))b.onclick=()=>billet(+b.dataset.sens);
  $('gNote').onclick=()=>noter(mc().n);
  const zoom=(k,cx=plot)=>{const av=V.bw;V.bw=Math.max(2.5,Math.min(34,V.bw*k));if(V.off>0||cx<plot-1){const d=(plot-cx)*(1/av-1/V.bw);V.off=Math.max(0,V.off+d)}redessine()};
- $('gZp').onclick=()=>zoom(1.35);$('gZm').onclick=()=>zoom(1/1.35);$('gFin').onclick=()=>{V.off=0;vise=null;redessine();cv.focus({preventScroll:true})};
+ $('gZp').onclick=()=>zoom(1.35);$('gZm').onclick=()=>zoom(1/1.35);$('gFin').onclick=()=>{V.off=0;vise=null;V.ech=null;decale(calage());peinsCale();redessine();cv.focus({preventScroll:true})};
  const choisis=i=>{i=Math.max(0,Math.min(B.length-1,i));sel=B[i][0];const x=geo.x(i);if(x<10)V.off+=Math.ceil((10-x)/V.bw);else if(x>plot)V.off=Math.max(0,V.off-Math.ceil((x-plot)/V.bw));redessine()};
+ /* Échelle des prix : glisser vers le bas l'écrase, vers le haut l'étire. Deux touches rapides la remettent en automatique. */
+ const ec=$('gEch'),auto=()=>{V.ech=null;redessine()},etire=(k,b)=>{const m=(b.hi+b.lo)/2,d=(b.hi-b.lo)/2*k;if(d>m*2e-5&&d<m*.9)V.ech={hi:m+d,lo:m-d};redessine()};let ge=null,tap=0;
+ $('gAuto').onclick=()=>{auto();cv.focus({preventScroll:true})};
+ ec.addEventListener('pointerdown',e=>{if(!geo||ge)return;ge={id:e.pointerId,y:e.clientY,hi:geo.hi,lo:geo.lo,m:false};try{ec.setPointerCapture(e.pointerId)}catch{}});
+ ec.addEventListener('pointermove',e=>{if(!ge||e.pointerId!==ge.id)return;const d=e.clientY-ge.y;if(!ge.m&&Math.abs(d)<4)return;ge.m=true;etire(Math.exp(d/140),ge)});
+ const finE=e=>{if(!ge||e.pointerId!==ge.id)return;if(!ge.m&&e.type==='pointerup'){if(e.timeStamp-tap<350){auto();tap=0}else tap=e.timeStamp}ge=null};ec.addEventListener('pointerup',finE);ec.addEventListener('pointercancel',finE);
+ ec.addEventListener('wheel',e=>{if(!geo)return;e.preventDefault();etire(Math.exp(e.deltaY/400),geo)},{passive:false});
  const pts=new Map();let gl=null;
- cv.addEventListener('pointerdown',e=>{if(!B.length)return;pts.set(e.pointerId,e.offsetX);try{cv.setPointerCapture(e.pointerId)}catch{}const v=[...pts.values()];gl=v.length>1?{ec:Math.max(20,Math.abs(v[0]-v[1])),bw:V.bw,m:true}:{x:e.offsetX,y:e.offsetY,off:V.off,m:false}});
+ cv.addEventListener('pointerdown',e=>{if(!B.length)return;pts.set(e.pointerId,e.offsetX);try{cv.setPointerCapture(e.pointerId)}catch{}const v=[...pts.values()];gl=v.length>1?{ec:Math.max(20,Math.abs(v[0]-v[1])),bw:V.bw,m:true}:{x:e.offsetX,y:e.offsetY,off:V.off,ech:V.ech,m:false}});
  cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!gl)return;pts.set(e.pointerId,e.offsetX);const v=[...pts.values()];
   if(v.length>1&&gl.ec){zoom(gl.bw*Math.max(20,Math.abs(v[0]-v[1]))/gl.ec/V.bw,(v[0]+v[1])/2);return}
-  if(gl.ec)return;const d=e.offsetX-gl.x;if(!gl.m&&Math.abs(d)<6)return;gl.m=true;V.off=Math.max(0,gl.off+d/V.bw);redessine()});
+  if(gl.ec)return;const d=e.offsetX-gl.x,h=gl.ech&&V.ech?e.offsetY-gl.y:0;if(!gl.m&&Math.abs(d)<6&&Math.abs(h)<6)return;gl.m=true;if(h){const q=h/(HP-78)*(gl.ech.hi-gl.ech.lo);V.ech={hi:gl.ech.hi+q,lo:gl.ech.lo+q}}V.off=Math.max(0,gl.off+d/V.bw);redessine()});
  const leve=e=>{if(!pts.delete(e.pointerId))return;if(e.type==='pointerup'&&gl&&!gl.m&&Math.abs(e.offsetY-gl.y)<10&&geo){const i=Math.round(geo.xr-(plot-e.offsetX)/V.bw);if(e.offsetX>plot||i<0||i>=B.length||B[i][0]===sel)sel=null;else sel=B[i][0];redessine()}
   if(pts.size){const x=[...pts.values()][0];gl={x,y:0,off:V.off,m:true}}else gl=null};
  cv.addEventListener('pointerup',leve);cv.addEventListener('pointercancel',leve);
  cv.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();zoom(Math.exp(-e.deltaY/120),e.offsetX)}else if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();V.off=Math.max(0,V.off-e.deltaX/V.bw);redessine()}},{passive:false});
- cv.addEventListener('keydown',e=>{if(!B.length||!geo)return;const i=sel?rang(sel):geo.z;if(e.key==='ArrowLeft')choisis(sel?i-1:i);else if(e.key==='ArrowRight')choisis(i+1);else if(e.key==='+'||e.key==='=')zoom(1.35);else if(e.key==='-')zoom(1/1.35);else if(e.key==='Escape')sel=null,redessine();else return;e.preventDefault()});
+ cv.addEventListener('keydown',e=>{if(!B.length||!geo)return;const i=sel?rang(sel):geo.z;if(e.key==='ArrowLeft')choisis(sel?i-1:i);else if(e.key==='ArrowRight')choisis(i+1);else if(e.key==='+'||e.key==='=')zoom(1.35);else if(e.key==='-')zoom(1/1.35);else if(e.shiftKey&&(e.key==='ArrowUp'||e.key==='ArrowDown'))etire(e.key==='ArrowUp'?.8:1.25,geo);else if(e.key==='Escape')sel=null,V.ech=null,redessine();else return;e.preventDefault()});
 
  /* --- Vie de l'écran : tout s'arrête quand il n'est plus regardé --- */
  function marche(){if(!actif||document.hidden)return;if(!vu||Date.now()-vu>15000||etatR!=='direct')lire();lireHeures();ecoute();clearInterval(tPing);clearInterval(tSec);clearInterval(tPoll);clearInterval(tPro);lireProfil();tPro=setInterval(lireProfil,5000);
@@ -371,16 +391,16 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
  document.addEventListener('visibilitychange',()=>{if(!actif)return;if(document.hidden)arret();else{essais=0;marche()}});
  addEventListener('online',()=>{if(actif){essais=0;marche()}});addEventListener('offline',()=>{if(!actif)return;coupe();etatR=B.length?'coupe':'panne';peinsEtat()});
  new ResizeObserver(()=>{if(actif)redessine()}).observe(boite);
- {const g=store.get('graphe-vu');if(g?.i===Q.i&&g.m===Q.m&&Array.isArray(g.b)&&g.b.every(x=>Array.isArray(x)&&x.length===6&&x.every(Number.isFinite))&&g.b.length){brut=g.b;refait();vu=g.t;cours=B[B.length-1][4];etatR='coupe'}}
+ {const g=store.get('graphe-vu');if(g?.i===Q.i&&g.m===Q.m&&Array.isArray(g.b)&&g.b.every(x=>Array.isArray(x)&&x.length===6&&x.every(Number.isFinite))&&g.b.length){const k=D-(g.o||0);brut=g.b.map(b=>[b[0],b[1]+k,b[2]+k,b[3]+k,b[4]+k,b[5]]);refait();vu=g.t;cours=B[B.length-1][4];etatR='coupe'}}
  reglages();
  return{
-  entre(){actif=true;reglages();montreD();peinsEtat();peinsCarnet(1);evenements();peins();marche()},
-  sort(){actif=false;arret();if(F.open)F.close();if(FM.open)FM.close()},
+  entre(){actif=true;apprends();reglages();montreD();peinsEtat();peinsCarnet(1);evenements();peins();marche()},
+  sort(){actif=false;arret();if(F.open)F.close();if(FM.open)FM.close();if(FC.open)FC.close()},
   choix,voir,peut:t=>!!cle(t.m)&&t.e!=null,
   /* Le même marché dans ce graphique, quand il existe */
   comme(s){const v=[...VANTAGE,...COMPTANT].find(q=>q[0]===s)?.[2],k=v&&Object.keys(MARCHES).find(k=>MARCHES[k].v===v);if(k&&k!==Q.m)bascule(k)},
-  marche(){const A=B.length>21?calc().A:[],a=A[A.length-1];return{n:mc().n,v:mc().v||mc().n,cours,atr:a>0?a:null,d:dg(),duree:DUREES.find(d=>d[0]===Q.i)[1]}},
-  rafraichis(){rates.clear();vusT.clear();if(actif){aligne();redessine();evenements()}},
+  marche(){const A=B.length>21?calc().A:[],a=A[A.length-1];return{n:mc().n,v:mc().v||mc().n,cours:cours?cours-D:0,atr:a>0?a:null,d:dg(),duree:DUREES.find(d=>d[0]===Q.i)[1]}},
+  rafraichis(){rates.clear();vusT.clear();apprends();if(actif){aligne();redessine();evenements()}},
   cible(){if(!B.length||!geo)return null;const i=geo.z,b=B[i],r=cv.getBoundingClientRect(),y=geo.Y(Math.max(b[1],b[4])),w=V.bw*.76;return{x:r.left+geo.x(i)-w/2,y:r.top+y,w,h:Math.max(3,Math.abs(geo.Y(b[1])-geo.Y(b[4]))),c:b[4]>=b[1]?OR:'#e8541d'}}
  }
 }
