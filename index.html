@@ -33,9 +33,8 @@ svg{display:block}
 .ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* Ouverture */
-#splash{position:fixed;inset:0;z-index:50;background:#0c1620;color:#f1f5f8;display:grid;place-content:center;justify-items:center;gap:26px}
+#splash{position:fixed;inset:0;z-index:50;background:#0c1620;color:#f1f5f8;display:grid;place-content:center;justify-items:center}
 #splash .mark{width:148px;height:148px}
-#splash b{font-size:25px;letter-spacing:-.025em;animation:mot .6s .62s var(--ease) both}
 .mark .w{stroke-width:5;stroke-linecap:round;fill:none}.mark .p{stroke-width:5;stroke-linejoin:round}
 .mark .l{stroke:currentColor;fill:none}.mark .r{stroke:var(--c);fill:var(--c)}
 #splash .w{stroke-dasharray:1;animation:trait .4s .5s var(--ease) both}
@@ -290,7 +289,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;font-size:15px;paddi
 </style>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><svg class="mark" viewBox="0 0 96 96" aria-hidden="true"><path class="w l" pathLength="1" d="M28 32V20M28 76V88"/><path class="p l" d="M14 32L42 39.7V79.7L14 72Z"/><path class="w r" pathLength="1" d="M68 20V8M68 62V76"/><path class="p r" d="M54 23.7L82 16V56L54 63.7Z"/></svg><b>Cartes de trading</b></div>
+<div id="splash" aria-hidden="true"><svg class="mark" viewBox="0 0 96 96" aria-hidden="true"><path class="w l" pathLength="1" d="M28 32V20M28 76V88"/><path class="p l" d="M14 32L42 39.7V79.7L14 72Z"/><path class="w r" pathLength="1" d="M68 20V8M68 62V76"/><path class="p r" d="M54 23.7L82 16V56L54 63.7Z"/></svg></div>
 <div id="app">
 <main>
 <section class="view" id="v-graphe" hidden>
@@ -1182,14 +1181,14 @@ async function intro(){
  const s=$('splash'),end=()=>{s.remove();teinte()};
  s.className=daily().r;
  if(calm()){await new Promise(r=>setTimeout(r,700));return end()}
- await new Promise(r=>{setTimeout(r,1650);s.addEventListener('click',r,{once:true})});
+ await new Promise(r=>{setTimeout(r,1300);s.addEventListener('click',r,{once:true})});
  const hero=S.v==='accueil'&&!open&&$('hero'),but=S.v==='graphe'&&!open&&GX?.cible();
  if(!hero&&!but){await s.animate([{opacity:1},{opacity:0}],{duration:350,fill:'forwards'}).finished;return end()}
  const m=s.querySelector('.mark').getBoundingClientRect(),k=m.width/96,h=but?{left:but.x,top:but.y,width:but.w,height:but.h}:hero.getBoundingClientRect(),f=document.createElement('div');
  f.id='envol';f.style.background=COLOR[daily().r];document.body.append(f);s.querySelector('.p.r').style.visibility='hidden';
  const o={duration:680,easing:EASE,fill:'forwards'},px=n=>n+'px';
  f.animate([{left:px(m.left+51.5*k),top:px(m.top+17.4*k),width:px(33*k),height:px(45*k),borderRadius:'4px',transform:'skewY(-15.400deg)'},{left:px(h.left),top:px(h.top),width:px(h.width),height:px(h.height),borderRadius:but?'2px':'34px',transform:'skewY(0deg)',...(but?{backgroundColor:but.c}:{})}],o);
- s.querySelectorAll('.w,.p.l,b').forEach(e=>e.animate([{opacity:1},{opacity:0}],{duration:200,fill:'forwards'}));
+ s.querySelectorAll('.w,.p.l').forEach(e=>e.animate([{opacity:1},{opacity:0}],{duration:200,fill:'forwards'}));
  s.animate([{opacity:1},{opacity:1,offset:.3},{opacity:0}],{...o,easing:'ease'});
  $('app').animate([{transform:'scale(1.05)'},{transform:'none'}],{duration:680,easing:EASE});
  await new Promise(r=>setTimeout(r,640));
