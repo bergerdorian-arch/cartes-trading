@@ -159,6 +159,17 @@ h1{font-size:32px}.head h1{font-size:23px;flex:1}
 .sim input::-webkit-slider-runnable-track{height:10px;border-radius:9px;background:#0c162033}.sim input::-moz-range-track{height:10px;border-radius:9px;background:#0c162033}
 .sim input::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-12px;border-radius:50%;background:var(--k);border:5px solid #fff}.sim input::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--k);border:5px solid #fff}
 
+.reel{background:var(--k);color:#eef3f6;border-radius:26px;padding:16px 14px 16px}
+.reel b,.reel .q{font-weight:600}.reel .hd{display:flex;justify-content:space-between;gap:10px;font-size:14px;line-height:1.35;padding:0 4px 8px}.reel .hd span{color:#a9b8c4;text-align:right}
+.reel svg.bg{width:100%;display:block}.reel text{font-size:14px}
+.page .reel rect{transform:none!important;transition:none!important}
+.leg{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:14px;color:#c3ced7;padding:4px 4px 0}.leg i{display:inline-block;width:16px;height:3px;border-radius:3px;vertical-align:middle;margin-right:6px}
+.leg .pt{height:0;border-top:2px dotted #eef3f6;border-radius:0}
+.reel .q{font-size:17px;line-height:1.35;margin:12px 4px 0;min-height:2.7em}
+.reel .bt{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:12px 4px 0}.reel .bt button{height:48px;padding:0 22px;border-radius:99px;background:var(--c);color:var(--k);font-weight:600}.reel .bt button:active{transform:scale(.96)}.reel .bt button:disabled{opacity:.5}
+.reel a{color:inherit;font-size:15px;padding:12px 0;text-underline-offset:3px}#reader .reel :focus-visible{outline-color:#fff}
+.rejeu{width:236px;padding:0 0 18px;background:var(--k);color:#eef3f6}.rejeu svg{width:100%;margin-bottom:12px}.rejeu b,.rejeu small{display:block;padding:0 18px;line-height:1.25}.rejeu small{font-size:14px;color:#a9b8c4;margin-top:5px}.rejeu{border:1px solid #ffffff1f}
+
 @media(hover:hover){.t:hover{transform:scale(1.012)}.t:active{transform:scale(.98)}.row .go:hover b{text-decoration:underline;text-underline-offset:3px}.chips button[aria-pressed=false]:hover,#suite:hover{background:var(--press)}}
 @media(min-width:900px){
  .accueil{display:grid;grid-template-columns:1.1fr 1fr;gap:0 28px}.accueil>*{grid-column:1/-1}
@@ -179,9 +190,10 @@ h1{font-size:32px}.head h1{font-size:23px;flex:1}
 <div class="head"><svg class="mark" viewBox="0 0 96 96" aria-hidden="true"><path class="w l" pathLength="1" d="M28 32V20M28 76V88"/><path class="p l" d="M14 32L42 39.7V79.7L14 72Z"/><path class="w r" pathLength="1" d="M68 20V8M68 62V76"/><path class="p r" d="M54 23.7L82 16V56L54 63.7Z"/></svg><h1>Cartes de trading</h1><span class="lus" id="lus"></span></div>
 <div id="jour"></div>
 <div id="ray"><h2>Rayons</h2><div class="rayons" id="rayons"></div></div>
+<div><h2>Rejoue le marché</h2><div class="file" id="rejoue"></div></div>
 <div id="vus"><h2>Vu dans tes trades</h2><div class="file" id="trades"></div></div>
 <div><h2>Fais le calcul</h2><div class="file" id="outils"></div></div>
-<div><p class="note" id="msg" role="status" hidden></p><p class="note">Les idées sont reformulées, sans citation. Avant de t’appuyer sur un chiffre, vérifie-le dans le livre.<span id="dates"> Les exemples viennent de ton journal.</span></p><p class="note">Ces cartes servent à apprendre et ne sont pas des conseils d’investissement.</p>
+<div><p class="note" id="msg" role="status" hidden></p><p class="note">Les idées sont reformulées, sans citation. Avant de t’appuyer sur un chiffre, vérifie-le dans le livre. Les bougies sont de vrais cours, issus de fichiers publics (vega-datasets, QuantConnect Lean, mplfinance). Chaque épisode a été choisi après coup : il illustre l’idée, il ne prouve pas qu’elle marche.<span id="dates"> Les exemples viennent de ton journal.</span></p><p class="note">Ces cartes servent à apprendre et ne sont pas des conseils d’investissement.</p>
 <div class="passe" id="passe"><h2 id="passeT"></h2><p id="passeP"></p><textarea id="code" rows="3" aria-labelledby="passeT" autocomplete="off" autocapitalize="off" spellcheck="false" hidden></textarea><button type="button" id="passeB"></button><p id="passeM" role="status"></p></div></div>
 </section>
 <section class="view" id="v-explorer" hidden>
@@ -211,6 +223,7 @@ h1{font-size:32px}.head h1{font-size:23px;flex:1}
 </div>
 <script>window.APPLI=true;navigator.serviceWorker?.register("sw.js").catch(()=>{})</script>
 <script src="cards.js"></script>
+<script src="bougies.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i), esc=s=>String(s).replace(/ (?=[:;?!»%$])|(?<=«) /g,'\u00a0').replace(/'/g,'’').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
@@ -261,16 +274,49 @@ const SIMS={
 const vals={};
 const calc=id=>{const s=SIMS[id],v=vals[id]??=s.c.map(x=>x[4]);return s.f(...v).map((t,i)=>i?t:fr(t))};
 const sim=id=>`<div class="sim" data-sim="${id}"><p class="res" aria-live="polite"><span>${esc(calc(id)[0])}</span><small>${esc(calc(id)[1])}</small></p>${SIMS[id].c.map(([t,a,b,p,,u],i)=>`<label for="${id}${i}">${esc(t)}<b>${esc(fr(u(vals[id][i])))}</b><input type="range" id="${id}${i}" name="${id}${i}" min="${a}" max="${b}" step="${p}" value="${vals[id][i]}" data-i="${i}"></label>`).join('')}</div>`;
+/* Vraies bougies : le graphique s'arrête à la bougie k, puis avance une bougie à la fois */
+const vu={},COURT=/^(Haut|Bas|Bas d’août|Entrée|Stop à 2N|Ton stop)$/,UNITE={j:'une bougie par jour',s:'une bougie par semaine','5':'une bougie toutes les 5 minutes'},HAUT='#2fc6a0',BAS='#ff6f66',LIGNES=['#ffcf3f','#82b1ff'];
+function bougies(e,n,mini){
+ const W=340,H=mini?170:236,R=mini?8:50,B=mini?12:e.p?96:24,T=mini?14:22,D=e.d.slice(0,n+1),w=(W-R-6)/(mini?D.length:e.d.length),X=i=>6+w*(i+.5);
+ let hi=Math.max(...D.map(b=>b[2])),lo=Math.min(...D.map(b=>b[3]));
+ if(!mini)for(const [p,,z] of e.l||[])if(z<=n){hi=Math.max(hi,p);lo=Math.min(lo,p)}
+ const pad=(hi-lo)*(mini?.04:.09);hi+=pad;lo-=!mini&&(e.m||[]).some(m=>m[2]==='b'&&m[0]<=n)?pad*1.9:pad;const Y=p=>T+(hi-p)/(hi-lo)*(H-T-B),dg=hi>1000?0:hi-lo<8?1:0,F=v=>v.toFixed(dg).replace('.',',').replace(/\B(?=(\d{3})+$)/g,'\u202f');
+ const tx=(x,y,t,a,c)=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${a}" fill="${c||'#eef3f6'}" stroke="#0c1620" stroke-width="4" paint-order="stroke">${esc(t)}</text>`;
+ let o='',top='';
+ if(!mini){for(const k of [.12,.5,.88]){const p=lo+(hi-lo)*k,y=Y(p);o+=`<path d="M6 ${y}H${W-R}" stroke="#ffffff1a"/>`;top+=tx(W-R+6,y+5,F(p),'start','#a9b8c4')}
+  for(const [p,t,z] of e.l||[])if(z<=n){const y=Y(p)+(/^Bas|^Stop/.test(t)?20:0);o+=`<path d="M${X(z)-w/2} ${Y(p)}H${W-R}" stroke="#eef3f6" stroke-width="1.5" stroke-dasharray="2 5"/>`;if(COURT.test(t))top+=X(z)>W*.55?tx(W-R,y-6,t,'end'):tx(Math.max(8,X(z)),y-6,t,'start')}
+  if(n>e.k)o+=`<path d="M${X(e.k)+w/2} ${T-8}V${H-B}" stroke="#ffffff5c" stroke-dasharray="3 4"/>`}
+ D.forEach((b,i)=>{const c=b[4]>=b[1]?HAUT:BAS,x=X(i),a=Y(Math.max(b[1],b[4])),h=Math.max(1.2,Y(Math.min(b[1],b[4]))-a);o+=`<path d="M${x.toFixed(1)} ${Y(b[2]).toFixed(1)}V${Y(b[3]).toFixed(1)}" stroke="${c}" stroke-width="1.2"/><rect x="${(x-w*.36).toFixed(1)}" y="${a.toFixed(1)}" width="${(w*.72).toFixed(1)}" height="${h.toFixed(1)}" fill="${c}"/>`});
+ if(!mini){
+  (e.x||[]).forEach(([,v],j)=>{let d='',on=0;v.slice(0,n+1).forEach((q,i)=>{if(q==null||q>hi||q<lo){on=0;return}d+=(on?'L':'M')+X(i).toFixed(1)+' '+Y(q).toFixed(1);on=1});o+=`<path d="${d}" fill="none" stroke="${LIGNES[j]}" stroke-width="2" stroke-linejoin="round"/>`});
+  for(const [i,t,s] of e.m||[])if(i<=n){const y=s==='h'?Y(D[i][2]):Y(D[i][3]),u=s==='h'?-1:1,x=X(i);top+=`<path d="M${x} ${y+u*4}l-4 ${u*7}h8z" fill="#eef3f6"/>`+tx(Math.min(W-R-t.length*3.6,Math.max(6+t.length*3.6,x)),y+u*(u<0?14:24),t,'middle')}
+  if(e.p){const v=e.p.v,m=v.slice(0,n+1).map(q=>q||0),M=Math.max(...m,0),L=e.p.pos?0:Math.min(...m,0),y0=H-B+30,h=B-52,yy=q=>y0+(M-q)/((M-L)||1)*h;m.forEach((q,i)=>o+=`<rect x="${(X(i)-w*.36).toFixed(1)}" y="${Math.min(yy(q),yy(0)).toFixed(1)}" width="${(w*.72).toFixed(1)}" height="${Math.max(1,Math.abs(yy(q)-yy(0))).toFixed(1)}" fill="${q<0?BAS:'#a9b8c4'}"/>`);top+=tx(6,y0-7,e.p.t,'start','#c3ced7')}
+  top+=tx(6,H-5,D[0][0],'start','#a9b8c4');if(X(n)>205)top+=tx(X(n)>W-90?W-R:X(n)+w,H-5,D[n][0],'end','#a9b8c4');
+ }
+ return `<svg class="bg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(e.n)}, ${esc(D[0][0])} au ${esc(D[n][0])}">${o}${top}</svg>`;
+}
+const reel=id=>{const e=REEL[id],n=vu[id]??e.k,fini=n===e.d.length-1;return `<div class="reel" data-reel="${id}"><p class="hd"><b>${esc(e.n)}</b><span>${e.j?esc(e.j)+', heure de New York':UNITE[e.u]}</span></p><div class="gr">${bougies(e,n)}</div>${(()=>{const L=(e.l||[]).filter(q=>q[1]&&!COURT.test(q[1]));return e.x||L.length?`<p class="leg">${L.map(q=>`<span><i class="pt"></i>${esc(q[1])}</span>`).join('')}${(e.x||[]).map(([t],j)=>`<span><i style="background:${LIGNES[j]}"></i>${esc(t)}</span>`).join('')}</p>`:''})()}<p class="q" aria-live="polite">${esc(fini?e.r:e.q)}</p><p class="bt"><button type="button" data-suite="${id}">${fini?'Revoir':'Voir la suite'}</button><a href="https://www.tradingview.com/chart/?symbol=${e.n[0]==='Q'?'NASDAQ:QQQ':e.n[1]==='P'?'AMEX:SPY':'SP:SPX'}" target="_blank" rel="noopener"${fini?'':' hidden'}>Ouvrir ce marché dans TradingView</a></p></div>`};
+let film;
+function rejouer(id){
+ const e=REEL[id],b=D.querySelector(`[data-reel="${id}"]`),q=s=>b.querySelector(s),N=e.d.length-1;clearInterval(film);
+ const fin=()=>{q('.q').textContent=detype(e.r);q('button').textContent='Revoir';q('button').disabled=false;q('a').hidden=false};
+ if(vu[id]===N){vu[id]=e.k;q('.gr').innerHTML=bougies(e,e.k);q('.q').textContent=detype(e.q);q('button').textContent='Voir la suite';q('a').hidden=true;return}
+ if(calm()){vu[id]=N;q('.gr').innerHTML=bougies(e,N);fin();return}
+ q('button').disabled=true;let n=vu[id]??e.k;
+ film=setInterval(()=>{if(!b.isConnected){clearInterval(film);return}n++;vu[id]=n;q('.gr').innerHTML=bougies(e,n);if(n===N){clearInterval(film);fin()}},Math.max(60,Math.min(170,3600/(N-e.k))));
+}
+const detype=s=>s.replace(/ (?=[:;?!»%$])|(?<=«) /g,'\u00a0').replace(/'/g,'’');
+
 /* Morceaux d'écran */
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9z"/></svg>';
 const star=id=>`<button class="star" type="button" data-star="${id}" aria-pressed="${favs.has(id)}" aria-label="Favori">${STAR}</button>`;
-const page=c=>`<article class="page ${c.r}" data-id="${c.id}"><div class="in"><h2 tabindex="-1">${esc(c.t)}</h2><div class="fig">${c.sim?sim(c.sim):draw(c.d)}</div><p class="txt">${esc(c.x)}</p>${c.m?`<p class="mine"><b>Dans ton journal</b>${esc(c.m)}</p>`:''}<p class="do"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.200l2.800 2.800L16 9.500"/></svg><span>${esc(c.a)}</span></p><p class="foot">${esc(SHELF[c.r])}. D’après <cite>${esc(BOOKS[c.b][0])}</cite>, ${esc(BOOKS[c.b][1])}</p></div></article>`;
+const page=c=>`<article class="page ${c.r}" data-id="${c.id}"><div class="in"><h2 tabindex="-1">${esc(c.t)}</h2><div class="fig">${c.sim?sim(c.sim):REEL[c.id]?reel(c.id):draw(c.d)}</div><p class="txt">${esc(c.x)}</p>${c.m?`<p class="mine"><b>Dans ton journal</b>${esc(c.m)}</p>`:''}<p class="do"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.200l2.800 2.800L16 9.500"/></svg><span>${esc(c.a)}</span></p><p class="foot">${esc(SHELF[c.r])}. D’après <cite>${esc(BOOKS[c.b][0])}</cite>, ${esc(BOOKS[c.b][1])}</p></div></article>`;
 const thumb=c=>`<span class="vig ${c.r}${c.d.s?' s':''}" aria-hidden="true">${draw(c.d)}</span>`;
 const row=(c,deck)=>`<li class="row"><button class="go" type="button" data-open="${c.id}" data-deck="${deck}">${thumb(c)}<span><b>${esc(c.t)}</b><small>${esc(BOOKS[c.b][1])}${lues.has(c.id)?', lue':''}</small></span></button>${star(c.id)}</li>`;
 const plur=(n,a,b)=>n+' '+(n>1?b:a);
 const inShelf=(c,f)=>f==='tout'||(f==='moi'?!!c.m:c.r===f);
 const found=()=>CARDS.filter(c=>(!S.book||c.b===S.book)&&(!S.q||norm(S.q).split(/\s+/).every(w=>c.hay.includes(w))));
-const DECKS={jour:()=>{const d=daily();return[d,...CARDS.filter(c=>c!==d&&c.r===d.r)]},moi:()=>CARDS.filter(c=>c.m),outils:()=>CARDS.filter(c=>c.sim),favoris:()=>CARDS.filter(c=>favs.has(c.id)),explorer:()=>found().filter(c=>inShelf(c,S.f)),hasard:()=>{const a=[...CARDS];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a}};
+const DECKS={jour:()=>{const d=daily();return[d,...CARDS.filter(c=>c!==d&&c.r===d.r)]},moi:()=>CARDS.filter(c=>c.m),outils:()=>CARDS.filter(c=>c.sim),rejoue:()=>CARDS.filter(c=>REEL[c.id]).sort((a,b)=>(b.r==='strategie')-(a.r==='strategie')),favoris:()=>CARDS.filter(c=>favs.has(c.id)),explorer:()=>found().filter(c=>inShelf(c,S.f)),hasard:()=>{const a=[...CARDS];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a}};
 const deckOf=k=>DECKS[k]?DECKS[k]():CARDS.filter(c=>c.r===k);
 const daily=()=>{const d=new Date();return CARDS[Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)*20%CARDS.length]};
 
@@ -280,6 +326,7 @@ function home(){
  +(byId[S.id]?`<button id="suite" class="t" type="button" data-open="${S.id}" data-deck="${S.deck}">${thumb(byId[S.id])}<span><small>Reprendre</small><b>${esc(byId[S.id].t)}</b></span></button>`:'');
  $('rayons').innerHTML=Object.keys(SHELF).map((r,i)=>{const a=CARDS.filter(c=>c.r===r),n=a.filter(c=>lues.has(c.id)).length,f=a.find(c=>!lues.has(c.id))||a[0];
   return `<button class="t rayon ${r}" type="button" data-open="${f.id}" data-deck="${r}"><strong>${SHELF[r]}</strong>${i?'':`<span class="deco" aria-hidden="true">${draw(byId['tharp-r'].d)}</span>`}<span><small>${n?`${n} sur ${a.length} lues`:`${a.length} cartes`}</small><span class="jauge"><i style="transform:scaleX(${n/a.length})"></i></span></span></button>`}).join('');
+ $('rejoue').innerHTML=DECKS.rejoue().map(c=>`<button class="t rejeu" type="button" data-open="${c.id}" data-deck="rejoue">${bougies(REEL[c.id],REEL[c.id].k,1)}<b class="ti">${esc(c.t)}</b><small>${esc(REEL[c.id].n.split(' (')[0])}, ${esc((REEL[c.id].j||REEL[c.id].d[REEL[c.id].k][0]).split(' ').pop())}</small></button>`).join('');
  const mine=CARDS.filter(c=>c.m);
  $('trades').innerHTML=mine.map(c=>`<button class="t trade" style="--p:var(--${c.r})" type="button" data-open="${c.id}" data-deck="moi"><q>${esc(c.m)}</q><b class="ti">${esc(c.t)}</b></button>`).join('');
  $('outils').innerHTML=CARDS.filter(c=>c.sim).map(c=>`<button class="t outil ${c.r}" type="button" data-open="${c.id}" data-deck="outils"><strong>${esc(calc(c.sim)[0])}</strong><b class="ti">${esc(c.t)}</b></button>`).join('');
@@ -428,6 +475,7 @@ $('livres').innerHTML=Object.entries(BOOKS).map(([k,[t,a]],i)=>`<button class="t
 document.addEventListener('click',e=>{
  const q=s=>e.target.closest(s);let b;
  if(b=q('[data-star]'))toggle(b.dataset.star,b);
+ else if(b=q('[data-suite]'))rejouer(b.dataset.suite);
  else if(b=q('[data-open]'))show(b.dataset.open,b.dataset.deck,b);
  else if(b=q('[data-tab]'))tab(b.dataset.tab);
  else if(b=q('[data-f]')){S.f=b.dataset.f;explore();$('chips').querySelector(`[data-f=${S.f}]`).focus({preventScroll:true})}
