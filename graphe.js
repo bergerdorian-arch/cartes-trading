@@ -1,5 +1,9 @@
 /* Graphique maison. Cours et carnet : Hyperliquid, contrats perpétuels listés dans MARCHES (public, sans compte).
    Les calculs (indicateurs, repérages, heures de New York) sont ici, sans dépendance à la page : ils se testent avec node. */
+/* Contrats à échéance de Vantage, vus par TradingView : symbole, nom, nom dans Vantage. L'or, l'argent et les métaux n'y existent qu'au comptant.
+   Attention : un symbole avec un tiret (CL-OIL) est lu par TradingView comme une soustraction, d'où CLOIL. */
+const VANTAGE=[['NAS100FT','Nasdaq 100','NAS100ft'],['SP500FT','S&P 500','SP500ft'],['DJ30FT','Dow Jones','DJ30ft'],['GER40FT','DAX','GER40ft'],['FRA40FT','CAC 40','FRA40ft'],['UK100FT','Londres 100','UK100ft'],['JPN225FT','Japon 225','JPN225ft'],['HK50FT','Hong Kong 50','HK50ft'],['CHINA50FT','Chine 50','CHINA50ft'],['CLOIL','Pétrole WTI','CL-OIL'],['UKOUSDFT','Pétrole Brent','UKOUSDft'],['USDX','Indice dollar','USDX'],['VIX','VIX','VIX'],['EUB10Y','Bund, 10 ans','EUB10Y'],['EUB5Y','Bobl, 5 ans','EUB5Y'],['EUB2Y','Schatz, 2 ans','EUB2Y'],['EUB30Y','Buxl, 30 ans','EUB30Y']].map(([s,n,v])=>['VANTAGE:'+s,n,v]),
+ COMPTANT=[['VANTAGE:XAUUSD','Or','XAUUSD'],['VANTAGE:XAGUSD','Argent','XAGUSD'],['VANTAGE:XPTUSD','Platine','XPTUSD'],['VANTAGE:XPDUSD','Palladium','XPDUSD']];
 const CALCULS=(()=>{
  const J=864e5,MN=6e4,memo={};
  const fmt=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'});
@@ -54,27 +58,27 @@ const CALCULS=(()=>{
  return{etatCME,cloturesCME,semaines,ny,utc,jourDe,etat,ANNONCES,FIN,mme,mms,canal,atr,rsi,macd,vwap,ouverture,fausses,kangourous,clotures,iso}
 })();
 
-function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,noter}){
+function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,noter,billet}){
  const K=CALCULS;
  /* clé → n nom, co contrat, g groupe, d décimales, u unité, h horaires (ws Wall Street, cme, crypto), suit ce que le contrat suit, re noms possibles dans le journal */
  const MARCHES={
-  nq:{n:'Nasdaq 100',co:'xyz:XYZ100',g:'Indices',d:0,u:' points',h:'ws',suit:'le Nasdaq 100',re:/nasdaq|nas ?100|us ?tech|ustec|us ?100|ndx|qqq|\bm?nq|xyz ?100/i},
-  es:{n:'S&P 500',co:'xyz:SP500',g:'Indices',d:1,u:' points',h:'ws',suit:'le S&P 500',re:/s ?& ?p|sp ?500|us ?_?500|spx|\bspy\b|\bm?es\b/i},
-  jp:{n:'Japon 225',co:'xyz:JP225',g:'Indices',d:0,u:' points',h:'cme',suit:'l’indice japonais des 225 valeurs',re:/japon|nikkei|jp ?225|\bnkd\b/i},
-  or:{n:'Or',co:'xyz:GOLD',g:'Métaux',d:1,u:' $',h:'cme',suit:'l’or au comptant, l’once en dollars',re:/^or$|\bgold|xau|\bm?gc\b/i},
-  ag:{n:'Argent',co:'xyz:SILVER',g:'Métaux',d:3,u:' $',h:'cme',suit:'l’argent au comptant, l’once en dollars',re:/^argent$|silver|xag|\bsi\b/i},
+  nq:{v:'NAS100ft',n:'Nasdaq 100',co:'xyz:XYZ100',g:'Indices',d:0,u:' points',h:'ws',suit:'le Nasdaq 100',re:/nasdaq|nas ?100|us ?tech|ustec|us ?100|ndx|qqq|\bm?nq|xyz ?100/i},
+  es:{v:'SP500ft',n:'S&P 500',co:'xyz:SP500',g:'Indices',d:1,u:' points',h:'ws',suit:'le S&P 500',re:/s ?& ?p|sp ?500|us ?_?500|spx|\bspy\b|\bm?es\b/i},
+  jp:{v:'JPN225ft',n:'Japon 225',co:'xyz:JP225',g:'Indices',d:0,u:' points',h:'cme',suit:'l’indice japonais des 225 valeurs',re:/japon|nikkei|jpn? ?225|\bnkd\b/i},
+  or:{v:'XAUUSD',n:'Or',co:'xyz:GOLD',g:'Métaux',d:1,u:' $',h:'cme',suit:'l’or au comptant, l’once en dollars',re:/^or$|\bgold|xau|\bm?gc\b/i},
+  ag:{v:'XAGUSD',n:'Argent',co:'xyz:SILVER',g:'Métaux',d:3,u:' $',h:'cme',suit:'l’argent au comptant, l’once en dollars',re:/^argent$|silver|xag|\bsi\b/i},
   cu:{n:'Cuivre',co:'xyz:COPPER',g:'Métaux',d:4,u:' $',h:'cme',suit:'le contrat à terme sur le cuivre, la livre en dollars',re:/cuivre|copper|\bhg\b/i},
-  pt:{n:'Platine',co:'xyz:PLATINUM',g:'Métaux',d:1,u:' $',h:'cme',suit:'le platine au comptant, l’once en dollars',re:/platin|xpt/i},
-  pd:{n:'Palladium',co:'xyz:PALLADIUM',g:'Métaux',d:1,u:' $',h:'cme',suit:'le palladium au comptant, l’once en dollars',re:/pallad|xpd/i},
-  cl:{n:'Pétrole WTI',co:'xyz:CL',g:'Énergie',d:2,u:' $',h:'cme',suit:'le contrat à terme sur le pétrole WTI, le baril',re:/wti|p[ée]trole|crude|usoil|\bm?cl\b/i},
-  bz:{n:'Pétrole Brent',co:'xyz:BRENTOIL',g:'Énergie',d:2,u:' $',h:'cme',suit:'le contrat à terme sur le Brent, le baril',re:/brent|ukoil/i},
+  pt:{v:'XPTUSD',n:'Platine',co:'xyz:PLATINUM',g:'Métaux',d:1,u:' $',h:'cme',suit:'le platine au comptant, l’once en dollars',re:/platin|xpt/i},
+  pd:{v:'XPDUSD',n:'Palladium',co:'xyz:PALLADIUM',g:'Métaux',d:1,u:' $',h:'cme',suit:'le palladium au comptant, l’once en dollars',re:/pallad|xpd/i},
+  cl:{v:'CL-OIL',n:'Pétrole WTI',co:'xyz:CL',g:'Énergie',d:2,u:' $',h:'cme',suit:'le contrat à terme sur le pétrole WTI, le baril',re:/wti|p[ée]trole|crude|usoil|\bm?cl\b/i},
+  bz:{v:'UKOUSDft',n:'Pétrole Brent',co:'xyz:BRENTOIL',g:'Énergie',d:2,u:' $',h:'cme',suit:'le contrat à terme sur le Brent, le baril',re:/brent|ukoil|ukousd/i},
   ng:{n:'Gaz naturel',co:'xyz:NATGAS',g:'Énergie',d:3,u:' $',h:'cme',suit:'le contrat à terme sur le gaz naturel américain',re:/\bgaz|natgas|natural|\bng\b/i},
   ho:{n:'Fioul',co:'xyz:HO',g:'Énergie',d:4,u:' $',h:'cme',suit:'le contrat à terme sur le fioul',re:/fioul|heating|diesel|\bho\b/i},
-  eu:{n:'Euro-dollar',co:'xyz:EUR',g:'Devises',d:4,u:'',h:'cme',suit:'l’euro contre le dollar',re:/eur ?\/? ?usd|euro-dollar|\b6e\b/i},
-  gb:{n:'Livre-dollar',co:'xyz:GBP',g:'Devises',d:4,u:'',h:'cme',suit:'la livre contre le dollar',re:/gbp|livre-dollar|\b6b\b/i},
-  jy:{n:'Dollar-yen',co:'xyz:JPY',g:'Devises',d:2,u:'',h:'cme',suit:'le dollar contre le yen',re:/jpy|dollar-yen/i},
-  bt:{n:'Bitcoin',co:'BTC',g:'Crypto',d:0,u:' $',h:'crypto',suit:'le bitcoin',re:/btc|bitcoin/i},
-  et:{n:'Ether',co:'ETH',g:'Crypto',d:1,u:' $',h:'crypto',suit:'l’ether',re:/\beth|ether/i},
+  eu:{v:'EURUSD',n:'Euro-dollar',co:'xyz:EUR',g:'Devises',d:4,u:'',h:'cme',suit:'l’euro contre le dollar',re:/eur ?\/? ?usd|euro-dollar|\b6e\b/i},
+  gb:{v:'GBPUSD',n:'Livre-dollar',co:'xyz:GBP',g:'Devises',d:4,u:'',h:'cme',suit:'la livre contre le dollar',re:/gbp|livre-dollar|\b6b\b/i},
+  jy:{v:'USDJPY',n:'Dollar-yen',co:'xyz:JPY',g:'Devises',d:2,u:'',h:'cme',suit:'le dollar contre le yen',re:/jpy|dollar-yen/i},
+  bt:{v:'BTCUSD',n:'Bitcoin',co:'BTC',g:'Crypto',d:0,u:' $',h:'crypto',suit:'le bitcoin',re:/btc|bitcoin/i},
+  et:{v:'ETHUSD',n:'Ether',co:'ETH',g:'Crypto',d:1,u:' $',h:'crypto',suit:'l’ether',re:/\beth|ether/i},
   so:{n:'Solana',co:'SOL',g:'Crypto',d:2,u:' $',h:'crypto',suit:'le solana',re:/\bsol\b|solana/i}};
  /* Sans contrat chez Hyperliquid : ouverts dans TradingView */
  const AILLEURS=[['CAPITALCOM:US30','Dow Jones'],['CAPITALCOM:RTY','Russell 2000'],['CAPITALCOM:DE40','DAX'],['CAPITALCOM:EU50','Euro Stoxx 50'],['CAPITALCOM:FR40','CAC 40'],['CAPITALCOM:HK50','Hong Kong'],['CAPITALCOM:CORN','Maïs'],['CAPITALCOM:WHEAT','Blé'],['CAPITALCOM:SOYBEAN','Soja'],['CAPITALCOM:COFFEEARABICA','Café'],['CAPITALCOM:COCOA','Cacao'],['OANDA:SUGARUSD','Sucre'],['OANDA:USB10YUSD','Obligation US 10 ans']];
@@ -161,13 +165,14 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   for(const k of['d20','d10'])if(mis(k))L[k]=K.canal(B,+k.slice(1));
   if(mis('rsi'))C.rsi=K.rsi(c);if(mis('macd'))C.macd=K.macd(c);
   if(bon('orb'))C.o=K.ouverture(B,pas());C.f=K.fausses(B,A);if(mis('kang'))C.k=K.kangourous(B);return C}
- const mesTrades=()=>trades().filter(t=>mc().re.test(t.m)&&t.e!=null).map(t=>{if(!t.h&&!long())return null;const x=new Date(`${t.d}T${t.h||'12:00'}`).getTime();return{...t,sortie:t.x,x,ouv:!clos(t)}}).filter(Boolean);
+ const mesTrades=()=>trades().filter(t=>mc().re.test(t.m)&&t.e!=null).map(t=>{if(!t.h&&!long())return null;const x=new Date(`${t.d}T${t.h||'12:00'}`).getTime();if(t.o==null&&/ft$/i.test(t.m))return null; /* prix d'un contrat à échéance sans écart connu : sa place sur ce graphique serait fausse */
+  const o=t.o||0,p=v=>v==null?v:v-o;return{...t,e0:t.e,st0:t.st,e:p(t.e),st:p(t.st),sortie:p(t.x),x,ouv:!clos(t)}}).filter(Boolean);
  const rang=t=>{let a=0,b=B.length-1;if(b<0||t<B[0][0])return-1;while(a<b){const m=a+b+1>>1;B[m][0]<=t?a=m:b=m-1}return a};
 
  /* --- Dessin --- */
  const cv=$('gCv'),X=cv.getContext('2d'),boite=$('gBoite');let voit={},W=0,HT=0,HP=0,plot=0,geo=null;
  const DR=58,BAS=24,SOUS=74,panneaux=()=>Object.keys(IND).filter(k=>IND[k][4]==='b'&&mis(k));
- function taille(){W=boite.clientWidth;HP=Math.max(300,Math.min(620,innerHeight-(innerWidth<900?404:300)));HT=HP+panneaux().length*SOUS+BAS;const r=Math.min(3,devicePixelRatio||1);cv.style.height=HT+'px';const w=Math.round(W*r),h=Math.round(HT*r);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}X.setTransform(r,0,0,r,0,0);plot=W-DR}
+ function taille(){W=boite.clientWidth;HP=Math.max(300,Math.min(620,innerHeight-(innerWidth<900?470:300)));HT=HP+panneaux().length*SOUS+BAS;const r=Math.min(3,devicePixelRatio||1);cv.style.height=HT+'px';const w=Math.round(W*r),h=Math.round(HT*r);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}X.setTransform(r,0,0,r,0,0);plot=W-DR}
  const redessine=()=>{sale=true;if(!rafId&&actif)rafId=requestAnimationFrame(()=>{rafId=0;if(sale)peins()})};
  const borne=()=>{const vis=plot/V.bw;V.off=Math.max(0,Math.min(V.off,Math.max(0,B.length-Math.min(vis*.6,B.length))))};
  function cylindre(x,w,a,h,s){ // corps en volume : dégradé en travers, chapeau et fond arrondis
@@ -280,7 +285,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
  function evenements(doux){
   if(doux&&Date.now()-tE<2000)return;tE=Date.now();const R=[],t=Date.now(),n=B.length,add=(k,titre,sous,carte,rg)=>R.push({titre,sous,carte,rg});
   if(n>30){const c=calc(),i=n-1,P=pas()*MN,frais=k=>t-(B[k][0]+P)<Math.max(12*P,30*MN)&&n-1-k<=12;
-   for(const q of mesTrades().filter(q=>q.ouv&&q.x<=t)){const r=q.st!=null&&q.e!==q.st?q.s*(cours-q.e)/Math.abs(q.e-q.st):null,pt=q.s*(cours-q.e);add('t',`Ton ${q.s>0?'achat':'vente'} à ${nb(q.e)}`.replace('Ton vente','Ta vente'),q.st==null?`Environ ${sg(pt)+mc().u}. Aucun stop n’est noté.`:`Environ ${sg(pt)+mc().u}, soit ${sg(r,1)}R. Stop noté à ${nb(q.st)}.`,q.st==null?'tharp-sortie':'elder-stop',0)}
+   for(const q of mesTrades().filter(q=>q.ouv&&q.x<=t)){const r=q.st!=null&&q.e!==q.st?q.s*(cours-q.e)/Math.abs(q.e-q.st):null,pt=q.s*(cours-q.e);add('t',`Ton ${q.s>0?'achat':'vente'} à ${nb(q.e0)}`.replace('Ton vente','Ta vente'),q.st==null?`Environ ${sg(pt)+mc().u}. Aucun stop n’est noté.`:`Environ ${sg(pt)+mc().u}, soit ${sg(r,1)}R. Stop noté à ${nb(q.st0)}.`,q.st==null?'tharp-sortie':'elder-stop',0)}
    const f=c.f[c.f.length-1];if(f&&frais(f.i))add('f',`Fausse cassure ${f.s>0?'par le haut':'par le bas'}, bougie ${Q.i==='1w'?'de la semaine du '+leJour(B[f.i][0]):Q.i==='1d'?'du '+leJour(B[f.i][0]):'de '+heure(B[f.i][0])}`,`Le prix a dépassé ${nb(f.p)}, puis a refermé ${f.s>0?'dessous':'dessus'}. L’excès est allé à ${nb(f.x)}.`,'elder-fausse',2+(n-f.i)/20);
    const o=c.o[c.o.length-1];if(o&&t<o.fin&&o.h>o.l){if(t<o.pret)add('o','La première fourchette se forme',`Wall Street vient d’ouvrir. Elle sera complète à ${heure(o.pret)}.`,'aziz-ouverture',1);else if(o.k!=null&&frais(o.k))add('o',`Cassure de l’ouverture ${o.s>0?'par le haut':'par le bas'}, bougie de ${heure(B[o.k][0])}`,`Première clôture hors de la fourchette ${nb(o.l)} à ${nb(o.h)}.`,'aziz-ouverture',1.5+(n-o.k)/20);else if(o.k==null)add('o','Le prix reste dans la première fourchette',`Entre ${nb(o.l)} et ${nb(o.h)}, aucune clôture dehors pour l’instant.`,'aziz-ouverture',4)}
    const g=c.k[c.k.length-1];if(g&&frais(g.i))add('k','Queue de kangourou '+(g.s>0?'vers le haut':'vers le bas'),`Le marché a essayé ${nb(g.x)}, puis l’a refusé.`,'elder-kangourou',2.5);
@@ -306,9 +311,9 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
  function marcheA(m){if(m===Q.m)return;abo(aCours(),'unsubscribe');abo(aCarnet(),'unsubscribe');Q.m=m;vide();H=[];carnet=null;profil={};cours=0;okC='';prixV='';garde();reglages();montreD();abo(aCours());abo(aCarnet());peinsEtat();peinsCarnet(1);evenements();redessine();lire();lireHeures();lireProfil()}
  /* Liste des marchés, avec le prix et la variation sur 24 h */
  const FM=$('gListe');async function liste(){
-  const G=[...new Set(Object.values(MARCHES).map(x=>x.g))];$('gML').innerHTML=G.map(g=>`<h3>${g}</h3><ul>${Object.entries(MARCHES).filter(x=>x[1].g===g).map(([k,x])=>`<li><button type="button" data-gm="${k}"${k===Q.m?' aria-current="true"':''}><b>${esc(x.n)}</b><span data-px="${x.co}"></span></button></li>`).join('')}</ul>`).join('')+`<h3>Dans TradingView</h3><p class="note">Hyperliquid n’a pas ces marchés. Leur graphique s’ouvre dans TradingView, sans carnet.</p><ul>${AILLEURS.map(([s,n])=>`<li><button type="button" data-gtv="${s}"><b>${esc(n)}</b></button></li>`).join('')}</ul>`;
+  const G=[...new Set(Object.values(MARCHES).map(x=>x.g))];$('gML').innerHTML=`<div class="sauts"><button type="button" data-saut="0">Avec carnet</button><button type="button" data-saut="1">Futures Vantage</button><button type="button" data-saut="2">Autres</button></div>`+G.map((g,i)=>`<h3${i?'':' data-s="0"'}>${g}</h3><ul>${Object.entries(MARCHES).filter(x=>x[1].g===g).map(([k,x])=>`<li><button type="button" data-gm="${k}"${k===Q.m?' aria-current="true"':''}><b>${esc(x.n)}</b><span data-px="${x.co}"></span></button></li>`).join('')}</ul>`).join('')+[['Contrats futures, cours de Vantage','Les CFD à échéance de ton courtier. Leur graphique s’ouvre dans TradingView, sans carnet.',VANTAGE],['Métaux au comptant, cours de Vantage','Je n’ai pas trouvé de contrat à échéance sur ces métaux chez Vantage.',COMPTANT]].map(([t,p,l])=>`<h3${l===VANTAGE?' data-s="1"':''}>${t}</h3><p class="note">${p}</p><ul>${l.map(([s,n,v])=>`<li><button type="button" data-gtv="${s}"><b>${esc(n)}</b><span>${esc(v)}</span></button></li>`).join('')}</ul>`).join('')+`<h3 data-s="2">Autres marchés dans TradingView</h3><p class="note">Hyperliquid n’a pas ces marchés. Leur graphique s’ouvre dans TradingView, sans carnet.</p><ul>${AILLEURS.map(([s,n])=>`<li><button type="button" data-gtv="${s}"><b>${esc(n)}</b></button></li>`).join('')}</ul>`;
   for(const dex of['xyz',''])demande({type:'metaAndAssetCtxs',...(dex?{dex}:{})}).then(([u,c])=>u.universe.forEach((a,i)=>{const e=$('gML').querySelector(`[data-px="${CSS.escape(a.name)}"]`),p=+c[i]?.markPx,o=+c[i]?.prevDayPx,x=Object.values(MARCHES).find(q=>q.co===a.name);if(!e||!x||!(p>0))return;const v=o>0?(p/o-1)*100:null;e.innerHTML=`${nb(p,x.d)}${v==null?'':` <em class="${v>=0?'or':'feu'}">${sg(v,2)}\u00a0%</em>`}`})).catch(()=>{})}
- $('gMarche').onclick=()=>{liste();FM.showModal();FM.scrollTop=0};$('gLX').onclick=()=>FM.close();FM.addEventListener('click',e=>{if(e.target===FM)return FM.close();const b=e.target.closest('[data-gm],[data-gtv]');if(!b)return;FM.close();b.dataset.gm?marcheA(b.dataset.gm):ouvrirTV('graphique',b.dataset.gtv)});
+ $('gMarche').onclick=()=>{liste();FM.showModal();FM.scrollTop=0};$('gLX').onclick=()=>FM.close();FM.addEventListener('click',e=>{if(e.target===FM)return FM.close();const j=e.target.closest('[data-saut]');if(j){FM.querySelector(`[data-s="${j.dataset.saut}"]`).scrollIntoView({behavior:calm()?'instant':'smooth'});return}const b=e.target.closest('[data-gm],[data-gtv]');if(!b)return;FM.close();b.dataset.gm?marcheA(b.dataset.gm):ouvrirTV('graphique',b.dataset.gtv)});
  $('gDur').addEventListener('click',e=>{const b=e.target.closest('[data-gi]');if(b){duree(b.dataset.gi);$('gDur').querySelector(`[data-gi="${Q.i}"]`).focus({preventScroll:true})}});
  $('gGrp').addEventListener('click',e=>{const b=e.target.closest('[data-gg]');if(!b||+b.dataset.gg===Q.p)return;abo(aCarnet(),'unsubscribe');Q.p=+b.dataset.gg;carnet=profil[Q.p]||null;garde();peinsGrp();abo(aCarnet());peinsCarnet(1);redessine();$('gGrp').querySelector(`[data-gg="${Q.p}"]`).focus({preventScroll:true})});
  $('gPlus').onclick=()=>{Q.tout=!Q.tout;garde();peinsCarnet(1)};
@@ -317,6 +322,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
  $('gIL').addEventListener('change',()=>{Q.ind=[...$('gIL').querySelectorAll(':checked')].map(x=>x.value);change();$('gIndN').textContent=Q.ind.length;$('gIG').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',GR[i][1].length===Q.ind.length&&GR[i][1].every(k=>Q.ind.includes(k))))});
  $('gIG').addEventListener('click',e=>{const b=e.target.closest('[data-gr]');if(!b)return;const g=GR[b.dataset.gr];Q.ind=[...g[1]];if(g[2]&&g[2]!==Q.i)duree(g[2]);change();reglages();$('gIG').querySelector(`[data-gr="${b.dataset.gr}"]`).focus({preventScroll:true})});
  for(const q of[$('v-graphe'),F])q.addEventListener('click',e=>{const b=e.target.closest('[data-gcarte],[data-gv]');if(!b)return;if(b.dataset.gv)return ouvrirTV(b.dataset.gv);if(F.open)F.close();montrer(b.dataset.gcarte,b)});
+ for(const b of document.querySelectorAll('#v-graphe [data-sens]'))b.onclick=()=>billet(+b.dataset.sens);
  $('gNote').onclick=()=>noter(mc().n);
  const zoom=(k,cx=plot)=>{const av=V.bw;V.bw=Math.max(2.5,Math.min(34,V.bw*k));if(V.off>0||cx<plot-1){const d=(plot-cx)*(1/av-1/V.bw);V.off=Math.max(0,V.off+d)}redessine()};
  $('gZp').onclick=()=>zoom(1.35);$('gZm').onclick=()=>zoom(1/1.35);$('gFin').onclick=()=>{V.off=0;redessine();cv.focus({preventScroll:true})};
@@ -345,6 +351,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
  return{
   entre(){actif=true;reglages();montreD();peinsEtat();peinsCarnet(1);evenements();peins();marche()},
   sort(){actif=false;arret();if(F.open)F.close();if(FM.open)FM.close()},
+  marche(){const A=B.length>21?calc().A:[],a=A[A.length-1];return{n:mc().n,v:mc().v||mc().n,cours,atr:a>0?a:null,d:dg(),duree:DUREES.find(d=>d[0]===Q.i)[1]}},
   rafraichis(){if(actif){redessine();evenements()}},
   cible(){if(!B.length||!geo)return null;const i=geo.z,b=B[i],r=cv.getBoundingClientRect(),y=geo.Y(Math.max(b[1],b[4])),w=V.bw*.76;return{x:r.left+geo.x(i)-w/2,y:r.top+y,w,h:Math.max(3,Math.abs(geo.Y(b[1])-geo.Y(b[4]))),c:b[4]>=b[1]?OR:'#e8541d'}}
  }
