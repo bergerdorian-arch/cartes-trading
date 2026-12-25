@@ -146,12 +146,12 @@ button.cherche{width:100%;height:54px;margin:0 0 14px}.livre{width:136px;height:
 /* Graphique : l'écran prend les couleurs du terminal de Dorian */
 html[data-v=graphe]{color-scheme:dark;--bg:#1c0f0c;--ink:#fbeddb;--soft:#c9ae9b;--panel:#2b1712;--press:#4a2f27;--glass:#3a211ae6}
 #v-graphe{max-width:1240px;padding-top:calc(14px + var(--st))}
-.gt{display:flex;align-items:baseline;gap:4px 14px;flex-wrap:wrap}.gt h1{font-size:20px;letter-spacing:-.02em}
+.gt{display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap}.gt h1{font-size:20px;letter-spacing:-.02em}#gMarche{display:flex;align-items:center;gap:6px;height:44px;margin:-8px 0 4px -14px;padding:0 10px 0 14px;border-radius:14px;background:var(--panel);font-weight:700}#gMarche .ic{width:20px;height:20px}
 #gPrix{font-size:42px;font-weight:700;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums;flex-basis:100%}
 #gEtat{margin-left:auto;font-size:14px;font-weight:500;display:flex;align-items:center;gap:7px}#gEtat::before{content:"";width:9px;height:9px;border-radius:50%;background:#c9ae9b}#gEtat[data-e=direct]::before,#gEtat[data-e=releve]::before{background:#8fdcab}#gEtat[data-e=coupe]::before,#gEtat[data-e=panne]::before{background:#ff8a82}
 #gEtat[data-e=direct]::before{animation:bat 2.4s infinite}@keyframes bat{50%{opacity:.35}}
 .gv{font-size:14px;line-height:1.4;color:var(--soft);margin-top:4px}.gv b{font-weight:600;color:var(--ink);font-size:15px;white-space:nowrap}.gv b.or{color:#f2b632}.gv b.feu{color:#ff8a5c}
-.gc{display:flex;gap:6px;margin:12px 0 0}.gc>div{display:flex;flex:1;background:var(--panel);border-radius:14px;padding:3px}.gc button{height:44px;border-radius:11px;font-weight:600;font-size:14px;text-align:center;white-space:nowrap}.gc>div button{flex:1}.gc button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.gc{display:flex;gap:6px;margin:12px 0 0}.gc>div{display:flex;flex:1;background:var(--panel);border-radius:14px;padding:3px}.gc button{height:44px;border-radius:11px;font-weight:600;font-size:14px;text-align:center;white-space:nowrap}.gc>div button{flex:1 0 auto;padding:0 13px}#gDur{overflow-x:auto;scrollbar-width:none;position:relative}#gDur::-webkit-scrollbar{display:none}.gc button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #gInd{flex:none;display:flex;align-items:center;gap:7px;height:50px;padding:0 13px;background:var(--panel);border-radius:14px}#gInd .ic{width:20px;height:20px}#gIndN{min-width:20px;text-align:center}
 #gLeg{display:flex;flex-wrap:wrap;gap:1px 14px;min-height:21px;margin-top:9px;font-size:13px;line-height:1.55;color:var(--soft);font-variant-numeric:tabular-nums}#gLeg b{color:var(--ink);font-weight:600}#gLeg i{display:inline-block;width:14px;height:3px;border-radius:3px;vertical-align:middle;margin-right:5px}#gLeg i.tiret{height:0;border-top:2px dashed #fbeddb;border-radius:0}
 #gBoite{position:relative;margin:4px -20px 0;min-height:300px}#gCv{display:block;width:100%;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:crosshair}#gCv:focus-visible{outline-offset:-3px}
@@ -160,15 +160,15 @@ html[data-v=graphe]{color-scheme:dark;--bg:#1c0f0c;--ink:#fbeddb;--soft:#c9ae9b;
 #v-graphe h2{font-size:20px;margin:26px 0 4px}
 #gEv li+li{border-top:1px solid var(--press)}#gEv button{display:block;width:100%;padding:13px 0}#gEv b{display:block;font-weight:600;font-size:17px;line-height:1.3}#gEv small{display:block;font-size:15px;line-height:1.4;color:var(--soft);margin-top:2px}#gEv em{display:block;font-style:normal;font-weight:600;font-size:14px;color:#f2b632;margin-top:5px}
 .ct{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:26px}#v-graphe .ct h2{margin:0}.ct label,.ct span{font-size:14px;color:var(--soft)}
-#gGrp{display:flex;flex:none;background:var(--panel);border-radius:12px;padding:3px}#gGrp button{height:44px;min-width:50px;padding:0 8px;border-radius:9px;text-align:center;font-weight:600;font-size:14px}#gGrp button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#gGrp{display:flex;background:var(--panel);border-radius:14px;padding:3px;margin-top:6px}#gGrp button{flex:1 0 auto;height:44px;padding:0 6px;border-radius:11px;text-align:center;font-weight:600;font-size:14px;white-space:nowrap}#gUn{display:block;font-size:14px;color:var(--soft);margin-top:14px}#gProf svg{width:100%;margin-top:12px}#gProf text{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}#gTot{font-size:14px;line-height:1.45;margin-top:6px}#gListe ul{margin-bottom:6px}#gListe h3{font-size:15px;letter-spacing:0;color:var(--soft);font-weight:600;padding:18px 0 4px}#gListe li button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;border-top:1px solid var(--press);font-variant-numeric:tabular-nums}#gListe li b{font-weight:600;font-size:17px}#gListe [aria-current] b{color:#f2b632}#gListe em{font-style:normal;display:inline-block;min-width:70px;text-align:right}#gListe em.or{color:#f2b632}#gListe em.feu{color:#ff8a5c}#gGrp button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #v-graphe .note{margin-top:6px;max-width:66ch}
 #gBal{margin:14px 0 8px;font-size:14px;font-weight:600}#gBal div{display:flex;justify-content:space-between}#gBalA{color:#f2b632}#gBalV{color:#ff8a5c}#gBal>i{display:block;height:8px;border-radius:9px;background:#e8541d;margin-top:5px;overflow:hidden}#gBalB{display:block;height:100%;background:#f2b632;transform-origin:0 0;transition:transform .4s var(--ease)}
 .cl{position:relative;display:grid;grid-template-columns:1fr 62px 62px 1fr;align-items:center;height:30px;font-size:14px;font-variant-numeric:tabular-nums}.cl>*{position:relative;font-weight:500}.cl b{font-weight:600;text-align:center}.cl b:nth-child(2){color:#f2b632}.cl b:nth-child(3){color:#ff8a5c}.cl span:first-child{text-align:left}.cl span:last-child{text-align:right}.cl .gros{font-weight:700;color:var(--ink)}.cl span{color:var(--soft)}
 .cl::before,.cl::after{content:"";position:absolute;top:2px;bottom:2px;border-radius:4px;opacity:.26}.cl::before{right:50%;width:calc(var(--a,0%)/2);background:#f2b632}.cl::after{left:50%;width:calc(var(--v,0%)/2);background:#ff6a2e}
 #gPlus{height:44px;font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 .gl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.gl button{height:54px;padding:0 16px;border-radius:16px;background:var(--panel);font-weight:600}
-#gFeuille{width:min(100%,560px);max-width:none;max-height:86dvh;margin:auto auto 0;padding:18px 20px calc(24px + var(--sb));border:0;border-radius:26px 26px 0 0;background:var(--bg);color:var(--ink);overflow-y:auto;overscroll-behavior:contain;box-shadow:0 0 0 1px var(--press)}#gFeuille[open]{animation:monte .42s var(--ease)}#gFeuille::backdrop{background:#0c0605b3}
-#gFeuille header{display:flex;align-items:center;justify-content:space-between}#gFeuille h2{font-size:24px}#gFeuille .rond{--cc:var(--panel);box-shadow:none}#gFeuille .gr2{padding:12px 0 8px}#gFeuille .gr2 button{background:var(--panel)}#gFeuille .gr2 button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.feuille{width:min(100%,560px);max-width:none;max-height:86dvh;margin:auto auto 0;padding:18px 20px calc(24px + var(--sb));border:0;border-radius:26px 26px 0 0;background:var(--bg);color:var(--ink);overflow-y:auto;overscroll-behavior:contain;box-shadow:0 0 0 1px var(--press)}.feuille[open]{animation:monte .42s var(--ease)}.feuille::backdrop{background:#0c0605b3}
+.feuille header{display:flex;align-items:center;justify-content:space-between}.feuille h2{font-size:24px}.feuille .rond{--cc:var(--panel);box-shadow:none}.feuille .gr2{padding:12px 0 8px}.feuille .gr2 button{background:var(--panel)}.feuille .gr2 button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #gIL li{display:flex;align-items:center;border-top:1px solid var(--press)}#gIL label{flex:1;display:flex;align-items:center;gap:12px;min-height:62px;padding:8px 0;cursor:pointer}#gIL b,#gIL small{display:block;line-height:1.3}#gIL b{font-weight:600}#gIL small{font-size:14px;color:var(--soft)}#gIL i{flex:none;width:14px;height:14px;border-radius:50%}#gIL input{flex:none;width:24px;height:24px;margin:0;accent-color:#f2b632}#gIL li>button{flex:none;min-height:44px;padding-left:12px;font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:374px){#v-graphe .gc>div button{font-size:13px}.gc>div button{letter-spacing:-.03em}#gInd .ic{display:none}}
 @media(min-width:900px){#gGrille{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0 34px}#gBoite{margin:4px 0 0}#v-graphe .haut2{margin-top:0}}
@@ -292,7 +292,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;font-size:15px;paddi
 <div id="app">
 <main>
 <section class="view" id="v-graphe" hidden>
-<div class="gt"><h1>Nasdaq 100</h1><span id="gEtat" role="status"><span id="gEtatT"></span></span><span id="gPrix">–</span></div>
+<div class="gt"><h1><button type="button" id="gMarche" aria-haspopup="dialog"><span class="vh">Changer de marché. </span><span id="gNom">Nasdaq 100</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.500l6 6 6-6"/></svg></button></h1><span id="gEtat" role="status"><span id="gEtatT"></span></span><span id="gPrix">–</span></div>
 <p class="gv"><b id="gVar"></b> <span id="gRef"></span></p><p class="gv" id="gSeance"></p>
 <div id="gGrille"><div>
 <div class="gc"><div id="gDur" role="group" aria-label="Durée d’une bougie"></div><button type="button" id="gInd" aria-haspopup="dialog" aria-label="Indicateurs"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></svg><span id="gIndN"></span></button></div>
@@ -300,13 +300,15 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;font-size:15px;paddi
 <div id="gBoite"><canvas id="gCv" role="img" tabindex="0"></canvas><div id="gVide"></div><div class="gz" id="gZone"><button type="button" id="gZm" aria-label="Voir plus de bougies">−</button><button type="button" id="gZp" aria-label="Agrandir les bougies">+</button><button type="button" id="gFin" hidden>Revenir au direct</button></div></div>
 </div><div>
 <h2 class="haut2">Ce qui se passe</h2><ul id="gEv"></ul>
-<div class="ct"><h2>Carnet d’ordres</h2><div id="gGrp" role="group" aria-label="Regrouper les ordres, en points"></div></div>
+<div class="ct"><h2>Carnet d’ordres</h2></div>
 <p class="note">C’est le carnet d’Hyperliquid, pas celui du CME ni de ton courtier. Un ordre affiché peut être retiré à tout moment.</p>
+<span id="gUn"></span><div id="gGrp" role="group" aria-labelledby="gUn"></div>
+<div id="gProf"></div><p id="gTot"></p>
 <div id="gBal" hidden><div><span id="gBalA"></span><span id="gBalV"></span></div><i><i id="gBalB"></i></i></div>
 <div id="gCarnet"></div><button type="button" id="gPlus" hidden></button>
 </div></div>
 <div class="gl"><button type="button" id="gNote">Noter un trade</button><button type="button" data-gv="nouvelles">Nouvelles</button><button type="button" data-gv="agenda">Agenda</button><button type="button" data-gv="graphique">TradingView</button></div>
-<p class="note" style="margin-top:18px">Les cours viennent d’un contrat d’Hyperliquid qui suit le Nasdaq 100. Il cote jour et nuit, week-end compris, avec moins de monde quand Wall Street est fermée. Son prix peut s’écarter de celui de ton courtier : place toujours tes stops avec le prix de ton courtier. Les repères sont calculés par l’application, ce ne sont pas des conseils d’achat ou de vente. Les annonces affichées sont l’emploi, l’inflation et la Fed, jusqu’à fin 2027. Hyperliquid voit ton adresse Internet, jamais ton journal.</p>
+<p class="note" style="margin-top:18px">Les cours viennent d’un contrat perpétuel d’Hyperliquid qui suit <span id="gSuit"></span>. Il cote jour et nuit, week-end compris, avec moins de monde quand le marché officiel est fermé. Son prix peut s’écarter de celui de ton courtier : place toujours tes stops avec le prix de ton courtier. Les repères sont calculés par l’application, ce ne sont pas des conseils d’achat ou de vente. Les annonces affichées sont l’emploi, l’inflation et la Fed, jusqu’à fin 2027. Hyperliquid voit ton adresse Internet, jamais ton journal.</p>
 </section>
 <section class="view accueil" id="v-accueil">
 <div class="head"><svg class="mark" viewBox="0 0 96 96" aria-hidden="true"><path class="w l" pathLength="1" d="M28 32V20M28 76V88"/><path class="p l" d="M14 32L42 39.7V79.7L14 72Z"/><path class="w r" pathLength="1" d="M68 20V8M68 62V76"/><path class="p r" d="M54 23.7L82 16V56L54 63.7Z"/></svg><h1>Cartes de trading</h1><span class="lus" id="lus"></span></div>
@@ -375,7 +377,8 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;font-size:15px;paddi
 <div class="hautbar"><button class="rond" id="quitter" type="button" aria-label="Quitter le jeu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="where"><output id="jpos"></output><span class="jauge" aria-hidden="true"><i id="jfill"></i></span></div><div class="where" style="flex:none;min-width:84px;padding:14px 16px" id="jscore" aria-live="polite"></div></div>
 <div id="jeuC"></div>
 </div>
-<dialog id="gFeuille" aria-labelledby="gFT"><header><h2 id="gFT">Indicateurs</h2><button class="rond" type="button" id="gFX" aria-label="Fermer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+<dialog id="gListe" class="feuille" aria-labelledby="gLT"><header><h2 id="gLT">Marchés</h2><button class="rond" type="button" id="gLX" aria-label="Fermer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div id="gML"></div></dialog>
+<dialog id="gFeuille" class="feuille" aria-labelledby="gFT"><header><h2 id="gFT">Indicateurs</h2><button class="rond" type="button" id="gFX" aria-label="Fermer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
 <div class="gr2" id="gIG" role="group" aria-label="Groupes d’indicateurs"></div><ul id="gIL"></ul></dialog>
 <dialog id="fiche" aria-labelledby="fT"><form method="dialog" id="fForm" novalidate>
 <header class="l"><h2 id="fT"></h2><button class="rond" type="button" id="fX" aria-label="Fermer sans enregistrer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
@@ -800,7 +803,7 @@ function bilan(){
 const ecrit=o=>btoa(Array.from(new TextEncoder().encode(JSON.stringify(o)),b=>String.fromCharCode(b)).join('')),lit=t=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.trim()),c=>c.charCodeAt(0))));
 
 /* Marché en direct : modules officiels de TradingView, chargés seulement quand l'écran s'ouvre, et seulement dans l'application installée */
-const SYMB=[['CAPITALCOM:US100','Nasdaq 100'],['CAPITALCOM:US500','S&P 500'],['CAPITALCOM:DE40','DAX'],['CAPITALCOM:FR40','CAC 40'],['CAPITALCOM:VIX','VIX'],['OANDA:XAUUSD','Or'],['CAPITALCOM:OIL_CRUDE','Pétrole'],['CAPITALCOM:EURUSD','Euro-dollar'],['CAPITALCOM:DXY','Dollar'],['BITSTAMP:BTCUSD','Bitcoin'],['NASDAQ:NVDA','Nvidia']];
+const SYMB=[['CAPITALCOM:US100','Nasdaq 100'],['CAPITALCOM:US500','S&P 500'],['CAPITALCOM:DE40','DAX'],['CAPITALCOM:FR40','CAC 40'],['CAPITALCOM:VIX','VIX'],['OANDA:XAUUSD','Or'],['CAPITALCOM:OIL_CRUDE','Pétrole'],['CAPITALCOM:EURUSD','Euro-dollar'],['CAPITALCOM:DXY','Dollar'],['BITSTAMP:BTCUSD','Bitcoin'],['NASDAQ:NVDA','Nvidia'],['CAPITALCOM:US30','Dow Jones'],['CAPITALCOM:RTY','Russell 2000'],['CAPITALCOM:EU50','Euro Stoxx 50'],['CAPITALCOM:HK50','Hong Kong'],['CAPITALCOM:CORN','Maïs'],['CAPITALCOM:WHEAT','Blé'],['CAPITALCOM:SOYBEAN','Soja'],['CAPITALCOM:COFFEEARABICA','Café'],['CAPITALCOM:COCOA','Cacao'],['OANDA:SUGARUSD','Sucre']];
 const VOLETS=[['graphique','Graphique'],['cours','Cours'],['nouvelles','Nouvelles'],['agenda','Agenda']],THEMES=[['index','Indices'],['stock','Actions'],['futures','Matières premières'],['forex','Devises'],['crypto','Crypto']];
 /* Indicateurs : clé → [nom, à quoi il sert, module, réglages, carte, sous le prix]. Le module refuse les couleurs choisies et n'en montre que cinq par graphique : au-delà, on empile les graphiques. */
 const INDIC={vwap:['VWAP','Qui domine la séance','VWAP',{},'aziz-vwap'],e9:['Moyenne 9','La tendance du jour','MAExp',{length:9},'aziz-moyennes'],e20:['Moyenne 20','Les replis courts','MAExp',{length:20}],e50:['Moyenne 50','Les replis plus profonds','MAExp',{length:50}],e13:['Moyenne 13','Zone de valeur et filtre d’Elder','MAExp',{length:13},'elder-impulse'],e26:['Moyenne 26','L’autre bord de la zone de valeur','MAExp',{length:26},'elder-valeur'],
@@ -833,7 +836,7 @@ function marche(){
  if(!navigator.onLine)return panne('Pas de connexion. Le marché en direct a besoin d’Internet, le reste de l’application non.');
  const base={colorTheme:sombre()?'dark':'light',isTransparent:true,width:'100%',height:'100%',locale:'fr'};
  const [nom,o]={graphique:['advanced-chart',{autosize:true,symbol:M.s,interval:M.i,timezone:'Europe/Paris',theme:base.colorTheme,style:'1',locale:'fr',allow_symbol_change:true,hide_side_toolbar:true,support_host:'https://www.tradingview.com'}],
-  cours:['market-quotes',{...base,showSymbolLogo:true,symbolsGroups:[['Indices',0,5],['Matières et devises',5,9],['Autres',9,11]].map(([name,a,b])=>({name,symbols:SYMB.slice(a,b).map(([name,displayName])=>({name,displayName}))}))}],
+  cours:['market-quotes',{...base,showSymbolLogo:true,symbolsGroups:[['Indices',0,5],['Matières et devises',5,9],['Autres',9,11],['Autres indices',11,15],['Agriculture',15,21]].map(([name,a,b])=>({name,symbols:SYMB.slice(a,b).map(([name,displayName])=>({name,displayName}))}))}],
   nouvelles:['timeline',{...base,feedMode:'market',market:M.t,displayMode:'regular'}],
   agenda:['events',{...base,importanceFilter:'0,1',countryFilter:'us,eu,fr,de'}]}[M.volet];
  const L=g?lots():[0];T.classList.toggle('pile',L.length>1);T.innerHTML='<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div></div>'.repeat(L.length);
@@ -845,7 +848,7 @@ addEventListener('online',()=>{if(S.v==='marche')marche()});
 let GX=null;
 function graphe(){
  if(!APPLI){$('v-graphe').innerHTML='<h1>Graphique</h1><div class="vide"><p>Le graphique en direct s’ouvre dans l’application installée. Claude bloque les connexions extérieures sur cette page.</p><a class="bouton" href="https://bergerdorian-arch.github.io/cartes-trading/" target="_blank" rel="noopener">Ouvrir le graphique</a></div>';return}
- GX??=GRAPHE({$,esc,detype,store,plur,byId,trades:vifs,clos,calm,montrer:(id,b)=>show(id,byId[id].r,b),ouvrirTV:v=>{M.volet=v;tab('marche')},noter:()=>fiche(null)});GX.entre();
+ GX??=GRAPHE({$,esc,detype,store,plur,byId,trades:vifs,clos,calm,montrer:(id,b)=>show(id,byId[id].r,b),ouvrirTV:(v,s)=>{M.volet=v;if(s)M.s=s;tab('marche')},noter:m=>{fiche(null);FF.m.value=m}});GX.entre();
 }
 $('v-marche').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const {m,v}=b.dataset;M[m]=v;const x=b.parentElement.scrollLeft;marche();const c=[...document.querySelectorAll(`[data-m=${m}]`)].find(q=>q.dataset.v===v);c.parentElement.scrollLeft=x;c.focus({preventScroll:true})});
 
