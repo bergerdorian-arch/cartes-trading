@@ -131,8 +131,8 @@ h1{font-size:32px}.head h1{font-size:23px;flex:1}
 /* Jeux */
 .jeux{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
 .partie{min-height:176px;padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
-.partie:nth-child(-n+2){grid-column:1/-1;min-height:188px}
-.partie strong{display:block;font-size:20px;letter-spacing:-.025em;line-height:1.12;font-weight:700}.partie:nth-child(-n+2) strong{font-size:27px;max-width:11ch}
+.partie:nth-child(-n+3){grid-column:1/-1;min-height:188px}
+.partie strong{display:block;font-size:20px;letter-spacing:-.025em;line-height:1.12;font-weight:700}.partie:nth-child(-n+3) strong{font-size:27px;max-width:11ch;text-wrap:balance}
 .partie small{display:block;font-size:14px;font-weight:500;line-height:1.35}
 .partie svg.bg{position:absolute;right:-8px;top:0;width:58%;height:100%;pointer-events:none}.partie svg.bg rect{fill:var(--k)}.partie svg.bg path{stroke:var(--k)}
 #jeu{position:fixed;inset:0;z-index:20;overflow:hidden;background:var(--c);color:var(--k);--cc:color-mix(in srgb,var(--c) 82%,#fff)}
@@ -143,6 +143,7 @@ h1{font-size:32px}.head h1{font-size:23px;flex:1}
 .jin .fait{margin-top:12px;font-size:17px;line-height:1.45}
 .jin .reel{margin:18px 0 0;padding-bottom:12px}
 .choix{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.choix.trois{grid-template-columns:1fr 1fr 1fr}
+.choix.pile{grid-template-columns:1fr}.schema{margin-top:16px}.schema svg{display:block;width:100%;max-height:210px}
 .choix button,.suivre{min-height:58px;padding:10px 14px;border-radius:20px;background:var(--k);color:#fff;font-weight:600;font-size:17px;line-height:1.25;text-align:center;transition:transform .3s var(--ease),opacity .3s}
 .choix button:active,.suivre:active{transform:scale(.96)}
 .choix button:disabled{cursor:default;opacity:.32}.choix button.juste{opacity:1;background:#fff;color:var(--k);box-shadow:inset 0 0 0 3px var(--k)}.choix button.faux{opacity:.75;text-decoration:line-through}.choix button.pris{opacity:1}
@@ -362,7 +363,7 @@ const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.8 5.8 6
 const star=id=>`<button class="star" type="button" data-star="${id}" aria-pressed="${favs.has(id)}" aria-label="Favori">${STAR}</button>`;
 const LU={entier:'Vérifié dans le texte complet.',extrait:'Vérifié dans un extrait officiel ou un texte de l’auteur.',resume:'Vérifié dans un résumé seulement.',calcul:'Calcul fait pour cette carte.',memoire:'À vérifier : ce passage du livre n’a pas encore été lu.'};
 const lu=c=>c.v?`<span class="lu ${c.v[0]}">${esc(LU[c.v[0]])}${c.v[1]?` <a href="${c.v[1]}" target="_blank" rel="noopener">Ouvrir le texte</a>`:''}</span>`:'';
-const page=c=>`<article class="page ${c.r}" data-id="${c.id}"><div class="in"><h2 tabindex="-1">${esc(c.t)}</h2><div class="fig">${c.sim?sim(c.sim):REEL[c.id]?reel(c.id):draw(c.d)}</div><p class="txt">${esc(c.x)}</p>${c.m?`<p class="mine"><b>Dans ton journal</b>${esc(c.m)}</p>`:''}<p class="do"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.200l2.800 2.800L16 9.500"/></svg><span>${esc(c.a)}</span></p><p class="foot">${esc(SHELF[c.r]+(PLUS[c.r]||''))}.${c.b==='faits'?'':` D’après <cite>${esc(BOOKS[c.b][0])}</cite>, ${esc(BOOKS[c.b][1])}${BOOKS[c.b][2]?', '+BOOKS[c.b][2]:''}.`}${c.s?` <a href="${c.s[1]}" target="_blank" rel="noopener">${esc(c.s[0])}</a>`:''}${lu(c)}</p></div></article>`;
+const page=c=>`<article class="page ${c.r}" data-id="${c.id}"><div class="in"><h2 tabindex="-1">${esc(c.t)}</h2><div class="fig">${c.sim?sim(c.sim):REEL[c.id]?reel(c.id):draw(c.d)}</div><p class="txt">${esc(c.x)}</p>${c.m?`<p class="mine"><b>Dans ton journal</b>${esc(c.m)}</p>`:''}<p class="do"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.200l2.800 2.800L16 9.500"/></svg><span>${esc(c.a)}</span></p><p class="foot">${esc(SHELF[c.r]+(PLUS[c.r]||''))}.${c.b==='faits'?'':` D’après <cite>${esc(BOOKS[c.b][0])}</cite>, ${esc(BOOKS[c.b][1])}${BOOKS[c.b][2]?', '+BOOKS[c.b][2]:''}${c.c?', '+esc(c.c):''}.`}${c.s?` <a href="${c.s[1]}" target="_blank" rel="noopener">${esc(c.s[0])}</a>`:''}${lu(c)}</p></div></article>`;
 const thumb=c=>`<span class="vig ${c.r}${c.d.s?' s':''}" aria-hidden="true">${draw(c.d)}</span>`;
 const row=(c,deck)=>`<li class="row"><button class="go" type="button" data-open="${c.id}" data-deck="${deck}">${thumb(c)}<span><b>${esc(c.t)}</b><small>${esc(BOOKS[c.b][1])}${lues.has(c.id)?', lue':''}</small></span></button>${star(c.id)}</li>`;
 const plur=(n,a,b)=>n+' '+(n>1?b:a);
@@ -467,6 +468,9 @@ R.addEventListener('touchend',drop);R.addEventListener('touchcancel',drop);
 
 /* Jeux : une partie P à la fois, dans son propre écran */
 const JEUX={
+ scene:['discipline','À leur place','Des scènes tirées des classiques, de 1720 à 1929. Décide avant de lire la suite.',8],
+ tenir:['strategie','Encaisser ou tenir ?','Ton trade gagne déjà. Tu prends, ou tu laisses courir ?',8],
+ futur:['risque','Tu connais la fin','Le prix va perdre 10 %. Tu le sais. Et ton compte, il survit ?',7],
  swing:['strategie','Décide sur plusieurs jours','Un vrai graphique sans nom ni date. Choisis un sens, puis un plan de sortie.',10],
  tortue:['risque','Mène un trade de Tortue','Entrée, stop, ajouts, sortie : applique leurs règles jour après jour.',8],
  seance:['intraday','Décide pendant la séance','Bougies de cinq minutes, frais compris.',10],
@@ -477,6 +481,7 @@ const JEUX={
  taille:['risque','Calcule vite','Taille, R et plafonds.',10]};
 /* Plans de sortie : stop en N, objectif en N (o) ou stop suiveur sur le plus bas des 10 dernières bougies (t). Même somme risquée. */
 const PLANS=[['Serré','Stop à 1N, objectif à 2N.',1,{o:2}],['Tortue','Stop à 2N, sortie sur le plus bas de 10 bougies.',2,{t:10}],['Patient','Stop à 2N, puis tu attends la fin.',2,{}]];
+const VISES=[['Ne rien vendre',0],['Vendre 2 fois le compte',2],['Vendre 5 fois',5],['Vendre 10 fois',10],['Vendre 20 fois',20]];
 const FRAIS=2e-4; // aller-retour supposé : 0,02 % du prix
 const FIGURES={'brooks-trois':['Trois poussées',1],'brooks-deuxieme':['Deux creux au même niveau',2],'brooks-range':['Marché entre deux bornes',3],'brooks-climax':['Hausse sans pause',4],'elder-kangourou':['Longue mèche vers le bas',2],'elder-fausse':['Fausse cassure par le bas',2],'faith-cassure':['Cassure d’un plus bas',5],'brooks-jambes':['Forte reprise, puis pause',4],'brooks-test':['Retour sur l’ancien sommet',1],'brooks-cassure':['Cassure, puis retour sur le niveau',6],'aziz-drapeau':['Drapeau : hausse, puis plat',6],'aziz-abcd':['ABCD : hausse, puis repli',6]};
 let scores=store.get('jeux')||{},P=null,jfilm;
@@ -485,10 +490,11 @@ const enR=x=>{x=Math.round(x*10)/10||0;return(x>0?'+':'')+fr(x)+'R'},deuxR=x=>(x
 const MOIS='janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.'.split(' ');
 let jdb;const garde=()=>{store.set('jeux',scores);clearTimeout(jdb);jdb=setTimeout(()=>{if(db)db.doc(path+'/jeux').set({scores}).catch(()=>{})},800)};
 function fusion(o){if(!o)return;let plus=false;for(const k in JEUX){const a=o[k],b=scores[k];if(a&&typeof a.n==='number'&&(!b||a.n>b.n)){scores[k]=a;plus=true}}if(plus){store.set('jeux',scores);if(S.v==='jeux'&&!P&&!moving)parties()}}
+const dol=x=>String(Math.round(x)).replace(/\B(?=(\d{3})+$)/g,'\u00a0')+'\u00a0$';
 function parties(){
- const deco=k=>{const e=REEL[k==='swing'?'brooks-jambes':'faith-ajouter']||REEL['faith-cassure'];return bougies({...e,d:e.d.slice(0,26)},25,1).replace('role="img"','aria-hidden="true"')};
- $('parties').innerHTML=Object.entries(JEUX).map(([k,[c,t,x,n]])=>{const s=scores[k],b=k==='swing'||k==='seance';
-  return `<button class="t partie ${c}" type="button" data-jeu="${k}">${k==='swing'||k==='tortue'?deco(k):''}<strong>${esc(t)}</strong><small>${esc(!s?x:b?`${deuxR(s.r/s.n)} en moyenne sur ${s.n} décisions`:`Meilleur score : ${s.top} sur ${n}`)}</small></button>`}).join('');
+ const deco=k=>{const e=REEL[{scene:'brooks-jambes',tenir:'faith-ajouter'}[k]]||REEL['faith-cassure'];return bougies({...e,d:e.d.slice(0,26)},25,1).replace('role="img"','aria-hidden="true"')};
+ $('parties').innerHTML=Object.entries(JEUX).map(([k,[c,t,x,n]])=>{const s=scores[k],b=k==='swing'||k==='seance'||k==='tenir';
+  return `<button class="t partie ${c}" type="button" data-jeu="${k}">${['scene','tenir','futur'].includes(k)?deco(k):''}<strong>${esc(t)}</strong><small>${esc(!s?x:b?`${deuxR(s.r/s.n)} en moyenne sur ${s.n} décisions`:k==='futur'?`Meilleur compte : ${dol(s.top)}`:`Meilleur score : ${s.top}\u00a0sur\u00a0${n}`)}</small></button>`}).join('');
 }
 const lab=t=>(t.getUTCDate()===1?'1er':t.getUTCDate())+' '+MOIS[t.getUTCMonth()]+' '+t.getUTCFullYear();
 const barres=[];
@@ -534,6 +540,9 @@ function calcul(){
 function questions(jeu){
  const n=JEUX[jeu][3];
  if(jeu==='tortue')return REGLES.tortue(serie,MARCHE,lab);
+ if(jeu==='scene')return REGLES.scenes(n);
+ if(jeu==='tenir')return Array.from({length:n},()=>{const x=REGLES.tenir(serie,MARCHE,lab);return{x,e:{...x.e,n:'Marché inconnu',f:1,d:x.e.d.map(b=>['',...b.slice(1)])},c:['Tout encaisser','La moitié','Tout garder']}});
+ if(jeu==='futur'){const g=REGLES.futur(serie,MARCHE,lab);return Object.assign(Array.from({length:n},(_,i)=>({i,c:[...(i?['Ne rien changer']:[]),...VISES.map(([t,l])=>!i?t:l?`Régler à ${l} fois le compte`:'Tout racheter')]})),{g})}
  if(jeu==='lu')return REGLES.lecture(n);
  if(jeu==='cassure')return Array.from({length:n},()=>{const x=REGLES.cassure(serie,MARCHE,lab),e={n:x.n,u:'j',k:x.k,d:x.d,l:x.l};return{x,e:{...e,n:'Marché inconnu',f:1,d:e.d.map(b=>['',...b.slice(1)])},e2:e,film:x.fin,q:x.s>0?'Le prix sort par le haut':'Le prix sort par le bas',c:['Ça tient','C’est un piège'],r:x.tient?0:1,s:`${x.tient?'Le prix a avancé d’une hauteur de zone':'Le prix est revenu au milieu de la zone'} en ${x.j} séance${x.j>1?'s':''}. C’était le ${x.n.split(' (')[0]}, le ${x.quand}.`,f:'Ça tient si le prix avance encore d’une hauteur de zone avant de revenir au milieu.',carte:'brooks-range'}});
  if(jeu==='nouvelle')return melange(NOUVELLES).slice(0,n);
@@ -543,7 +552,7 @@ function questions(jeu){
 }
 const decide=()=>P.jeu==='swing'||P.jeu==='seance';
 const cadre=(e,n,hd)=>`<div class="reel"><p class="hd"><b>${esc(hd[0])}</b><span>${esc(hd[1])}</span></p><div class="gr">${bougies(e,n)}</div></div>`;
-const partie=jeu=>({jeu,i:0,juste:0,r:0,b:0,rc:0,contre:0,plans:PLANS.map(()=>[0,0]),suite:[],q:questions(jeu)});
+const partie=jeu=>({jeu,c:REGLES.compte0(),ferme:0,tot:0,tenu:0,i:0,juste:0,r:0,b:0,rc:0,contre:0,plans:PLANS.map(()=>[0,0]),suite:[],q:questions(jeu)});
 async function jouer(jeu,from){
  if(P||open||moving)return;const J=$('jeu');
  P=partie(jeu);J.className=JEUX[jeu][0];back=document.activeElement;
@@ -557,15 +566,20 @@ function quitter(vers){
  const fin=()=>{J.hidden=true;J.getAnimations().forEach(a=>a.cancel());$('jeuC').innerHTML='';moving=false;if(vers)show(vers,byId[vers].r);else(back?.isConnected?back:$('parties').firstElementChild)?.focus({preventScroll:true})};
  if(calm())return fin();moving=true;J.animate([{transform:'none'},{transform:'translateY(105%)'}],{duration:380,easing:EASE,fill:'forwards'}).finished.then(fin,fin);
 }
-const points=()=>decide()?enR(P.r):plur(P.juste,'juste','justes');
+const points=()=>P.jeu==='futur'?dol(compteA()):decide()||P.jeu==='tenir'?enR(P.r):plur(P.juste,'juste','justes');
+/* « Tu connais la fin » : prix en % du départ, compte et exposition à l'étape en cours */
+const prixA=()=>{const g=P.q.g;return P.fin?Math.min(g.but,g.d[g.f][1]):g.d[g.pas[P.i]][4]},compteA=()=>Math.max(0,REGLES.valeur(P.c,prixA()));
+const vueFutur=(a,x)=>{const g=P.q.g;return{n:x?g.n:'Marché inconnu',f:x?0:1,u:'j',d:[...g.vue(a,x),...Array(g.f-a).fill(0)],l:[[g.p0,'Départ',20,false]]}};
 function poser(){
  const q=P.q[P.i],n=P.q.length;let h;
  $('jpos').textContent=`${P.i+1} sur ${n}`;$('jfill').style.transform=`scaleX(${(P.i+1)/n})`;$('jscore').textContent=points();
  if(decide()){const e=q.e;P.e={...e,n:'Marché inconnu',f:1,d:e.d.map(b=>['',...b.slice(1)])};h=`<h2 tabindex="-1">Que fais-tu maintenant ?</h2>${cadre(P.e,e.k,['Marché caché',UNITE[e.u]])}<p class="fait">Tu choisiras ensuite ton plan de sortie. Au plus tard, tu sors ${e.u==='j'?'après 20 séances':'deux heures plus tard'}.</p>`}
  else if(P.jeu==='nouvelle'){P.e={...q,a:null};h=`<h2 tabindex="-1">${esc(q.t)}</h2><p class="fait">${esc(q.q)}</p>${cadre(P.e,q.k,[q.n,'la veille de la nouvelle'])}`}
  else if(P.jeu==='figure'){const e=REEL[q.id];P.e={...e,d:e.d.slice(0,e.k+1),m:[],l:[],x:[],p:null,a:null};h=`<h2 tabindex="-1">Quelle figure vois‑tu à droite ?</h2>${cadre(P.e,e.k,[e.n,UNITE[e.u]])}`}
- else h=`<h2 tabindex="-1">${esc(q.q)}</h2>${q.e?cadre(q.e,q.film?q.e.k:q.e.d.length-1,['Marché caché',UNITE.j]):''}${q.f?`<p class="fait">${esc(q.f)}</p>`:''}`;
- $('jeuC').innerHTML=`<div class="jin">${h}<div class="choix${q.c.length===3?' trois':''}">${q.c.map((c,i)=>`<button type="button" data-choix="${i}">${esc(c)}</button>`).join('')}</div><div id="jret" aria-live="polite"></div></div>`;$('jeuC').scrollTop=0;
+ else if(P.jeu==='tenir'){P.e=q.e;const x=q.x;h=`<h2 tabindex="-1">Tu gagnes ${enR(x.tot)}. Que fais-tu ?</h2>${cadre(q.e,q.e.k,['Marché caché',UNITE.j])}<p class="fait">${esc(`Tu as ${x.s>0?'acheté':'vendu'} à la cassure de 20 jours. Ce que tu gardes sort quand le prix casse son ${x.s>0?'plus bas':'plus haut'} de 10 jours.`)}</p>`}
+ else if(P.jeu==='futur'){const g=P.q.g,p=prixA(),v=compteA(),L=v?P.c.q*p/v:0,a=g.pas[q.i],e=vueFutur(a);h=`<h2 tabindex="-1">${q.i?`Compte : ${dol(v)}`:'Ce prix va perdre 10 %. Combien vends-tu ?'}</h2>${cadre(e,a-g.k+20,['Marché caché',UNITE.j])}<p class="fait">${esc(q.i?`Le prix est ${p<=g.p0?'à −'+fr((100*(1-p/g.p0)).toFixed(1))+' %':'au départ'} et doit encore atteindre −10 %. ${L?`Ta vente vaut ${fr(L.toFixed(1))} fois ton compte.`:'Tu n’as rien en cours.'}`:'Tu as 10 000 $ fictifs. Avant de revoir son prix de départ, ce marché perdra 10 %. Le chemin, tu ne le connais pas. Vendre 5 fois ton compte, c’est vendre pour 50 000 $.')}</p>`}
+ else h=`<h2 tabindex="-1">${esc(q.q)}</h2>${q.d?`<div class="schema">${draw(q.d)}</div>`:''}${q.e?cadre(q.e,q.film?q.e.k:q.e.d.length-1,['Marché caché',UNITE.j]):''}${q.f?`<p class="fait">${esc(q.f)}</p>`:''}`;
+ $('jeuC').innerHTML=`<div class="jin">${h}<div class="choix${P.jeu==='scene'||P.jeu==='futur'?' pile':q.c.length===3?' trois':''}">${q.c.map((c,i)=>`<button type="button" data-choix="${i}">${esc(c)}</button>`).join('')}</div><div id="jret" aria-live="polite"></div></div>`;$('jeuC').scrollTop=0;
  if(P.i)$('jeuC').querySelector('h2').focus({preventScroll:true});
 }
 function retour(titre,texte,plus=''){
@@ -579,7 +593,7 @@ function avance(e,de,a,fin){
  const g=$('jeuC').querySelector('.gr');if(calm()){g.innerHTML=bougies(e,a);return fin()}
  let n=de;jfilm=setInterval(()=>{n++;g.innerHTML=bougies(e,n);if(n>=a){clearInterval(jfilm);fin()}},Math.min(150,1900/Math.max(1,a-de)));
 }
-const lien=id=>byId[id]?`<button class="lien" type="button" data-carte="${id}">Lire la carte « ${esc(byId[id].t)} »</button>`:'';
+const lien=id=>byId[id]?`<button class="lien" type="button" data-carte="${id}">Lire la carte «\u00a0${esc(byId[id].t)}\u00a0»</button>`:'';
 function repondre(i){
  if(!P||moving)return;const q=P.q[P.i];if(q.fini)return;q.fini=1;const B=[...$('jeuC').querySelectorAll('.choix button')];B.forEach((b,j)=>{b.disabled=true;if(j===i)b.classList.add('pris')});
  if(decide()){
@@ -587,16 +601,32 @@ function repondre(i){
   $('jret').innerHTML=`<p class="retour"><b>Quel plan de sortie ?</b>${esc('Dans les trois cas, tu risques la même somme : 1R. N est l’amplitude moyenne d’une bougie.')}</p><div class="plans">${PLANS.map(([t,x],j)=>`<button type="button" data-plan="${j}"><b>${esc(t)}</b>${esc(q.sens<0?x.replace('plus bas','plus haut'):x)}</button>`).join('')}</div>`;
   const d=$('jret').querySelector('.plans');d.lastChild.scrollIntoView({block:'end',behavior:calm()?'instant':'smooth'});d.firstChild.focus({preventScroll:true});return;
  }
+ if(P.jeu==='tenir')return tenirFin(i);if(P.jeu==='futur')return futurFin(i);
  const ok=i===q.r;if(ok)P.juste++;P.suite.push(ok?1:-1);B[q.r].classList.add('juste');if(!ok)B[i].classList.add('faux');const T=ok?'Juste':'Raté';
  if(P.jeu==='nouvelle'){P.e={...P.e,a:[[q.k+1,q.a,'']],k:999};avance(P.e,q.k,q.d.length-1,()=>retour(T,q.s))}
  else if(P.jeu==='figure'){const e=REEL[q.id];$('jeuC').querySelector('.gr').innerHTML=bougies({...e,d:e.d.slice(0,e.k+1),a:null,p:null},e.k);retour(T,`${FIGURES[q.id][0].split(' : ')[0]}. ${e.j||e.d[e.k][0]}.`,`<button class="lien" type="button" data-carte="${q.id}">Lire la carte « ${esc(byId[q.id].t)} »</button>`)}
  else if(q.film){P.e=q.e;avance({...q.e,l:q.e.l},q.e.k,q.film,()=>{if(!P)return;$('jeuC').querySelector('.gr').innerHTML=bougies(q.e2,q.film);$('jeuC').querySelector('.hd b').textContent=q.e2.n;retour(T,q.s)})}
- else{if(q.e2)$('jeuC').querySelector('.gr').innerHTML=bougies(q.e2,q.e2.d.length-1);retour(T,q.s,q.carte&&(!ok||P.jeu==='lu')?lien(q.carte):'')}
+ else{if(q.e2)$('jeuC').querySelector('.gr').innerHTML=bougies(q.e2,q.e2.d.length-1);retour(T,q.s,q.carte&&(!ok||P.jeu==='lu'||P.jeu==='scene')?lien(q.carte):'')}
+}
+function tenirFin(i){
+ const q=P.q[P.i],x=q.x,g=[x.tot,(x.tot+x.tenu)/2,x.tenu],m=g[i];P.r+=m;P.tot+=x.tot;P.tenu+=x.tenu;P.b+=x.tot;P.suite.push(m);
+ avance(q.e,q.e.k,x.film,()=>{if(!P)return;$('jeuC').querySelector('.gr').innerHTML=bougies({...x.e,l:[...x.e.l,x.sortie]},x.film);$('jeuC').querySelector('.hd b').textContent=x.n;
+  retour(enR(m),`Garder menait ${x.max>x.tot+.05?`jusqu’à ${enR(x.max)}, puis la sortie donnait ${enR(x.tenu)}`:`à ${enR(x.tenu)}`}. C’était le ${x.n.split(' (')[0]}, ${x.quand}.`,`<div class="compare">${q.c.map((t,j)=>`<div class="${j===i?'pris':''}">${esc(t)}<b>${esc(enR(g[j]))}</b></div>`).join('')}</div>`)});
+}
+function futurFin(i){
+ const q=P.q[P.i],g=P.q.g,de=g.pas[q.i],a=g.pas[q.i+1],p=prixA(),j=q.i?i-1:i,avant=compteA();
+ if(j>=0)REGLES.viser(P.c,p,VISES[j][1]);
+ const n=REGLES.tenue(P.c,g,de,a);if(n)P.ferme++;
+ const e=vueFutur(a),base=de-g.k+20;
+ avance(e,base,a-g.k+20,()=>{if(!P)return;if(q.i===P.q.length-1)P.fin=1;const v=P.fin?compteA():Math.max(0,REGLES.valeur(P.c,g.d[a][4]));P.suite.push(v-avant);
+  retour(n?'Ton courtier a tout fermé':`${v>=avant?'+':'−'}${dol(Math.abs(v-avant))}`,`${n?'Le rebond a mangé la moitié de ta garantie. ':''}Il te reste ${dol(v)}.${P.fin?` Le prix a bien perdu 10 %.`:''}`);if(P)$('jscore').textContent=dol(v)});
 }
 function detail(){ // ce que la partie apprend, en plus du score
  const p=t=>`<p class="fait">${esc(t)}</p>`;
  if(decide()){const a=P.plans.map(([r,n],i)=>n?`${PLANS[i][0]} ${enR(r)} en ${n} trade${n>1?'s':''}`:'').filter(Boolean);return(a.length?p(`Tes plans : ${a.join(', ')}. Les frais sont comptés à 0,02 % du prix par aller-retour : un stop serré les rend plus lourds.`):'')+(P.contre?p(`Tu es allé ${P.contre} fois contre le filtre d’Elder, pour ${enR(P.rc)}. Sur les cours du jeu, le suivre ne suffit pas non plus à gagner : c’est un garde-fou, pas un signal.`):'')}
  if(P.jeu==='tortue'){const f=P.q.fin;return`<div class="reel"><p class="hd"><b>${esc(f.e.n)}</b><span>le trade entier</span></p><div class="gr">${bougies(f.e,f.e.d.length-1)}</div></div>`+p(`Bien appliquée, la règle donnait ${enR(f.r)} avec ${f.u} unité${f.u>1?'s':''}, et ${enR(f.un)} avec une seule. Ici, 1R est le risque d’une unité, environ 2 % du compte. C’était le ${f.n.split(' (')[0]}, ${f.quand}.`)+p('Le jeu ne garde que des trades d’au moins sept jours, donc il cache les pertes rapides. Sans ce tri, sur les mêmes cours, la règle prend 459 trades, en gagne 22 % et perd 0,26R en moyenne avant frais. Elle était faite pour une vingtaine de marchés, pas pour un seul indice.')}
+ if(P.jeu==='tenir')return p(`Tout encaisser aurait donné ${enR(P.tot)}, tout garder ${enR(P.tenu)}.`)+p('Sur 153 trades de ce type, dans les cours du jeu, encaisser donne 1,22R en moyenne et garder 1,17R. Garder fait mieux 4 fois sur 10 seulement, mais ses meilleurs trades vont jusqu’à 8,5R. Crump conseille de prendre, Lefèvre de rester assis : ces chiffres ne donnent raison à aucun des deux.')+lien('lefevre-assis');
+ if(P.jeu==='futur'){const g=P.q.g,M=[['5 fois, sans y toucher',5,0],['20 fois, sans y toucher',20,0],['20 fois, remis à chaque étape',20,1]].map(([t,l,x])=>{const m=REGLES.modele(g,l,x);return`<div>${esc(t)}<b>${dol(m.v)}</b></div>`}).join('');return`<div class="compare">${M}</div>`+`<div class="reel"><p class="hd"><b>${esc(g.n)}</b><span>le trajet entier</span></p><div class="gr">${bougies(vueFutur(g.f,1),g.f-g.k+20)}</div></div>`+p(`C’était le ${g.n.split(' (')[0]}, ${g.quand}.${P.ferme?` Ton courtier a fermé ta position ${P.ferme} fois, alors que tu avais raison.`:''}`)+p('Sur 400 tirages, celui qui remet 20 fois son compte à chaque étape est fermé d’office plus d’une fois sur deux. Vendre gros dès le départ marche ici pour une seule raison : le jeu te garantit que le prix ne remontera pas au-dessus. Aucun marché ne te le garantit.')+lien('gibson-futur')}
  if(P.jeu==='cassure'){const t=P.q.filter(q=>q.x.tient).length;return p(`${t} cassure${t>1?'s':''} sur ${P.q.length} ${t>1?'ont':'a'} tenu dans cette partie. Sur tous les cours du jeu, c’est environ 4 sur 10. L’équipe de Brooks parle plutôt de 2 sur 10, avec sa propre définition.`)}
  return'';
 }
@@ -612,10 +642,10 @@ function denoue(plan){ // montre la suite du graphique, puis compare les trois p
    sens?`<div class="compare">${PLANS.map(([t],j)=>`<div class="${j===plan?'pris':''}">${esc(t)}<b>${esc(enR(issue(e,sens,j).r))}</b></div>`).join('')}</div>${contre?lien('elder-impulse'):''}`:'')});
 }
 function bilan(){
- const n=P.q.length,d=decide(),s=scores[P.jeu]??=d?{n:0,r:0,b:0}:{n:0,top:0};s.n+=n;if(d){s.r+=P.r;s.b+=P.b}else s.top=Math.max(s.top,P.juste);garde();
+ const n=P.q.length,d=decide(),t=P.jeu==='tenir',f=P.jeu==='futur',v=f?compteA():0,s=scores[P.jeu]??=d||t?{n:0,r:0,b:0}:{n:0,top:0};s.n+=n;if(d||t){s.r+=P.r;s.b+=P.b}else s.top=Math.max(s.top,f?Math.round(v):P.juste);garde();
  const m=Math.max(...P.suite.map(Math.abs),.1),jeu=P.jeu;
  $('jpos').textContent='Terminé';$('jscore').textContent=points();
- $('jeuC').innerHTML=`<div class="jin"><h2 tabindex="-1">${esc(JEUX[jeu][1])}</h2><p class="bilan">${esc(d?enR(P.r):P.juste+' / '+n)}</p><div class="serie" aria-hidden="true">${P.suite.map(x=>`<i class="${x<0?'m':''}" style="--h:${Math.abs(x)/m*32}px"></i>`).join('')}</div><p class="fait">${esc(d?`Acheter à chaque fois aurait donné ${enR(P.b)}. Compare-toi à ce chiffre${jeu==='swing'?', parce que ces marchés ont surtout monté':''}.`:P.juste===n?'Tout est juste.':'Rejoue : les questions changent d’ordre, et certaines seront nouvelles.')}</p>${d?`<p class="fait">${esc(`En tout : ${deuxR(s.r/s.n)} en moyenne sur ${s.n} décisions, contre ${deuxR(s.b/s.n)} en achetant toujours.${s.n<50?' Attends au moins cinquante décisions avant d’en tirer une idée.':''}`)}</p>`:''}${detail()}<button class="suivre" type="button" id="encore">Rejouer</button><button class="lien" type="button" id="stop">Retour aux jeux</button></div>`;
+ $('jeuC').innerHTML=`<div class="jin"><h2 tabindex="-1">${esc(JEUX[jeu][1])}</h2><p class="bilan">${esc(d||t?enR(P.r):f?dol(v):P.juste+' / '+n)}</p><div class="serie" aria-hidden="true">${P.suite.map(x=>`<i class="${x<0?'m':''}" style="--h:${Math.abs(x)/m*32}px"></i>`).join('')}</div><p class="fait">${esc(d?`Acheter à chaque fois aurait donné ${enR(P.b)}. Compare-toi à ce chiffre${jeu==='swing'?', parce que ces marchés ont surtout monté':''}.`:t?`Sur ${n} trades. 1R est ce que tu risquais au départ sur chacun.`:f?(v>=1e4?`Parti de 10 000 $, avec la fin connue d’avance.`:'Tu connaissais la fin, et tu finis sous les 10 000 $ de départ.'):P.juste===n?'Tout est juste.':'Rejoue : les questions changent d’ordre, et certaines seront nouvelles.')}</p>${d?`<p class="fait">${esc(`En tout : ${deuxR(s.r/s.n)} en moyenne sur ${s.n} décisions, contre ${deuxR(s.b/s.n)} en achetant toujours.${s.n<50?' Attends au moins cinquante décisions avant d’en tirer une idée.':''}`)}</p>`:''}${detail()}<button class="suivre" type="button" id="encore">Rejouer</button><button class="lien" type="button" id="stop">Retour aux jeux</button></div>`;
  $('encore').onclick=()=>{P=partie(jeu);poser();$('jeuC').querySelector('h2').focus({preventScroll:true})};$('stop').onclick=()=>quitter();$('jeuC').querySelector('h2').focus({preventScroll:true});
 }
 
