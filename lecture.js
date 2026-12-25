@@ -16,11 +16,11 @@ const LECTURE=(()=>{
  const ecart=(a,b)=>{if(Math.abs(a.length-b.length)>1)return 9;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[b.length]};
  const symbole=s=>{const m=s.match(SYM);if(m)return{n:m[1].replace(/\s/g,'').replace(/^CLOIL$/,'CL-OIL')};for(const w of s.split(/[\s|,()\[\]]+/))if(w.length>=5&&/[A-Z]{2}/.test(w)){const k=NOMS.find(n=>n.length>=5&&ecart(w,n)<=1);if(k)return{n:k,flou:1}}return null};
  /* Étiquettes, de la plus précise à la plus vague */
- const ETI=[['td',/open(?:ing)? time|time open(?:ed)?|heure d.ouverture|date d.ouverture|ouvert le/i],['tf',/clos(?:e|ing) time|time closed|heure de (?:cl[oô]ture|fermeture)|date de (?:cl[oô]ture|fermeture)|ferm[ée] le/i],
-  ['e',/(?:avg\.? )?open(?:ing)?(?: price)?|entry(?: price)?|prix d.(?:ouverture|entr[ée]e|ex[ée]cution)|ouverture|entr[ée]e/i],['x',/clos(?:e|ing) price|exit(?: price)?|prix de (?:cl[oô]ture|fermeture|sortie)|cl[oô]ture|fermeture|\bclose\b/i],
+ const ETI=[['r',/\S*ture du p ?n ?l\b/i],['td',/open(?:ing)? time|time open(?:ed)?|heure d.ouverture|date d.ouverture|ouvert le/i],['tf',/clos(?:e|ing) time|time closed|heure de (?:\S*ture)|date de (?:cl[oô]ture|fermeture)|ferm[ée] le/i],
+  ['e',/(?:avg\.? )?open(?:ing)?(?: price)?|entry(?: price)?|prix d.(?:ouverture|entr[ée]e|ex[ée]cution)|ouverture|entr[ée]e/i],['x',/clos(?:e|ing) price|exit(?: price)?|(?:moy\.? )?fermer le prix|prix de (?:cl[oô]ture|fermeture|sortie)|cl[oô]ture|fermeture|\bclose\b/i],
   ['cur',/current(?: price)?|market price|prix (?:actuel|du march[ée])/i],['st',/s\s?\/\s?l\b|\bs[il]\b|stop[- ]?loss/i],['tp',/t\s?\/\s?p\b|\btp\b|take[- ]?profit/i],
   ['net',/net (?:p\s?[&\/]?\s?l|profit)|p\s?[&\/]?\s?l net|profit net|r[ée]sultat net|gain net/i],['w',/\bswaps?\b|overnight|frais de (?:nuit|swap)/i],['c',/commissions?|charges|\bfees?\b|\bfrais\b/i],
-  ['r',/(?:realised |realized |gross )?p\s?[&\/]\s?l\b|\bpnl\b|\bprofits?\b|r[ée]sultat|b[ée]n[ée]fice|\bgain\b/i],['q',/volumes?|\blots?\b|\bsize\b|\btaille\b/i]];
+  ['r',/(?:realised |realized |gross )?p\s?[&\/]\s?l\b|\bpnl\b|\bprofits?\b|r[ée]sultat|b[ée]n[ée]fice|\bgain\b/i],['q',/volumes?|\bvol\b|\blots?\b|\bsize\b|\btaille\b/i]];
  const texte=l=>l.mots.map(m=>m.t).join(' ');
  /* x d'un caractère de la ligne, pour relier une étiquette à la valeur écrite dessous */
  const xDe=(l,i)=>{let k=0;for(const m of l.mots){if(i<=k+m.t.length)return m.x+m.l*Math.max(0,Math.min(1,(i-k)/m.t.length));k+=m.t.length+1}return l.mots.at(-1).x+l.mots.at(-1).l};
@@ -30,7 +30,7 @@ const LECTURE=(()=>{
   const o={},put=(k,v)=>{if(o[k]==null)o[k]=v},T=L.map(texte),kc=T.findIndex(cote),ks=kc<0?0:kc,s0=T[ks],m=T.map(symbole).find(Boolean);
   o.m=m?.n||'';o.s=cote(s0);
   const E=L.map(etiquettes);let etiq=0;
-  {const q=T.join('\n').match(/(\d+(?:[.,]\d+)?) ?lots?\b/i);if(q)o.q=nombre(q[1])}
+  {const q=T.join('\n').match(/(\d+(?:[.,]\d+)?)(?: ?\/ ?\d+(?:[.,]\d+)?)? ?lots?\b/i);if(q)o.q=nombre(q[1])} // « 0.1/0.3 lots » : fermé, puis total
   L.forEach((l,i)=>{const s=T[i],et=E[i];et.forEach((q,j)=>{
    const fin=et[j+1]?.a??s.length,seg=s.slice(q.b,fin),tmp=q.k==='td'||q.k==='tf';let v=tmp?dates(seg)[0]:nombres(seg,1)[0];
    if(v==null&&!(q.k==='st'||q.k==='tp')||v==null&&!/[-—–]/.test(seg)){ // valeur sous l'étiquette, dans la même colonne
@@ -44,14 +44,14 @@ const LECTURE=(()=>{
    if(o.q==null&&lib[0]&&!lib[0].s&&lib[0].v>0&&lib[0].v<=500)o.q=lib[0].v;
    if(o.r==null&&o.net==null&&lib.length&&(lib.length>1||lib[0].s&&lib[0].d))o.r=lib.at(-1).v}
   // deux prix côte à côte : ouverture puis fermeture
-  if(o.e==null||o.x==null&&o.cur==null)for(let i=0;i<L.length;i++){if(i===ks&&!/→|->|>/.test(T[i]))continue;if(E[i].some(q=>q.k!=='q'))continue;const n=nombres(T[i]).filter(q=>!q.s||/[-—–=]\s*\d/.test(T[i])).map(q=>Math.abs(q.v)),k=n.findIndex((v,j)=>n[j+1]&&v>0&&Math.abs(n[j+1]/v-1)<.25);
+  if(o.e==null||o.x==null&&o.cur==null)for(let i=0;i<L.length;i++){if(i===ks&&!/→|->|>/.test(T[i]))continue;if(E[i].some(q=>q.k!=='q')||/\d ?lots?\b/i.test(T[i])&&/\d ?\/ ?\d/.test(T[i]))continue;const n=nombres(T[i]).filter(q=>!q.s||/[-—–=]\s*\d/.test(T[i])).map(q=>Math.abs(q.v)),k=n.findIndex((v,j)=>n[j+1]&&v>0&&Math.abs(n[j+1]/v-1)<.25);
    if(k>=0){put('e',n[k]);if(o.x==null)o.x=n[k+1];o.fleche=1;break}}
   // virgule perdue par la lecture : 2814715 à côté de 28102,35
   for(const k of['x','cur','st','tp'])if(o.e>0&&o[k]>0)for(const z of[10,100,1e3,1e4,1e5])if(Math.abs(o[k]/z/o.e-1)<.05){o[k]=+(o[k]/z).toFixed(5);o.repare=1}
   if(o.x>0&&o.e>0)for(const z of[10,100,1e3,1e4,1e5])if(Math.abs(o.e/z/o.x-1)<.05){o.e=+(o.e/z).toFixed(5);o.repare=1}
   // résultat : montant signé ou suivi d'une monnaie
   if(o.r==null&&o.net==null)for(const s of T){const q=s.replace(DT,' ').match(/([-+−–]\s?[$€]?\s?\d[\d ,.\u202f]*)(?!\s?%)|(\d[\d ,.\u202f]*)\s?(?:USD|EUR|[$€])/);if(q&&!/%/.test(s)){const v=nombre((q[1]||q[2]).replace(/[$€]/g,''));if(v!=null&&v!==o.e&&v!==o.x&&v!==o.q){o.r=v;break}}}
-  const D=T.flatMap(dates).sort((a,b)=>a.d+a.h<b.d+b.h?-1:1),td=o.td||(D.length>1||o.tf?D[0]:null),tf=o.tf||D.at(-1)||null,t=td||tf;
+  const D=T.flatMap(dates).sort((a,b)=>a.d+a.h<b.d+b.h?-1:1),td=o.td||(D.length>1?D[0]:null),tf=o.tf||D.at(-1)||null,t=td||tf;
   const net=o.net!=null?o.net:o.r!=null?+(o.r+(o.w||0)+(o.c||0)).toFixed(2):null;
   const u={m:o.m,s:o.s};if(m?.flou)u.flou=1;if(o.e>0)u.e=o.e;if(o.x>0)u.x=o.x;else if(o.cur>0)u.x=o.cur;if(o.st>0)u.st=o.st;if(o.tp>0)u.tp=o.tp;if(o.q>0)u.q=o.q;if(net!=null)u.r=net;if(t){u.d=t.d;if(t.h)u.h=t.h}if(tf?.h&&o.cur==null){u.fd=tf.d;u.fh=tf.h}
   u.ouvert=o.cur!=null&&o.x==null;u.date=!!D.length;u.serveur=D.some(q=>q.serveur);u.fin=!td&&!!tf;u.repare=!!o.repare;u.euro=/€|\d ?EUR\b/.test(T.join(' '));
@@ -60,7 +60,7 @@ const LECTURE=(()=>{
  function trades(L){
   const T=L.map(texte),A=[];
   /* Un trade commence à la ligne qui porte son marché : le sens est dessus, ou juste dessous. Sens illisible : il faut des lots. */
-  const sy=T.map(symbole);T.forEach((s,i)=>{if(!sy[i])return;const pres=[0,1,2].filter(k=>i+k<T.length&&(!k||!sy.slice(i+1,i+k+1).some(Boolean)));if(pres.some(k=>cote(T[i+k]))||/\d ?lots?\b/i.test(s))A.push(i)});
+  const sy=T.map(symbole);T.forEach((s,i)=>{if(!sy[i]&&!(cote(s)&&/\b(?:ferm[ée]|closed)(?![\p{L}\/])/iu.test(s)))return;const pres=[0,1,2].filter(k=>i+k<T.length&&(!k||!sy.slice(i+1,i+k+1).some(Boolean)));if(pres.some(k=>cote(T[i+k]))||/\d ?lots?\b/i.test(s))A.push(i)});
   const g=T.join(' '),mt=/\b(?:equity|free margin|margin level|marge libre|niveau de marge)\b/i.test(g),enC=/\b(?:equity|free margin|margin level|marge libre|[ée]quit[ée]|open positions|positions ouvertes)\b/i.test(g),H=/\b(?:history|historique|closed|ferm[ée]e?s?)\b/i.test(g);
   return A.map((a,j)=>{const z=L.slice(a,Math.min(A[j+1]??L.length,a+14)),u=bloc(z);u.alt=z.flatMap(l=>l.mots.filter(m=>m.alt&&/\d/.test(m.t)&&!symbole(m.t)&&!/^#/.test(m.t)&&!m.t.replace(/\D/g,'').endsWith(m.alt.replace(/\D/g,''))).map(m=>[m.t,m.alt]));u.y0=z[0].y-z[0].h*1.2;u.y1=Math.max(...z.filter((l,i)=>i<2||/\d/.test(texte(l))&&l.y-z[i-1].y<z[0].h*6).map(l=>l.y+l.h));if(!u.ouvert)u.ouvert=mt?!u.fd||u.fin:enC&&!H&&!u.date;if(u.ouvert){u.fin=false;delete u.fd;delete u.fh}return u}).filter(u=>u.e||u.x||u.r!=null)}
  /* Ce qui cloche dans un trade lu : à montrer, jamais à corriger tout seul */
