@@ -77,7 +77,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   et:{n:'Ether',co:'ETH',g:'Crypto',d:1,u:' $',h:'crypto',suit:'l’ether',re:/\beth|ether/i},
   so:{n:'Solana',co:'SOL',g:'Crypto',d:2,u:' $',h:'crypto',suit:'le solana',re:/\bsol\b|solana/i}};
  /* Sans contrat chez Hyperliquid : ouverts dans TradingView */
- const AILLEURS=[['CAPITALCOM:US30','Dow Jones'],['CAPITALCOM:RTY','Russell 2000'],['CAPITALCOM:DE40','DAX'],['CAPITALCOM:EU50','Euro Stoxx 50'],['CAPITALCOM:FR40','CAC 40'],['CAPITALCOM:HK50','Hong Kong'],['CAPITALCOM:CORN','Maïs'],['CAPITALCOM:WHEAT','Blé'],['CAPITALCOM:SOYBEAN','Soja'],['CAPITALCOM:COFFEEARABICA','Café'],['CAPITALCOM:COCOA','Cacao'],['OANDA:SUGARUSD','Sucre']];
+ const AILLEURS=[['CAPITALCOM:US30','Dow Jones'],['CAPITALCOM:RTY','Russell 2000'],['CAPITALCOM:DE40','DAX'],['CAPITALCOM:EU50','Euro Stoxx 50'],['CAPITALCOM:FR40','CAC 40'],['CAPITALCOM:HK50','Hong Kong'],['CAPITALCOM:CORN','Maïs'],['CAPITALCOM:WHEAT','Blé'],['CAPITALCOM:SOYBEAN','Soja'],['CAPITALCOM:COFFEEARABICA','Café'],['CAPITALCOM:COCOA','Cacao'],['OANDA:SUGARUSD','Sucre'],['OANDA:USB10YUSD','Obligation US 10 ans']];
  const mc=()=>MARCHES[Q.m],dg=()=>mc().d,un=x=>nb(x)+mc().u;
  /* Regroupements du carnet, du plus fin au plus large. Chacun donne 20 paliers par côté : le dernier couvre presque tout le carnet. */
  const NIV=[{},{nSigFigs:5,mantissa:5},{nSigFigs:4},{nSigFigs:3},{nSigFigs:2}],pal=k=>[1,5,10,100,1000][k]*10**(Math.floor(Math.log10(cours||1)+1e-9)-4),dec=s=>Math.max(0,Math.ceil(-Math.log10(s)-1e-9));
