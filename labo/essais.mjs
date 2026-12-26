@@ -1,9 +1,9 @@
 /* Vérifications du moteur sur des cours inventés : node labo/essais.mjs */
-import * as M from './moteur.mjs';import assert from 'assert';import{BRIQUES,valide}from'./briques.mjs';import{entre,trie,duel}from'./idees.mjs';import{notes,sante,filtre,relit}from'./claude.mjs';import{accord,croise,compose,equipe,bilan,VOIX,DELAIS}from'./mix.mjs';
+import * as M from './moteur.mjs';import assert from 'assert';import{BRIQUES,valide}from'./briques.mjs';import{entre,trie,duel}from'./idees.mjs';import{notes,sante,filtre,relit}from'./claude.mjs';import{stables}from'./stable.mjs';import{accord,croise,compose,equipe,bilan,VOIX,DELAIS}from'./mix.mjs';
 {const K=Object.keys(BRIQUES);K.forEach((k,z)=>{for(let f=0;f<3;f++)M.IDEES[k+f]={nom:'Essai '+k,pq:'',c:[[k,(z+f)%3,f],...(BRIQUES[k].sens?[]:[['tendance',0,1]])]}});assert.equal(valide({nom:'Faux',conditions:[{brique:'process.exit',duree:'courte',force:'faible'},{brique:'pente',duree:'courte',force:'faible'}]}),null);assert(valide({nom:'Vrai essai',pourquoi:'<x>逢',conditions:[{brique:'pente',duree:'courte',force:'faible'},{brique:'compression',duree:'longue',force:'forte'}]}).pq==='X.')}
 
 /* Le carnet d'idées et ce que Claude a le droit de voir */
-{const i=(b,o)=>({nom:'Idée '+b,pq:'X.',c:[[b,0,0],['volume_fort',0,0]],st:1,t:1,...o}),E={v:4,cyc:3,t:Date.now(),C:{'1.11.0.2':{g:{n:'i2'},no:.1}},h:[],idees:{},jetees:[],inv:0,strats:M.STRATS,R:[{ev:.777,r:'S',fin:98765}],ct:{tot:1,val:1,faux:0,futur:0}};
+{const i=(b,o)=>({nom:'Idée '+b,pq:'X.',c:[[b,0,0],['volume_fort',0,0]],st:1,t:1,...o}),E={v:4,cyc:3,t:Date.now(),C:{'1.11.0.2':{g:{n:'i2'},no:.1}},h:[],idees:{},jetees:[],inv:0,strats:M.STRATS,R:[{ev:.777,r:'S',fin:98765}],stab:[{st:1,s:0,m:0,G:2,ec:.777,ob:9,su:9}],ct:{tot:1,val:1,faux:0,futur:0}};
  assert.equal(entre(E,[i('pente'),i('pente'),i('serie')]),2);assert.equal(entre(E,[i('pente'),i('cassure')],'c'),1);assert.equal(E.idees.i3.o,'c');
  E.idees.i1.no[1]=-.5;E.idees.i2.no[1]=-.9;E.idees.i3.no[1]=.2;for(const k in E.idees)E.idees[k].es=200;trie(E,2);assert.deepEqual(Object.keys(E.idees),['i2','i3']);assert.equal(entre(E,[i('pente')],'c'),0,'une idée jetée ne revient pas');
  assert.deepEqual(duel(E),{q:[2,2,-.7,-.5],c:[1,1,.2,.2]});for(const t of[notes(E),sante(E)])assert(!/777|98765/.test(t),'Claude ne doit rien voir de la période de contrôle');
@@ -19,6 +19,13 @@ for(let s=0;s<M.STRATS.length;s++)for(let z=0;z<(s===11?200:25);z++){const g=gen
  if(z<4||s===11&&z<120){const n=3100+(al()*900|0),D2=z%2?M.serie(b.slice(0,n),36e5,.0002):M.cache(D,n),S2=M.signaux(D2,s,g);for(let i=0;i<n;i++)assert.equal(S2[i],S[i],`futur visible : ${M.STRATS[s]} ${i}`)}}
 /* Mêmes contrôles en 5 secondes et en 1 minute */
 for(const[st,pas,ma]of[[2,6e4,120],[3,5e3,720]]){const K=M.serie(cours(9000,pas),pas,.00004,ma);for(let s=0;s<M.STRATS.length;s++)for(let z=0;z<8;z++){const g=gene(s,st),S=M.signaux(K,s,g),A=M.calculA(K,S,g,2),B=M.calculB(K,S,g,2);nT+=A.length;assert.equal(A.length,B.n);assert(Math.abs(A.reduce((a,x)=>a+x.R,0)-B.somme)<1e-6);assert(A.every(x=>x.j-x.i<=ma));const n=6100+(al()*900|0),S2=M.signaux(M.cache(K,n),s,g);for(let i=0;i<n;i++)assert.equal(S2[i],S[i],`futur visible ${s}`)}}
+/* Le classement par stabilité : même gain à l'entraînement et ensuite, assez de trades, plusieurs objectifs d'accord, un seul objectif par couple */
+{const x=(s,G,en,ev,o)=>({st:1,s,m:0,G,r:'B',n:100,nn:200,en,ev,se:.05,...o}),c=(s,en,ev,o)=>[2,3,4,5,6].map(G=>x(s,G,en,ev,o)),qui=l=>stables(l).map(y=>y.s);
+ assert.deepEqual(qui([...c(1,.2,.4),...c(2,.3,.3),...c(3,.4,.3)]),[2,3,1],'du plus petit au plus grand écart, dans les deux sens');
+ for(const[o,q]of[[{n:79},'trop peu de trades ensuite'],[{nn:79},'trop peu de trades à l’entraînement'],[{en:-.1},'perdant à l’entraînement'],[{se:.3},'gain plus petit que sa marge d’erreur'],[{r:'C'},'rang trop bas'],[{r:'×'},'refusé'],[{st:3},'ultra-rapide']])assert.deepEqual(qui(c(1,.3,.3,o)),[],q);
+ assert.deepEqual(qui(c(1,.3,.3).slice(1)),[],'quatre objectifs positifs ne suffisent pas');assert.deepEqual(qui([...c(1,.3,.3).slice(1),x(1,2,.3,.3,{r:'×'})]),[],'un objectif refusé ne compte pas');
+ assert.deepEqual(stables([...c(1,.3,.3),x(1,7,.3,.36),x(1,8,.3,-.2)]),[{st:1,s:1,m:0,G:7,ec:.167,ob:6,su:7}],'l’objectif au meilleur gain prudent');
+ assert.deepEqual(stables([]),[])}
 /* Le croisement : pas de futur, deux calculs d'accord, et des choix qui ne dépendent jamais de la période jamais vue */
 {const K=M.serie(cours(20000),36e5,.0002),G=2,mb=(P,n)=>[1,2,4,5,7,9].map((s,z)=>{const g={i:'1h',n:M.GENES[s].n[1]??M.GENES[s].n[0],k:M.GENES[s].k[1],s:2,d:0,f:0,h:0,c:0},S=M.signaux(P,s,g);return{s,no:.1+z/100,g,S,L:M.calculA(P,S,g,G,P.coupe)}}),l=mb(K);
  for(const v of VOIX)for(const q of DELAIS){const S=accord(K,l.map(x=>x.S),2,q,v),A=M.calculA(K,S,{s:2},G),B=M.calculB(K,S,{s:2},G);nT+=A.length;assert.equal(A.length,B.n);assert(Math.abs(A.reduce((a,x)=>a+x.R,0)-B.somme)<1e-6);const n=15000,C=M.cache(K,n),S2=accord(C,mb(C).map(x=>x.S),2,q,v);for(let i=0;i<n;i++)assert.equal(S2[i],S[i],'accord : futur visible')}
