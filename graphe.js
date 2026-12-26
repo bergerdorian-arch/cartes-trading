@@ -53,16 +53,6 @@ const CALCULS=(()=>{
   const R=[];for(const g of G.sort((a,z)=>z.v-a.v)){const m=(g.b+g.h)/2,d=Math.max(g.h-g.b,A*.3)/2,q={b:m-d,h:m+d,n:g.n,nom:g.nom||''};if(!R.some(x=>q.b<x.h+A*2&&q.h>x.b-A*2))R.push(q)}
   return R.sort((a,z)=>a.b-z.b)};
  const normale=b=>{const a=atr(b);return Math.max(a[a.length-1]||0,milieu(a.slice(-200)))};
- /* Niveaux tirés des zones pour un sens s. e : entrée ; p : prix de référence (l'entrée, ou le cours d'un trade en cours). SL derrière la zone d'appui, TP juste avant la zone suivante. */
- const niveaux=(s,p,Z,A)=>{const z=Z.map(q=>({q,a:s>0?q.b:-q.h,h:s>0?q.h:-q.b})).sort((x,y)=>x.a-y.a),x=s*p,ap=z.filter(q=>q.a<x&&x-q.a<A*8).pop(),ci=z.find(q=>q.a>x+A*.5);
-  let st=ap?ap.a-A*.25:null;for(const q of[...z].reverse())if(st!=null&&st>=q.a&&st<=q.h+A*.1)st=q.a-A*.25; // tombé dans la zone suivante : on passe derrière elle aussi
-  return{st:st==null?null:s*st,appui:ap?.q||null,tp:ci?s*(ci.a-A*.1):null,cible:ci?.q||null}};
- /* Scénario : attendre le retour sur la première zone, et viser la suivante */
- const scenario=(s,p,Z,A)=>{const z=Z.filter(q=>s>0?q.h<p:q.b>p).sort((x,y)=>s*(y.b-x.b))[0];if(!z)return null;const e=s>0?z.h:z.b,n=niveaux(s,e,Z,A);if(n.st==null||n.tp==null)return null;return{s,e,st:n.st,tp:n.tp,zone:z,cible:n.cible,r:Math.abs(n.tp-e)/Math.abs(e-n.st)}};
- /* La même règle rejouée sur les bougies passées, sans regarder devant : zones refaites toutes les dix bougies, SL compté d'abord en cas de doute, au moins 1R visé */
- const rejoue=b=>{const o={1:{n:0,g:0,r:0},[-1]:{n:0,g:0,r:0}};for(const s of[1,-1]){let Z=[],A=0;for(let j=150;j<b.length;j++){if((j-150)%10===0||!Z.length){const v=b.slice(Math.max(0,j-400),j);A=normale(v);Z=zones(v,A)}
-   const c=scenario(s,b[j-1][4],Z,A);if(!c||c.r<1||s*((s>0?b[j][3]:b[j][2])-c.e)>0)continue;let k=j,f=0;for(;k<b.length&&!f;k++){if(s*((s>0?b[k][3]:b[k][2])-c.st)<=0)f=-1;else if(k>j&&s*((s>0?b[k][2]:b[k][3])-c.tp)>=0)f=1}
-   if(!f)break;o[s].n++;if(f>0)o[s].g++;o[s].r+=f>0?c.r:-1;j=k;Z=[]}}return o};
  /* Queue de kangourou (Elder) : bougie au moins deux fois plus longue que les dix d'avant et 1,6 fois ses voisines, qui dépasse et revient dans son premier tiers */
  const kangourous=b=>{const r=[],L=b.map(x=>x[2]-x[3]);for(let i=10;i<b.length-2;i++){let m=0;for(let q=i-10;q<i;q++)m+=L[q]/10;const l=L[i],x=b[i];if(!m||l<2*m||l<1.6*L[i-1]||l<1.6*L[i+1])continue;
   const v=b.slice(i-5,i).concat([b[i+1]]),h=Math.max(...v.map(q=>q[2])),z=Math.min(...v.map(q=>q[3]));
@@ -76,10 +66,10 @@ const CALCULS=(()=>{
  const cloturesCME=h=>{const r=[];for(const x of h){const {d,m}=ny(x[0]);if(jcme(d)&&m===(COURTES.has(iso(d))?780:960))r.push({t:x[0]+36e5,p:x[4]})}return r};
  /* Semaines du lundi au dimanche, faites avec les bougies d'un jour : celles d'Hyperliquid commencent le jeudi */
  const semaines=b=>{const r=[];for(const x of b){const t=x[0]-((Math.floor(x[0]/J)+3)%7)*J,s=r[r.length-1];if(s&&s[0]===t){s[2]=Math.max(s[2],x[2]);s[3]=Math.min(s[3],x[3]);s[4]=x[4];s[5]+=x[5]}else r.push([t,...x.slice(1)])}return r};
- return{etatCME,cloturesCME,semaines,ny,utc,jourDe,etat,ANNONCES,FIN,mme,mms,canal,atr,rsi,macd,vwap,ouverture,fausses,kangourous,clotures,iso,zones,normale,niveaux,scenario,rejoue}
+ return{etatCME,cloturesCME,semaines,ny,utc,jourDe,etat,ANNONCES,FIN,mme,mms,canal,atr,rsi,macd,vwap,ouverture,fausses,kangourous,clotures,iso,zones,normale}
 })();
 
-function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,noter,billet,ecart,retour,preparer,regler,montant,part}){
+function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,noter,billet,ecart,retour,regler,montant,part}){
  const K=CALCULS;
  /* clé → n nom, co contrat, g groupe, d décimales, u unité, h horaires (ws Wall Street, cme, crypto), suit ce que le contrat suit, re noms possibles dans le journal */
  const MARCHES={
@@ -319,68 +309,54 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
  const nomZ=q=>q.id?'Ma zone':q.nom==='haut'?'Ancien plus haut':q.nom==='bas'?'Ancien plus bas':`Zone, ${q.n} touches`,laZ=q=>(q.id?'ta zone':q.nom==='haut'?'l’ancien plus haut':q.nom==='bas'?'l’ancien plus bas':'la zone')+` de ${entre(q)}`,deZ=q=>laZ(q).replace(/^la /,'de la ').replace(/^ta /,'de ta ').replace(/^l’/,'de l’');
  const monT=()=>PL?.id&&trades().find(t=>t.id===PL.id&&!clos(t)),ouvT=()=>trades().find(t=>!clos(t)&&t.e!=null&&mc().re.test(t.m)&&(D||t.o===0||!/ft$/i.test(t.m)));
  /* Repères tirés des zones pour le plan affiché. Pour un trade en cours, un SL ne peut que se rapprocher : jamais plus de perte que prévu. */
- function reperes(){if(!PL||B.length<31)return{};const c=calc(),A=c.N,Z=toutesZ(1),s=PL.s,e=PL.e+D,ref=PL.id&&cours?cours:e,n=K.niveaux(s,ref,Z,A);if(PL.id&&n.st!=null&&(PL.st!=null&&s*(n.st-PL.st-D)<=0||s*(cours-n.st)<=0))n.st=null;if(n.tp!=null&&s*(n.tp-e)<=0)n.tp=null;return{...n,A,Z,ref}}
  const auR=x=>nb(Math.abs(x),1);
- function avis(){const n=reperes();if(!n.Z)return[];const {s}=PL,e=PL.e+D,st=PL.st==null?null:PL.st+D,tp=PL.tp==null?null:PL.tp+D,A=n.A,R=[],x=q=>s*q,Z=n.Z.map(q=>({q,a:s>0?q.b:-q.h,h:s>0?q.h:-q.b})),add=(k,t,d,b,c)=>R.push({k,t,d,b,c}),dans=p=>Z.find(z=>x(p)>=z.a&&x(p)<=z.h)?.q,q=PL.q||.1,mt=p=>montant(s*(p-e),q,mc().v||mc().n);
-  if(!PL.id){const z=dans(e),d=Z.filter(z=>z.a>x(e)).sort((a,b)=>a.a-b.a)[0];if(z)add('i','Ton entrée est dans une zone',`Elle est au bord ${deZ(z)}. C’est l’endroit où le prix a déjà hésité.`,null,'brooks-range');else if(d&&d.a-x(e)<A)add('a','Une zone juste devant ton entrée',`Le prix doit d’abord traverser ${laZ(d.q)}, à ${fp(d.a-x(e))+mc().u}.`,null,'lefevre-ligne');else add('i','Ton entrée est entre deux zones','Aucune zone ne la soutient tout de suite.',null,'brooks-range')}
-  if(st==null)add('a','Aucun SL','Sans lui, la perte n’a pas de limite.',n.st,'tharp-sortie');
+ function avis(){if(!PL||B.length<31)return[];const {s}=PL,A=calc().N,e=PL.e+D,ref=cours||e,st=PL.st==null?null:PL.st+D,tp=PL.tp==null?null:PL.tp+D,R=[],x=q=>s*q,Z=toutesZ(1).map(q=>({q,a:s>0?q.b:-q.h,h:s>0?q.h:-q.b})).sort((a,b)=>a.a-b.a),add=(k,t,d,c)=>R.push({k,t,d,c}),dans=p=>Z.find(z=>x(p)>=z.a&&x(p)<=z.h)?.q,q=PL.q||.1,mt=p=>montant(s*(p-e),q,mc().v||mc().n),appui=Z.filter(z=>z.a<x(ref)).pop()?.q,cible=Z.find(z=>z.a>x(ref)+A*.5)?.q;
+  if(st==null)add('a','Aucun SL','Sans lui, la perte n’a pas de limite.','tharp-sortie');
   else{const z=dans(st),gain=x(st)>=x(e),ap=Z.filter(z=>z.a<x(e)).sort((a,b)=>b.a-a.a)[0];
-   if(gain)add('i',x(st)===x(e)?'Ton SL est à ton entrée':'Ton SL est déjà côté gain',`S’il est touché à son prix, tu gardes ${fp(Math.abs(st-e))+mc().u}.${n.st!=null?` La zone la plus proche derrière le prix est ${laZ(n.appui)}.`:''}`,n.st,'tharp-suiveur');
-   else if(z)add('a','Ton SL est à l’intérieur d’une zone',`Le prix va et vient dans ${laZ(z)}. Il peut te sortir sans que la zone ait cédé.`,n.st,'tharp-bruit');
-   else if(ap&&x(st)>ap.h)add('a','Ton SL est devant la zone',`Un simple retour sur ${laZ(ap.q)} suffit à le toucher.`,n.st,'tharp-bruit');
-   else if(Math.abs(e-st)<A)add('a','Ton SL est très près',`Il est à ${fp(Math.abs(e-st))+mc().u} de l’entrée. Une seule bougie bouge d’environ ${fp(A)}.`,n.st,'faith-2n');
-   else if(ap)add('b','Ton SL est derrière la zone',`Il faut que ${laZ(ap.q)} cède pour le toucher.`,null,'butler-stop');else add('i','Ton SL ne s’appuie sur aucune zone','Je n’en vois pas derrière ton entrée.',null,'tharp-sortie');
-   if(PL.o!=null&&s*(PL.st-PL.o)<-1e-6)add('a','Tu éloignes ton SL',`Il était à ${fp(PL.o+D)}. ${gain?'Tu garderas moins si le prix revient.':'La perte possible devient plus grande que prévu.'}`,null,gain?null:'tharp-suiveur')}
-  if(tp==null)add('i','Aucun TP',n.tp!=null?`La première zone sur la route est ${laZ(n.cible)}.`:'Je ne vois pas de zone devant le prix.',n.tp,'harper-lakecopper');
-  else{const z=dans(tp),dv=Z.filter(z=>z.a>x(n.ref)+A*.5&&z.h<x(tp)).length;if(dv)add('a',dv>1?`${dv} zones avant ton TP`:'Une zone avant ton TP',`Le prix doit traverser ${laZ(n.cible)}${dv>1?', puis la suite':''}.`,n.tp);else if(z)add('i','Ton TP est dans une zone',`Le prix peut hésiter dès le bord ${deZ(z)}.`,n.tp);else add('b','La route est libre jusqu’à ton TP','Je ne vois pas de zone entre les deux.',null,'lefevre-assis')}
-  if(st!=null&&tp!=null&&x(st)<x(e)){const k=Math.abs(tp-e)/Math.abs(e-st);add(k<2?'a':'i',`Tu vises ${auR(k)} fois ton risque`,`À ce rapport, il faut gagner plus de ${Math.ceil(100/(1+k))} trades sur 100 pour ne pas perdre, sans compter les frais.`,null,k<2?'brooks-equation':'tharp-taux')}
-  {const a=st!=null&&mt(st),b=tp!=null&&mt(tp);if(a||b)add('i',`Avec ${nb(q,2).replace(/,?0+$/,'')} lot`,[a?`au SL : ${a}`:'',b?`au TP : ${b}`:''].filter(Boolean).join(', ').replace(/^a/,'A')+'. C’est une estimation, hors frais.',null,'tharp-taille');
-   const pc=st!=null&&x(st)<x(e)?part(Math.abs(st-e),q,mc().v||mc().n):0,mx=pc?Math.floor(q*2/pc*100+1e-9)/100:0;if(pc>2)add('a','Ta perte possible dépasse 2 % de ton solde',mx>=.01?`Avec ce SL, il faudrait descendre à ${nb(mx,2)} lot pour rester sous ce plafond.`:'Avec ce SL, même 0,01 lot dépasse ce plafond.',null,'elder-2')}
-  return R.map((q,i)=>({...q,niv:/SL/.test(q.t)?'st':'tp'}))}
+   if(gain)add('i',x(st)===x(e)?'Ton SL est à ton entrée':'Ton SL est déjà côté gain',`S’il est touché à son prix, tu gardes ${fp(Math.abs(st-e))+mc().u}.${appui?` La zone la plus proche derrière le prix est ${laZ(appui)}.`:''}`,'tharp-suiveur');
+   else if(z)add('a','Ton SL est à l’intérieur d’une zone',`Le prix va et vient dans ${laZ(z)}. Il peut te sortir sans que la zone ait cédé.`,'tharp-bruit');
+   else if(ap&&x(st)>ap.h)add('a','Ton SL est devant la zone',`Un simple retour sur ${laZ(ap.q)} suffit à le toucher.`,'tharp-bruit');
+   else if(Math.abs(e-st)<A)add('a','Ton SL est très près',`Il est à ${fp(Math.abs(e-st))+mc().u} de l’entrée. Une seule bougie bouge d’environ ${fp(A)}.`,'faith-2n');
+   else if(ap)add('b','Ton SL est derrière la zone',`Il faut que ${laZ(ap.q)} cède pour le toucher.`,'butler-stop');else add('i','Ton SL ne s’appuie sur aucune zone','Je n’en vois pas derrière ton entrée.','tharp-sortie');
+   if(PL.o!=null&&s*(PL.st-PL.o)<-1e-6)add('a','Tu éloignes ton SL',`Il était à ${fp(PL.o+D)}. ${gain?'Tu garderas moins si le prix revient.':'La perte possible devient plus grande que prévu.'}`,gain?null:'tharp-suiveur')}
+  if(tp==null)add('i','Aucun TP',cible?`La première zone sur la route est ${laZ(cible)}.`:'Je ne vois pas de zone devant le prix.','harper-lakecopper');
+  else{const z=dans(tp),dv=Z.filter(z=>z.a>x(ref)+A*.5&&z.h<x(tp)).length;if(dv)add('a',dv>1?`${dv} zones avant ton TP`:'Une zone avant ton TP',`Le prix doit traverser ${laZ(cible)}${dv>1?', puis la suite':''}.`);else if(z)add('i','Ton TP est dans une zone',`Le prix peut hésiter dès le bord ${deZ(z)}.`);else add('b','La route est libre jusqu’à ton TP','Je ne vois pas de zone entre les deux.','lefevre-assis')}
+  if(st!=null&&tp!=null&&x(st)<x(e)){const k=Math.abs(tp-e)/Math.abs(e-st);add(k<2?'a':'i',`Tu vises ${auR(k)} fois ton risque`,`À ce rapport, il faut gagner plus de ${Math.ceil(100/(1+k))} trades sur 100 pour ne pas perdre, sans compter les frais.`,k<2?'brooks-equation':'tharp-taux')}
+  {const a=st!=null&&mt(st),b=tp!=null&&mt(tp);if(a||b)add('i',`Avec ${nb(q,2).replace(/,?0+$/,'')} lot`,[a?`au SL : ${a}`:'',b?`au TP : ${b}`:''].filter(Boolean).join(', ').replace(/^a/,'A')+'. C’est une estimation, hors frais.','tharp-taille');
+   const pc=st!=null&&x(st)<x(e)?part(Math.abs(st-e),q,mc().v||mc().n):0,mx=pc?Math.floor(q*2/pc*100+1e-9)/100:0;if(pc>2)add('a','Ta perte possible dépasse 2 % de ton solde',mx>=.01?`Avec ce SL, il faudrait descendre à ${nb(mx,2)} lot pour rester sous ce plafond.`:'Avec ce SL, même 0,01 lot dépasse ce plafond.','elder-2')}
+  return R}
  /* Poignées : des boutons posés sur le graphique, à glisser au doigt ou avec les flèches */
  const PO=$('gPoi'),lisP=k=>k==='zh'?EZ.h:k==='zb'?EZ.b:k==='zm'?(EZ.b+EZ.h)/2:PL[k];
- function ecrisP(k,v){const g=1e-6;if(k[0]==='z'){const h=EZ.h-EZ.b,m=v;if(k==='zm'){EZ.b=m-h/2;EZ.h=m+h/2}else if(k==='zh')EZ.h=Math.max(v,EZ.b+calc().N*.1);else EZ.b=Math.min(v,EZ.h-calc().N*.1);return}
+ function ecrisP(k,v){if(k[0]==='z'){const h=EZ.h-EZ.b,m=v;if(k==='zm'){EZ.b=m-h/2;EZ.h=m+h/2}else if(k==='zh')EZ.h=Math.max(v,EZ.b+calc().N*.1);else EZ.b=Math.min(v,EZ.h-calc().N*.1);return}
   const s=PL.s,p=cours-D,mi=(a,b)=>s>0?Math.min(a,b):Math.max(a,b),ma=(a,b)=>s>0?Math.max(a,b):Math.min(a,b);v=+(v+D).toFixed(dp())-D;
-  if(k==='e'){if(PL.st!=null)v=ma(v,PL.st+s*g);if(PL.tp!=null)v=mi(v,PL.tp-s*g)}if(k==='st')v=mi(v,PL.id?p:PL.e);if(k==='tp')v=ma(v,PL.id?ma(p,PL.e):PL.e);PL[k]=v;PL.change=1}
- let gp=null;function poignees(Y){const L=[];if(EZ)L.push(['zh','Haut',EZ.h],['zm','Ma zone',(EZ.b+EZ.h)/2],['zb','Bas',EZ.b]);else if(PL){const n=reperes(),R=PL.st!=null&&PL.s*(PL.e-PL.st)>0?Math.abs(PL.e-PL.st):0;if(PL.tp!=null)L.push(['tp','TP',PL.tp,R?`${auR((PL.tp-PL.e)/R)}R`:'']);L.push(['e',PL.s>0?'Achat':'Vente',PL.e]);if(PL.st!=null)L.push(['st','SL',PL.st]);
-   for(const k of['tp','st'])if(n[k]!=null&&!gel&&(PL[k]==null||Math.abs(Y(n[k])-Y(PL[k]+D))>14))L.push(['r'+k,'Repère '+(k==='tp'?'TP':'SL'),n[k]-D])}
-  const yR={},rp=L.filter(q=>q[0][0]==='r').map(q=>[q[0],Math.max(16,Math.min(HP-70,Y(q[2]+D)))]);if(rp.length>1&&Math.abs(rp[0][1]-rp[1][1])<34){const m=(rp[0][1]+rp[1][1])/2,u=rp[0][1]<=rp[1][1]?-17:17;yR[rp[0][0]]=m+u;yR[rp[1][0]]=m-u} // deux repères voisins : on les écarte
+  if(k==='st')v=mi(v,p);if(k==='tp')v=ma(v,ma(p,PL.e));PL[k]=v;PL.change=1}
+ let gp=null;function poignees(Y){const L=[];if(EZ)L.push(['zh','Haut',EZ.h],['zm','Ma zone',(EZ.b+EZ.h)/2],['zb','Bas',EZ.b]);else if(PL){const R=PL.st!=null&&PL.s*(PL.e-PL.st)>0?Math.abs(PL.e-PL.st):0;if(PL.tp!=null)L.push(['tp','TP',PL.tp,R?`${auR((PL.tp-PL.e)/R)}R`:'']);L.push(['e',PL.s>0?'Achat':'Vente',PL.e]);if(PL.st!=null)L.push(['st','SL',PL.st])}
   // une étiquette déjà là n'est jamais recréée : sinon le doigt qui la tient la perdrait
   const la={};for(const e of[...PO.children]){const k=e.dataset.k;if(L.some(q=>q[0]===k))la[k]=e;else if(gp?.b!==e)e.remove()}
-  for(const [k] of L){let e=la[k];if(!e){e=la[k]=document.createElement('button');e.type='button';e.dataset.k=k;if(k[0]==='r'){e.className='po rp';e.dataset.rep=k.slice(1)}else{e.className='po '+k;e.dataset.po=k}PO.append(e)}if(k[0]!=='r'){const f=k==='e'&&!!PL.id;e.disabled=f;if(f)e.removeAttribute('role');else{e.setAttribute('role','slider');e.setAttribute('aria-orientation','vertical')}}}
-  L.forEach(([k,t,p,x])=>{const e=la[k],y=Y(p+D),c=Math.max(16,Math.min(HP-70,y)),h=`${t} <b>${c!==y?y<c?'↑ ':'↓ ':''}${fp(p+D)}</b>${x?` <small>${x}</small>`:''}`;e.style.transform=`translateY(${((yR[k]??c)-22).toFixed(1)}px)`;e.y=c;if(e.h!==h){e.h=h;e.innerHTML=`<span>${h}</span>`;if(k[0]!=='r'){e.setAttribute('aria-label',t);e.setAttribute('aria-valuenow',+(p+D).toFixed(dp()));e.setAttribute('aria-valuetext',fp(p+D))}else e.setAttribute('aria-label',`Mettre le ${k==='rtp'?'TP':'SL'} au repère, ${fp(p+D)}`)}})}
+  for(const [k] of L){let e=la[k];if(!e){e=la[k]=document.createElement('button');e.type='button';e.dataset.k=k;e.className='po '+k;e.dataset.po=k;if(k!=='e'){e.setAttribute('role','slider');e.setAttribute('aria-orientation','vertical')}else e.disabled=true;PO.append(e)}}
+  L.forEach(([k,t,p,x])=>{const e=la[k],y=Y(p+D),c=Math.max(16,Math.min(HP-70,y)),h=`${t} <b>${c!==y?y<c?'↑ ':'↓ ':''}${fp(p+D)}</b>${x?` <small>${x}</small>`:''}`;e.style.transform=`translateY(${(c-22).toFixed(1)}px)`;e.y=c;if(e.h!==h){e.h=h;e.innerHTML=`<span>${h}</span>`;e.setAttribute('aria-label',t);e.setAttribute('aria-valuenow',+(p+D).toFixed(dp()));e.setAttribute('aria-valuetext',fp(p+D))}})}
  PO.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-po]');if(!b||gp||!geo||b.disabled)return;e.preventDefault();b.focus({preventScroll:true});gp={id:e.pointerId,k:b.dataset.po,d:e.clientY-b.y,b};gel={hi:geo.hi,lo:geo.lo};b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch{}});
  PO.addEventListener('pointermove',e=>{if(!gp||e.pointerId!==gp.id||!geo)return;ecrisP(gp.k,geo.prix(Math.max(8,Math.min(HP-40,e.clientY-gp.d)))-D);redessine()});
  const finP=e=>{if(!gp||e.pointerId!==gp.id)return;gp.b.classList.remove('on');gp=gel=null;redessine()};PO.addEventListener('pointerup',finP);PO.addEventListener('pointercancel',finP);PO.addEventListener('lostpointercapture',finP);
  PO.addEventListener('keydown',e=>{const b=e.target.closest('[data-po]'),d=e.key==='ArrowUp'?1:e.key==='ArrowDown'?-1:0;if(!b||!d||b.disabled)return;e.preventDefault();ecrisP(b.dataset.po,lisP(b.dataset.po)+d*Math.max(calc().N/(e.shiftKey?2:10),10**-dp()));redessine()});
- const applique=k=>{const n=reperes()[k];if(n==null)return;PL[k]=+n.toFixed(dp())-D;PL.change=1;redessine()};PO.addEventListener('click',e=>{const b=e.target.closest('[data-rep]');if(b)applique(b.dataset.rep)});
- /* Règle rejouée, refaite seulement quand une bougie se ferme */
- let rjK='',rjV=null;const passe=()=>{const k=[Q.m,Q.i,B.length,B[B.length-1][0],D].join();if(k!==rjK){rjK=k;rjV=K.rejoue(B.slice(0,-1))}return rjV};
- function plan(s,v){V.off=0;V.ech=null;EZ=null;const c=calc(),e=v?v.e:cours||B[B.length-1][4],n=K.niveaux(s,e,toutesZ(1),c.N),ar=x=>+x.toFixed(dp())-D;PL={s,e:ar(e),st:ar(v?v.st:n.st??e-s*c.N*1.5),tp:ar(v?v.tp:n.tp??e+s*c.N*3)};redessine();monte()}
  function planT(t){V.off=0;V.ech=null;EZ=null;vise=null;const sl=t.sa??t.st;PL={id:t.id,s:t.s,q:t.q,e:t.e-D,st:sl==null?null:sl-D,tp:t.tp==null?null:t.tp-D};PL.o=PL.st;redessine();monte()}
  const monte=()=>{const y=boite.getBoundingClientRect().top;if(y<0||y>innerHeight*.45)scrollTo({top:scrollY+y-70,behavior:calm()?'instant':'smooth'})};
  /* Chaque remarque renvoie à la carte dont elle vient */
  const lecon=id=>byId[id]?`<button type="button" class="lc" data-lc="${id}">${byId[id].b==='faits'?'Carte':'D’après '+esc(BOOKS[byId[id].b][1])} : <u>${esc(byId[id].t)}</u></button>`:'';
- function scen(s){const p=cours||B[B.length-1][4],c=K.scenario(s,p,toutesZ(1),calc().N),h=passe()[s],n=s>0?'Achat':'Vente';
-  const pa=h.n?`Rejouée sur les ${B.length} bougies chargées, cette règle aurait pris ${h.n} ${h.n>1?'trades':'trade'} : ${h.g} ${h.g>1?'gagnants':'gagnant'}, total ${sg(h.r,1)}R hors frais.${h.n<30?' C’est trop peu pour conclure.':''}`:'Cette règle n’a pris aucun trade terminé sur les bougies chargées.';
-  if(!c)return`<li><b>${n} sur zone</b><small>Il manque une zone ${s>0?'sous':'au-dessus du'} ${s>0?'le prix':'prix'}, ou une zone à viser.</small></li>`;
-  return`<li><b>${n} sur zone${c.r<1?', peu de place':''}</b><small>Si le prix revient sur ${esc(laZ(c.zone))} : entrée ${fp(c.e)}, SL ${fp(c.st)} derrière la zone, TP ${fp(c.tp)} avant ${esc(laZ(c.cible))}. Le TP vise ${auR(c.r)} fois le risque.</small><small>${pa}</small>${lecon(h.n<30?'quant-preuve':h.r<=0?'tharp-esperance':'orb-refait')}<button type="button" data-sc="${s}">Essayer sur le graphique</button></li>`}
  const plV={};const met=(id,h)=>{if(plV[id]!==h){plV[id]=h;$(id).innerHTML=h}};
  function peinsPlan(){const n=B.length>30,t=n&&ouvT(),bt=(k,x,c='')=>`<button type="button" data-pl="${k}"${c}>${x}</button>`;
-  met('gPlB',!n?'':EZ?bt('zok','Garder cette zone',' class="fort"')+bt('zx',(Q.z[Q.m]||[]).some(q=>q.id===EZ.id)?'Supprimer':'Annuler'):PL?(PL.id?bt('tok','Noter dans mon journal',PL.change?' class="fort"':' disabled'):bt('pok','Préparer cet ordre',' class="fort"'))+bt('px','Fermer'):bt('z','Tracer une zone')+bt('zm','Zones du marché',` aria-pressed="${Q.zm}"`)+(t?bt('t','Comparer mon trade en cours'):'')+bt('a','Essayer un achat')+bt('v','Essayer une vente'));
+  met('gPlB',!n?'':EZ?bt('zok','Garder cette zone',' class="fort"')+bt('zx',(Q.z[Q.m]||[]).some(q=>q.id===EZ.id)?'Supprimer':'Annuler'):PL?bt('tok','Noter dans mon journal',PL.change?' class="fort"':' disabled')+(PL.st==null?bt('sl','Ajouter un SL'):'')+(PL.tp==null?bt('tp','Ajouter un TP'):'')+bt('px','Fermer'):bt('z','Tracer une zone')+bt('zm','Zones du marché',` aria-pressed="${Q.zm}"`)+(t?bt('t','Comparer mon trade en cours'):''));
   if(gp)return;
-  met('gPlT',!n?'':EZ?'<p class="note">Glisse « Haut » et « Bas » pour régler la zone, ou « Ma zone » pour la déplacer.</p>':PL?`<p class="note">Glisse les étiquettes sur le graphique. ${PL.id?'L’entrée est celle de ton trade. ':''}Les repères bleus viennent des zones : touche-les pour les reprendre. Ils changent avec la durée des bougies, ici ${DUREES.find(d=>d[0]===Q.i)[1]}.${PL.id?' Rien ne change dans Vantage : modifie aussi l’ordre là-bas.':''}</p><ul>${avis().map(q=>`<li class="${q.k}"><b>${esc(q.t)}</b><small>${esc(q.d)}</small>${q.b!=null&&Math.abs(q.b-(PL[q.niv]??1/0)-D)>10**-dp()/2?`<button type="button" data-rep="${q.niv}">Mettre le ${q.niv==='st'?'SL':'TP'} à ${fp(q.b)}</button>`:''}${lecon(q.c)}</li>`).join('')}</ul>`
-   :mesZ().map(q=>`<button type="button" class="zl" data-ze="${esc(q.id)}"><span>Ma zone</span><b>${entre(q)}</b><em>Modifier</em></button>`).join(''));
-  $('gSc').hidden=!n||!!EZ||!!PL;if(!$('gSc').hidden&&$('gSc').open&&!(Date.now()-scT<4000&&scQ===Q.m+Q.i)){scT=Date.now();scQ=Q.m+Q.i;met('gScL',scen(1)+scen(-1))}}
- let scT=0,scQ='';$('gSc').addEventListener('toggle',()=>{scT=0;if(B.length>30)peinsPlan()});
- $('gPl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const {pl:k,ze,rep,sc,lc}=b.dataset;if(lc)return montrer(lc,b);if(rep)return applique(rep);if(sc){const c=K.scenario(+sc,cours||B[B.length-1][4],toutesZ(1),calc().N);if(c)plan(+sc,c);return}
+  met('gPlT',!n?'':EZ?'<p class="note">Glisse « Haut » et « Bas » pour régler la zone, ou « Ma zone » pour la déplacer.</p>':PL?`<p class="note">Glisse les étiquettes sur le graphique. L’entrée est celle de ton trade. Rien ne change dans Vantage : modifie aussi l’ordre là-bas.</p><ul>${avis().map(q=>`<li class="${q.k}"><b>${esc(q.t)}</b><small>${esc(q.d)}</small>${lecon(q.c)}</li>`).join('')}</ul>`
+   :mesZ().map(q=>`<button type="button" class="zl" data-ze="${esc(q.id)}"><span>Ma zone</span><b>${entre(q)}</b><em>Modifier</em></button>`).join(''))}
+ $('gPl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const {pl:k,ze,lc}=b.dataset;if(lc)return montrer(lc,b);
   if(ze){EZ={...Q.z[Q.m].find(q=>q.id===ze)};V.off=0;V.ech=null}
   if(k==='z'){const A=calc().N,p=(geo.hi+geo.lo)/2-D;PL=null;V.ech=null;EZ={id:Date.now().toString(36),b:p-A/2,h:p+A/2}}
   if(k==='zok'){Q.z[Q.m]=(Q.z[Q.m]||[]).filter(q=>q.id!==EZ.id).concat({id:EZ.id,b:+EZ.b.toFixed(6),h:+EZ.h.toFixed(6)}).slice(-12);EZ=null;garde();evenements()}
   if(k==='zx'){Q.z[Q.m]=(Q.z[Q.m]||[]).filter(q=>q.id!==EZ.id);EZ=null;garde();evenements()}
-  if(k==='zm'){Q.zm=!Q.zm;scT=0;garde()}if(k==='a'||k==='v')return plan(k==='a'?1:-1);if(k==='t'){const t=ouvT();if(t)planT(t);return}if(k==='px')PL=null;
+  if(k==='zm'){Q.zm=!Q.zm;garde()}if(k==='sl'||k==='tp'){ecrisP(k==='sl'?'st':'tp',(geo.hi+3*((k==='sl')===(PL.s>0)?geo.lo:geo.hi)+(geo.lo))/5-D)} // au quart de l'écran, à glisser ensuite
+  if(k==='t'){const t=ouvT();if(t)planT(t);return}if(k==='px')PL=null;
   if(k==='tok'){const t=monT(),f=v=>v==null?null:+(v+D).toFixed(6);if(t)regler(t.id,f(PL.st),f(PL.tp));PL=null;evenements()}
-  if(k==='pok'){const f=v=>+(v+D).toFixed(dp()),e=f(PL.e),d=Math.abs(e-f(PL.st));preparer(PL.s,infoM(),{e,ds:+d.toFixed(dp()),o:+(Math.abs(f(PL.tp)-e)/d).toFixed(2)});return}
   redessine()});
 
  /* --- Prix, état, carnet --- */
