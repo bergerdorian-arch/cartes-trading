@@ -53,6 +53,27 @@ const CALCULS=(()=>{
   const R=[];for(const g of G.sort((a,z)=>z.v-a.v)){const m=(g.b+g.h)/2,d=Math.max(g.h-g.b,A*.3)/2,q={b:m-d,h:m+d,n:g.n,nom:g.nom||''};if(!R.some(x=>q.b<x.h+A*2&&q.h>x.b-A*2))R.push(q)}
   return R.sort((a,z)=>a.b-z.b)};
  const normale=b=>{const a=atr(b);return Math.max(a[a.length-1]||0,milieu(a.slice(-200)))};
+ /* ADX (Wilder) : force de la tendance, sans son sens. Rend [adx, di+, di−]. */
+ const adx=(b,n=14)=>{const t=ampl(b).slice(1),p=[],m=[];for(let i=1;i<b.length;i++){const u=b[i][2]-b[i-1][2],d=b[i-1][3]-b[i][3];p.push(u>d&&u>0?u:0);m.push(d>u&&d>0?d:0)}
+  const T=wilder(t,n),P=wilder(p,n),M=wilder(m,n),di=v=>v.map((x,i)=>x==null||!T[i]?null:100*x/T[i]),a=di(P),z=di(M),dx=a.map((x,i)=>x==null?null:x+z[i]?100*Math.abs(x-z[i])/(x+z[i]):0),k=dx.findIndex(x=>x!=null);
+  return k<0?[vide(b.length),vide(b.length),vide(b.length)]:[[null,...vide(k),...wilder(dx.slice(k),n)],[null,...a],[null,...z]]};
+ /* Carte d'accumulation : volume de chaque bougie réparti sur les prix qu'elle a traversés, en n rangées. Sortie : rangées {b, h, v, r part du maximum, p part du total}. */
+ const accumule=(b,n=25)=>{let hi=-1/0,lo=1/0;for(const x of b){hi=Math.max(hi,x[2]);lo=Math.min(lo,x[3])}const e=(hi-lo)/n;if(!(e>0))return null;const v=Array(n).fill(0);
+  for(const x of b){const l=x[2]-x[3],a=Math.min(n-1,Math.floor((x[3]-lo)/e)),z=Math.min(n-1,Math.floor((x[2]-lo)/e));for(let k=a;k<=z;k++)v[k]+=l>0?x[5]*Math.max(0,Math.min(x[2],lo+(k+1)*e)-Math.max(x[3],lo+k*e))/l:x[5]}
+  const t=v.reduce((a,x)=>a+x,0),m=Math.max(...v);return m>0?v.map((x,k)=>({b:lo+k*e,h:lo+(k+1)*e,v:x,r:x/m,p:x/t})):null};
+ /* Fibonacci, d'après la méthode publiée par dgtrd : un sommet ou un creux compte s'il dépasse les 5 bougies de chaque côté et si le prix a parcouru 3 fois l'amplitude normale (ATR 10) depuis le précédent.
+    Sortie : les derniers points {i, p, s 1 sommet, -1 creux}, qui alternent. Le dernier peut encore bouger. */
+ const pivots=(b,n=5,k=3)=>{const A=atr(b,10),r=[];const ext=(j,s)=>{const c=s>0?2:3,p=s*b[j][c];for(let q=1;q<=n;q++)if(s*b[j+q][c]>p||s*b[j-q][c]>=p)return false;return true};
+  for(let i=2*n;i<b.length;i++){const j=i-n,d=r[r.length-1];for(const s of[1,-1]){if(!ext(j,s))continue;const p=b[j][s>0?2:3];if(!d)r.push({i:j,p,s});else if(d.s===s){if(s*(p-d.p)>0)Object.assign(d,{i:j,p})}else if(A[i]!=null&&Math.abs(p-d.p)>k*A[i])r.push({i:j,p,s});else continue;break}}
+  return r};
+ const NIVEAUX=[-.618,0,.236,.382,.5,.618,.786,1,1.618];
+ /* Extension : la longueur de A à B, reportée depuis C. Repli : la longueur de B à C, reprise depuis B, comme dans le script. */
+ const fibo=(P,mode)=>{const [A,Z,C]=P.slice(-3);if(!C)return null;const s=C.p<Z.p?1:-1,ab=Math.abs(Z.p-A.p),bc=Math.abs(Z.p-C.p);return{A,B:Z,C,s,n:NIVEAUX.map(l=>[l,mode==='repli'?Z.p-s*bc*l:C.p+s*ab*l])}};
+ /* Points pivots de Fibonacci sur la période d'avant : 4 h jusqu'à 5 min par bougie, journée jusqu'à 45 min, semaine jusqu'à 4 h, mois pour un jour, trimestre pour une semaine */
+ const pivotsFib=(b,pas)=>{const cle=t=>{const {d,m}=ny(t),j=m>=1080?d+1:d,u=new Date((pas>=1440?Math.floor(t/J):j)*J);return pas<=5?j*6+Math.floor((m-1080+1440)%1440/240):pas<=45?j:pas<=240?Math.floor((j+3)/7):pas<=1440?u.getUTCFullYear()*12+u.getUTCMonth():Math.floor((u.getUTCFullYear()*12+u.getUTCMonth())/3)};
+  const n=b.length;if(!n)return null;const c=cle(b[n-1][0]);let i=n-1;while(i>=0&&cle(b[i][0])===c)i--;if(i<0)return null;const q=cle(b[i][0]),deb=i+1;let hi=-1/0,lo=1/0;const f=b[i][4];while(i>=0&&cle(b[i][0])===q){hi=Math.max(hi,b[i][2]);lo=Math.min(lo,b[i][3]);i--}
+  if(i<0)return null;const p=(hi+lo+f)/3,e=hi-lo;return{i:deb,n:[['P',p],...[.382,.618,1].flatMap((l,k)=>[['R'+(k+1),p+e*l],['S'+(k+1),p-e*l]])]}};
+ const TEMPS=[0,1,2,3,5,8,13,21,34,55,89];
  /* Queue de kangourou (Elder) : bougie au moins deux fois plus longue que les dix d'avant et 1,6 fois ses voisines, qui dépasse et revient dans son premier tiers */
  const kangourous=b=>{const r=[],L=b.map(x=>x[2]-x[3]);for(let i=10;i<b.length-2;i++){let m=0;for(let q=i-10;q<i;q++)m+=L[q]/10;const l=L[i],x=b[i];if(!m||l<2*m||l<1.6*L[i-1]||l<1.6*L[i+1])continue;
   const v=b.slice(i-5,i).concat([b[i+1]]),h=Math.max(...v.map(q=>q[2])),z=Math.min(...v.map(q=>q[3]));
@@ -66,7 +87,7 @@ const CALCULS=(()=>{
  const cloturesCME=h=>{const r=[];for(const x of h){const {d,m}=ny(x[0]);if(jcme(d)&&m===(COURTES.has(iso(d))?780:960))r.push({t:x[0]+36e5,p:x[4]})}return r};
  /* Semaines du lundi au dimanche, faites avec les bougies d'un jour : celles d'Hyperliquid commencent le jeudi */
  const semaines=b=>{const r=[];for(const x of b){const t=x[0]-((Math.floor(x[0]/J)+3)%7)*J,s=r[r.length-1];if(s&&s[0]===t){s[2]=Math.max(s[2],x[2]);s[3]=Math.min(s[3],x[3]);s[4]=x[4];s[5]+=x[5]}else r.push([t,...x.slice(1)])}return r};
- return{etatCME,cloturesCME,semaines,ny,utc,jourDe,etat,ANNONCES,FIN,mme,mms,canal,atr,rsi,macd,vwap,ouverture,fausses,kangourous,clotures,iso,zones,normale}
+ return{etatCME,cloturesCME,semaines,ny,utc,jourDe,etat,ANNONCES,FIN,mme,mms,canal,atr,rsi,macd,vwap,ouverture,fausses,kangourous,clotures,iso,zones,normale,adx,accumule,pivots,fibo,pivotsFib,TEMPS}
 })();
 
 function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,noter,billet,ecart,retour,regler,montant,part}){
@@ -110,12 +131,16 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   e9:['Moyenne 9','La tendance du jour','#82b1ff','aziz-moyennes','l'],e13:['Moyenne 13','Zone de valeur et filtre d’Elder','#c3a6ff','elder-impulse','l'],e20:['Moyenne 20','Les replis courts','#ffffff','','l'],e26:['Moyenne 26','L’autre bord de la zone de valeur','#e58cff','elder-valeur','l'],e50:['Moyenne 50','Les replis plus profonds','#b6f06a','','l'],
   m25:['Moyenne simple 25','Le grand sens, avec la 350','#4fc3ff','faith-filtre','l'],m350:['Moyenne simple 350','Au-dessus d’elle, la 25 autorise les achats','#a9b8ff','faith-filtre','l'],
   d20:['Canal de Donchian 20','L’entrée des Tortues, en bougies d’un jour','#9fe0c8','faith-cassure','l'],d10:['Canal de Donchian 10','La sortie des Tortues','#c9b0a0','faith-sortie','l'],
-  vol:['Volume','Les échanges sur Hyperliquid seulement','#a08c81','aziz-volume','b'],rsi:['RSI 14','Un mouvement qui s’essouffle','#82b1ff','','b'],macd:['MACD','Divergences et filtre d’Elder','#c3a6ff','elder-divergence','b'],atr:['ATR 20','L’amplitude normale, pour placer le stop','#5fdcb8','faith-2n','b']};
- const GR=[['Mes repères',['fausse','orb','veille','news','carnet','vwap']],['Intraday',['fausse','orb','veille','news','carnet','vwap','e20','rsi'],'5m'],['Tendance',['news','d20','e50','atr'],'1d'],['Tortues',['d20','d10','atr'],'1d'],['Elder',['fausse','kang','e13','e26','macd'],'1d'],['Grand sens',['m25','m350'],'1d'],['Tout',Object.keys(IND)],['Aucun',[]]];
+  acc:['Carte d’accumulation','D’après LuxAlgo : les prix où le plus de volume a été échangé','#4fd1b5','','r'],fib:['Fibonacci','D’après dgtrd : extension, repli ou points pivots, placés tout seuls','#ffb86b','','r'],
+  vol:['Volume','Les échanges sur Hyperliquid seulement','#a08c81','aziz-volume','b'],rsi:['RSI 14','Un mouvement qui s’essouffle','#82b1ff','','b'],macd:['MACD','Divergences et filtre d’Elder','#c3a6ff','elder-divergence','b'],atr:['ATR 20','L’amplitude normale, pour placer le stop','#5fdcb8','faith-2n','b'],adx:['ADX 14','La force de la tendance. Il ne dit pas si elle monte ou si elle baisse','#ffd27a','faith-etats','b']};
+ const GR=[['Mes repères',['fausse','orb','veille','news','carnet','vwap']],['Mes TradingView',['acc','fib','vwap','rsi','adx']],['Intraday',['fausse','orb','veille','news','carnet','vwap','e20','rsi'],'5m'],['Tendance',['news','d20','e50','atr'],'1d'],['Tortues',['d20','d10','atr'],'1d'],['Elder',['fausse','kang','e13','e26','macd'],'1d'],['Grand sens',['m25','m350'],'1d'],['Tout',Object.keys(IND)],['Aucun',[]]];
  const OR='#f2b632',FEU='#ff6a2e',DOUX='#c9ae9b',ENCRE='#fbeddb',FOND='#1c0f0c',TRAIT='#4a2f27';
  const CORPS={1:['#e9b13a','#a8731a','#ffe08d','#f3c868'],[-1]:['#e8541d','#9c2d08','#ff9a62','#f57a45']};
  const Q={m:'nq',i:'5m',ind:[...GR[0][1]],p:4,tout:false,...store.get('graphe')};if(!Q.d||typeof Q.d!=='object')Q.d={};for(const k in Q.d)if(!Number.isFinite(Q.d[k]?.o)||!Number.isFinite(Q.d[k]?.t))delete Q.d[k];delete Q.g;if(!Object.hasOwn(MARCHES,Q.m))Q.m='nq';
  if(!DUREES.some(d=>d[0]===Q.i))Q.i='5m';Q.ind=Object.keys(IND).filter(k=>Array.isArray(Q.ind)&&Q.ind.includes(k));if(!NIV[Q.p])Q.p=4;
+ /* Q.a[marché] : période de la carte {d début, f fin ou null pour maintenant}. Q.f : réglages de Fibonacci. Q.r : rangées de la carte. */
+ if(!Q.a||typeof Q.a!=='object')Q.a={};for(const k in Q.a)if(!Number.isFinite(Q.a[k]?.d))delete Q.a[k];if(![15,25,40].includes(Q.r))Q.r=25;if(!['ext','repli','pivots'].includes(Q.f?.m))Q.f={m:'ext',t:false};
+ if(!Q.v){Q.v=1;for(const k of['acc','fib'])if(!Q.ind.includes(k))Q.ind.push(k)}
  const garde=()=>store.set('graphe',Q),pas=()=>DUREES.find(d=>d[0]===Q.i)[2],src=()=>Q.i==='1w'?'1d':Q.i,psrc=()=>Q.i==='1w'?1440:pas(),long=()=>pas()>=1440,bon=k=>!(k==='orb'&&mc().h!=='ws'||k==='veille'&&mc().h==='crypto')&&(!IND[k][5]||IND[k][5].split(' ').includes(Q.i)),mis=k=>Q.ind.includes(k)&&bon(k);
  const nb=(x,d=dg())=>{const [e,f]=Math.abs(x).toFixed(d).split('.');return(x<0?'−':'')+e.replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f')+(f?','+f:'')},sg=(x,d)=>(x>0?'+':'')+nb(x,d);
  const z=x=>String(x).padStart(2,'0'),heure=t=>{const d=new Date(t);return d.getHours()+'\u00a0h'+(d.getMinutes()?'\u00a0'+z(d.getMinutes()):'')},JR='dim. lun. mar. mer. jeu. ven. sam.'.split(' '),MO='janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.'.split(' ');
@@ -183,7 +208,9 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   for(const k of['e9','e13','e20','e26','e50'])if(mis(k))L[k]=[K.mme(c,+k.slice(1))];
   for(const k of['m25','m350'])if(mis(k))L[k]=[K.mms(c,+k.slice(1))];
   for(const k of['d20','d10'])if(mis(k))L[k]=K.canal(B,+k.slice(1));
-  if(mis('rsi'))C.rsi=K.rsi(c);if(mis('macd'))C.macd=K.macd(c);
+  if(mis('rsi'))C.rsi=K.rsi(c);if(mis('macd'))C.macd=K.macd(c);if(mis('adx'))C.adx=K.adx(B);
+  if(mis('acc')){const n=B.length,q=Q.a[Q.m],i=q?Math.max(0,rang(q.d)):Math.max(0,n-200),z=q?.f?Math.max(0,rang(q.f)):n-1;if(z-i>=2)C.acc={i,z,vif:!q?.f,l:K.accumule(B.slice(i,z+1),Q.r)}}
+  if(mis('fib'))C.fib=Q.f.m==='pivots'?K.pivotsFib(B,pas()):K.fibo(K.pivots(B),Q.f.m);
   {const t=B.slice(0,-1);C.N=t.length>30?K.normale(t):0;C.z=C.N?K.zones(t,C.N):[]}if(bon('orb'))C.o=K.ouverture(B,pas());C.f=K.fausses(B,A);if(mis('kang'))C.k=K.kangourous(B);return C}
  const cle=m=>Object.keys(MARCHES).find(k=>MARCHES[k].re.test(m)),quandT=(d,h)=>new Date(`${d}T${h}`).getTime();
  /* o : écart entre le prix du courtier et celui de ce graphique. Sans lui, un contrat à échéance serait dessiné au mauvais endroit. */
@@ -236,7 +263,10 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   temps(a,fin,x);
   X.save();X.beginPath();X.rect(0,0,plot,HP);X.clip();
   /* zones : les siennes en bleu, celles du marché en beige */
-  for(const q of toutesZ()){const y1=Y(q.h),y2=Y(q.b);if(y2<0||y1>HP)continue;const k=q.id?'#82b1ff':DOUX;X.fillStyle=k;X.globalAlpha=q.id?.2:.11;X.fillRect(0,y1,plot,Math.max(2,y2-y1));X.globalAlpha=1;trait(0,y1,plot,y1,k+(q.id?'':'70'),1,q.id?[]:[2,4]);trait(0,y2,plot,y2,k+(q.id?'':'70'),1,q.id?[]:[2,4]);if(q!==EZ&&!PL)texte(nomZ(q),8,Math.max(8,Math.min(HP-60,y1-9)),k,'left','600 12px')}
+  for(const q of toutesZ()){const y1=Y(q.h),y2=Y(q.b);if(y2<0||y1>HP)continue;const k=q.id?'#82b1ff':DOUX;X.fillStyle=k;X.globalAlpha=q.id?.2:.11;X.fillRect(0,y1,plot,Math.max(2,y2-y1));X.globalAlpha=1;trait(0,y1,plot,y1,k+(q.id?'':'70'),1,q.id?[]:[2,4]);trait(0,y2,plot,y2,k+(q.id?'':'70'),1,q.id?[]:[2,4]);if(q!==EZ&&!PL&&(q.id||!c.acc))texte(nomZ(q),8,Math.max(8,Math.min(HP-60,y1-9)),k,'left','600 12px')}
+  /* carte d'accumulation : la chaleur sous les bougies, le profil au début de la période */
+  if(c.acc?.l){const {i,z,vif,l}=c.acc,x1=Math.max(0,x(i)-bw/2),x2=vif?plot:Math.min(plot,x(z)+bw/2);if(x2>x1){const top=l.reduce((a,q)=>q.v>a.v?q:a);for(const q of l){const y1=Y(q.h),e=Math.max(1,Y(q.b)-y1),[k,o]=teinte(q.r);X.fillStyle=k;X.globalAlpha=o;X.fillRect(x1,y1,x2-x1,e);X.globalAlpha=.42;X.fillRect(x1,y1+.5,Math.max(1,q.r*Math.min(66,(x2-x1)*.4)),Math.max(1,e-1))}X.globalAlpha=1;const y=Y((top.b+top.h)/2);trait(x1,y,x2,y,IND.acc[2],1.6)}
+   for(const [t,q] of[['Début',i],...(vif?[]:[['Fin',z]])]){const u=x(q);if(Q.a[Q.m]&&u>0&&u<plot){trait(u,0,u,HP,IND.acc[2]+'90',1,[3,3]);texte(t,Math.max(20,Math.min(plot-20,u)),HP-62,IND.acc[2],'center','600 12px')}}}
   /* carnet, au bord droit */
   if(mis('carnet')&&V.off<=0){const L=[0,1,2,3,4].map(k=>[pal(k),k===Q.p&&carnet||profil[k]]).filter(q=>q[1]),px=s=>Math.abs(Y(0)-Y(s)),[s,cc]=L.find(q=>px(q[0])>=4)||L[L.length-1]||[];if(cc){const dans=cc.a.concat(cc.v).filter(q=>q[0]>lo&&q[0]<hi),m=Math.max(...dans.map(q=>q[1]),1e-9),h=Math.max(1.5,Math.min(14,px(s)*.8));for(const [l,k] of[[cc.a,OR],[cc.v,FEU]])for(const [p,s] of l){const w=s/m*64;X.fillStyle=k;X.globalAlpha=.34;X.fillRect(plot-w,Y(p)-h/2,w,h)}X.globalAlpha=1}}
   /* annonces */
@@ -250,6 +280,12 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   const w=Math.max(1,Math.min(bw*.76,bw-1)),wm=Math.max(1,w*.15);
   for(let i=a;i<=fin;i++){const b=B[i],s=b[4]>=b[1]?1:-1,q=x(i),y1=Y(Math.max(b[1],b[4])),y2=Y(Math.min(b[1],b[4]));X.fillStyle=w<4?CORPS[s][0]:'#a08c81';X.fillRect(q-wm/2,Y(b[2]),wm,Y(b[3])-Y(b[2]));cylindre(q-w/2,w,y1,Math.max(1.5,y2-y1),s)}
   for(const k of['vwap','e9','e13','e20','e26','e50','m25','m350'])if(mis(k))for(const v of c.l[k])courbe(v,Y,IND[k][2],k==='vwap'?2.4:1.8,k[0]==='m'?[8,3]:[]);
+  /* Fibonacci */
+  let fibE=[];if(c.fib){const k=IND.fib[2],f=c.fib,x1=Math.max(0,x(Q.f.m==='pivots'?f.i:f.B.i)),N=[...f.n].sort((a,b)=>b[1]-a[1]);
+   if(Q.f.m!=='pivots'){trait(x(f.A.i),Y(f.A.p),x(f.B.i),Y(f.B.p),k+'b0',1.4,[4,4]);trait(x(f.B.i),Y(f.B.p),x(f.C.i),Y(f.C.p),k+'b0',1.4,[4,4]);
+    if(Q.f.t){const e=f.C.i-f.B.i;for(const t of K.TEMPS){const u=x(f.B.i+e*t);if(u>0&&u<plot){trait(u,0,u,HP,'#4fc3ff70',1,[2,5]);texte(String(t),u,HP-78,'#4fc3ff','center','600 12px')}}}
+    for(const [t,q] of[['A',f.A],['B',f.B],['C',f.C]])texte(t,x(q.i),Y(q.p)-q.s*11,k,'center','700 13px')}
+   for(const [l,p] of N){const y=Y(p);if(y<0||y>HP)continue;trait(x1,y,plot,y,k+(l===1||l===0||l==='P'?'':'a0'),l===1||l===0||l==='P'?1.8:1.2);fibE.push([typeof l==='number'?nb(l,3).replace(/,?0+$/,'')||'0':l,p,y])}}
   /* repères */
   const pris={};const marque=(i,s,t,k)=>{if(i<a||i>fin)return;const u=s>0?-1:1,j=pris[i+'/'+u]=(pris[i+'/'+u]||0)+1,y=Y(s>0?B[i][2]:B[i][3])+u*(15+(j-1)*21);X.fillStyle=k;X.beginPath();X.arc(x(i),y,9,0,7);X.fill();X.beginPath();X.moveTo(x(i)-4,y+(-u)*7.5);X.lineTo(x(i)+4,y-u*7.5);X.lineTo(x(i),y-u*13);X.fill();X.font='700 12px Onest,system-ui,sans-serif';X.textAlign='center';X.textBaseline='middle';X.fillStyle=FOND;X.fillText(t,x(i),y+.5)};
   if(mis('fausse'))for(const f of c.f)if(f.i>=a&&f.i<=fin){trait(x(f.i)-bw*5,Y(f.p),x(f.i)+bw/2,Y(f.p),IND.fausse[2],1.4);marque(f.i,f.s,'F',IND.fausse[2])}
@@ -268,6 +304,8 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
    const colle=p=>!t.ouv&&t.sortie!=null&&Math.abs(Y(p)-Y(t.sortie))<22;if(t.st!=null&&!colle(t.st))texte('SL',Math.max(4,Math.min(plot-34,x1+10)),Y(t.st)+(t.s>0?10:-10),'#ff8a82','left','600 12px');if(t.tp!=null&&!colle(t.tp))texte('TP',Math.max(4,Math.min(plot-34,x1+10)),Y(t.tp)+(t.s>0?-10:10),'#5fdcb8','left','600 12px');
    if(t.ouv)etq.push(t)}
   if(PL){const e=Y(PL.e+D);for(const [p,k] of[[PL.tp,'#5fdcb8'],[PL.st,'#ff8a82']])if(p!=null){const y=Y(p+D);X.fillStyle=k;X.globalAlpha=.1;X.fillRect(0,Math.min(e,y),plot,Math.abs(e-y));X.globalAlpha=1;trait(0,y,plot,y,k,2)}trait(0,e,plot,e,ENCRE,2)}
+  /* étiquettes de Fibonacci par-dessus les bougies, sans se marcher dessus */
+  {let py=-99;for(const [l,p,y] of fibE)if(y-py>=15&&y>8&&y<HP-6){texte(`${l}  ${nb(p)}`,plot-6,y-8,IND.fib[2],'right','600 12px');py=y}}
   X.restore();
   sousPanneaux(c,a,fin,x,w);
   /* sélection */
@@ -276,8 +314,9 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   /* dernier prix, avec le temps qui reste à la bougie */
   const d=B[n-1],y=Math.max(10,Math.min(HP-24,Y(d[4]))),m=d[4]>=d[1]?OR:FEU;if(Y(d[4])>0&&Y(d[4])<HP)trait(0,Y(d[4]),plot,Y(d[4]),m+'90',1,[2,3]);
   const reste=Math.max(0,d[0]+pas()*MN-Date.now());etiquette(nb(d[4]),y,m,FOND,etatR==='direct'&&!long()&&reste<pas()*MN?reste>=36e5?`${Math.floor(reste/36e5)}h${z(Math.floor(reste/MN)%60)}`:`${Math.floor(reste/MN)}:${z(Math.floor(reste/1000)%60)}`:'');
-  $('gFin').hidden=V.off<=0;legende(c);poignees(Y);peinsPlan()
+  $('gFin').hidden=V.off<=0;legende(c);poignees(Y);peinsOut(c);peinsPlan()
  }
+ const teinte=q=>q>=.53?['#4fd1b5',.06+.14*q]:q>.37?['#5b86c9',.1]:['#3b3f8f',.07];
  function temps(a,fin,x){
   const P=pas(),y=HT-BAS/2,p=[5,15,30,60,120,240,480].find(s=>s/P*V.bw>=62&&s>=P);let px=-99;
   for(let i=a;i<=fin;i++){const d=new Date(B[i][0]),av=B[i-1]&&new Date(B[i-1][0]);let t='';
@@ -292,6 +331,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
    if(k==='rsi'){const Y=ech(0,100);for(const q of[30,70])trait(0,Y(q),plot,Y(q),'#ffffff2e',1,[3,4]);courbe(c.rsi,Y,IND.rsi[2]);der=`RSI ${c.rsi[i]==null?'–':nb(c.rsi[i],0)}`}
    if(k==='atr'){const [l,u]=ext(c.A);courbe(c.A,ech(l-(u-l)*.1,u+(u-l)*.1),IND.atr[2]);der=`ATR ${c.A[i]==null?'–':nb(c.A[i],dg()||(c.A[i]<20?1:0))+mc().u}`}
    if(k==='macd'){const [l,u]=ext(...c.macd),Y=ech(Math.min(l,0),Math.max(u,0)),s=c.macd[2];for(let q=a;q<=fin;q++)if(s[q]!=null){X.fillStyle=s[q]>=0?'#a8731a':'#9c4a2a';X.fillRect(x(q)-w/2,Math.min(Y(0),Y(s[q])),w,Math.max(1,Math.abs(Y(s[q])-Y(0))))}courbe(c.macd[0],Y,IND.macd[2]);courbe(c.macd[1],Y,ENCRE,1.4,[4,3]);der=`MACD ${c.macd[0][i]==null?'–':nb(c.macd[0][i],dg()+1)}`}
+   if(k==='adx'){const [,u]=ext(...c.adx),Y=ech(0,Math.max(50,u));trait(0,Y(25),plot,Y(25),'#ffffff2e',1,[3,4]);courbe(c.adx[1],Y,'#5fdcb8',1.1);courbe(c.adx[2],Y,'#ff8a82',1.1);courbe(c.adx[0],Y,IND.adx[2],2);const v=c.adx[0][i];der=`ADX ${v==null?'–':nb(v,0)}`}
    X.restore();texte(der,8,y0+4,ENCRE,'left','600 12px')})}
  let legV='';function legende(c){const i=sel?Math.max(0,rang(sel)):B.length-1;let h='';
   if(sel&&B[i]?.[0]===sel){const b=B[i];h=`<b>${Q.i==='1w'?'Semaine du '+leJour(b[0]):Q.i==='1d'?leJour(b[0]):quand(b[0]).replace(/^à /,'')}</b> <span>ouverture ${nb(b[1])}</span> <span>haut ${nb(b[2])}</span> <span>bas ${nb(b[3])}</span> <span>clôture ${nb(b[4])}</span>`}
@@ -359,6 +399,17 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   if(k==='tok'){const t=monT(),f=v=>v==null?null:+(v+D).toFixed(6);if(t)regler(t.id,f(PL.st),f(PL.tp));PL=null;evenements()}
   redessine()});
 
+ /* --- Réglages de la carte d'accumulation et de Fibonacci --- */
+ let ancre='';const dateB=t=>long()?leJour(t):quand(t).replace(/^à /,'aujourd’hui à ');
+ function peinsOut(c){const ac=mis('acc'),fi=mis('fib');$('gOut').hidden=!ac&&!fi;if($('gOut').hidden)return;const bt=(k,t,on)=>`<button type="button" data-o="${k}"${on==null?'':` aria-pressed="${!!on}"`}>${t}</button>`;let h='';
+  if(ac){const q=c.acc,l=q?.l,m=l&&l.reduce((a,x)=>x.v>a.v?x:a),perso=Q.a[Q.m];h+=`<h2>Carte d’accumulation</h2><p class="note">${ancre?`Touche la bougie ${ancre==='d'?'du début':'de fin'} sur le graphique.`:l?`${perso?`Du ${esc(dateB(B[q.i][0]).replace(/^aujourd/,'jour même, aujourd'))}`:`Les ${q.z-q.i+1} dernières bougies`}${q.vif?perso?' à maintenant':'':` à ${esc(dateB(B[q.z][0]))}`}. Zone la plus échangée : <b>${fp(m.b)} à ${fp(m.h)}</b>, ${nb(m.p*100,0)}\u00a0% du volume.`:'Pas assez de bougies sur cette période.'}</p>
+   <div class="seg3">${bt('d','Choisir le début',ancre==='d')}${bt('f','Choisir la fin',ancre==='f')}${perso?bt('x','Tout remettre'):''}</div><div class="seg3" role="group" aria-label="Nombre de rangées">${[15,25,40].map(n=>bt('r'+n,n+' rangées',Q.r===n)).join('')}</div>`}
+  if(fi){const f=c.fib,p=Q.f.m==='pivots';h+=`<h2>Fibonacci</h2><div class="seg3" role="group" aria-label="Type">${[['ext','Extension'],['repli','Repli'],['pivots','Pivots']].map(([k,t])=>bt('m'+k,t,Q.f.m===k)).join('')}${p?'':bt('t','Zones de temps',Q.f.t)}</div><p class="note">${!f?p?'Pas assez de bougies pour la période d’avant.':'Pas encore trois points de retournement assez grands.':p?`Calculés sur ${pas()<=5?'les quatre heures':pas()<=45?'la journée':pas()<=240?'la semaine':pas()<=1440?'le mois':'le trimestre'} d’avant.`:`${Q.f.m==='ext'?'La longueur de A à B, reportée depuis C.':'Le mouvement de B à C, mesuré depuis B.'} Les points viennent des grands sommets et creux. C peut encore bouger.`}</p>`}
+  met('gOut',h)}
+ $('gOut').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.o;if(!k)return;if(k==='d'||k==='f')ancre=ancre===k?'':k;else if(k==='x'){delete Q.a[Q.m];ancre=''}else if(k==='t')Q.f.t=!Q.f.t;else if(k[0]==='r')Q.r=+k.slice(1);else Q.f.m=k.slice(1);C=null;garde();redessine();if(ancre)monte();requestAnimationFrame(()=>$('gOut').querySelector(`[data-o="${k}"]`)?.focus({preventScroll:true}))});
+ /* Une bougie touchée pendant le choix devient le début ou la fin. L'ordre se remet tout seul. */
+ function pose1(i){const q=Q.a[Q.m]||{d:B[Math.max(0,B.length-200)][0],f:null},t=B[i][0];if(ancre==='d')q.d=t;else q.f=i>=B.length-1?null:t;if(q.f&&q.f<q.d)[q.d,q.f]=[q.f,q.d];Q.a[Q.m]=q;ancre='';C=null;garde();redessine()}
+
  /* --- Prix, état, carnet --- */
  let prixV='';
  function peinsPrix(){const p=cours?nb(cours):'–',r=H[H.length-1],v=r&&cours?cours-r.p:null,k=p+v;if(k===prixV)return;prixV=k;peinsGrp();$('gPrix').textContent=p;const e=$('gVar');e.textContent=v==null?'':`${sg(v)+mc().u}, ${sg(v/r.p*100,2)}\u00a0%`;e.className=v>0?'or':v<0?'feu':'';$('gRef').textContent=v==null?'':mc().h==='crypto'?'sur 24 h':`depuis la clôture du ${leJour(r.t).replace(/^\S+ /,'')}`}
@@ -413,7 +464,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   $('gIG').innerHTML=GR.map(([t,l],i)=>`<button type="button" data-gr="${i}" aria-pressed="${l.length===Q.ind.length&&l.every(k=>Q.ind.includes(k))}">${esc(t)}</button>`).join('');
   $('gIL').innerHTML=Object.entries(IND).map(([k,[t,x,c,ca]])=>`<li><label><input type="checkbox" value="${k}"${Q.ind.includes(k)?' checked':''}><i style="background:${c}"></i><span><b>${esc(t)}</b><small>${esc(x+(bon(k)?'':'. Pas avec ce marché ou cette durée'))}</small></span></label>${ca?`<button type="button" data-gcarte="${ca}" aria-label="${esc('Lire la carte sur '+t)}">La carte</button>`:''}</li>`).join('')}
  let grpV='';function peinsGrp(){const h=NIV.map((_,k)=>`<button type="button" data-gg="${k}" aria-pressed="${k===Q.p}">${k===4?'Tout':cours?'±\u00a0'+nb(20*pal(k),dec(20*pal(k))):'…'}</button>`).join('');if(h!==grpV)$('gGrp').innerHTML=grpV=h;$('gUn').textContent=mc().u.trim()?`Distance au prix, en ${mc().u.trim()}`:'Distance au prix'}
- function vide(){vise=null;V.ech=null;D=calage();brut=[];B=[];C=null;sel=null;V.off=0;etatR='attente';plusVieux=false}
+ function vide(){vise=null;ancre='';V.ech=null;D=calage();brut=[];B=[];C=null;sel=null;V.off=0;etatR='attente';plusVieux=false}
  const montreD=()=>{const b=$('gDur').querySelector('[aria-pressed=true]');if(b)$('gDur').scrollLeft=b.offsetLeft-$('gDur').clientWidth/2+b.offsetWidth/2};
  function duree(i){if(i===Q.i)return;abo(aCours(),'unsubscribe');Q.i=i;vide();garde();const x=$('gDur').scrollLeft;reglages();$('gDur').scrollLeft=x;abo(aCours());peinsEtat();redessine();lire()}
  function bascule(m,i){if(m!==Q.m){PL=EZ=gel=null}if(actif){abo(aCours(),'unsubscribe');abo(aCarnet(),'unsubscribe')}Q.m=m;if(i)Q.i=i;jeton++;charge=false;vide();H=[];carnet=null;profil={};cours=0;okC='';prixV='';garde();apprends();if(!actif)return;reglages();montreD();abo(aCours());abo(aCarnet());peinsEtat();peinsCarnet(1);evenements();redessine();lire();lireHeures();lireProfil()}
@@ -473,11 +524,11 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
  cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!gl)return;pts.set(e.pointerId,e.offsetX);const v=[...pts.values()];
   if(v.length>1&&gl.ec){zoom(gl.bw*Math.max(20,Math.abs(v[0]-v[1]))/gl.ec/V.bw,(v[0]+v[1])/2);return}
   if(gl.ec)return;const d=e.offsetX-gl.x,h=gl.ech&&V.ech?e.offsetY-gl.y:0;if(!gl.m&&Math.abs(d)<6&&Math.abs(h)<6)return;gl.m=true;if(h){const q=h/(HP-78)*(gl.ech.hi-gl.ech.lo);V.ech={hi:gl.ech.hi+q,lo:gl.ech.lo+q}}V.off=Math.max(0,gl.off+d/V.bw);redessine()});
- const leve=e=>{if(!pts.delete(e.pointerId))return;if(e.type==='pointerup'&&gl&&!gl.m&&Math.abs(e.offsetY-gl.y)<10&&geo){const i=Math.round(geo.xr-(plot-e.offsetX)/V.bw);if(e.offsetX>plot||i<0||i>=B.length||B[i][0]===sel)sel=null;else sel=B[i][0];redessine()}
+ const leve=e=>{if(!pts.delete(e.pointerId))return;if(e.type==='pointerup'&&gl&&!gl.m&&Math.abs(e.offsetY-gl.y)<10&&geo){const i=Math.round(geo.xr-(plot-e.offsetX)/V.bw);if(ancre&&e.offsetX<=plot&&i>=0)pose1(Math.min(i,B.length-1));else if(e.offsetX>plot||i<0||i>=B.length||B[i][0]===sel)sel=null;else sel=B[i][0];redessine()}
   if(pts.size){const x=[...pts.values()][0];gl={x,y:0,off:V.off,m:true}}else gl=null};
  cv.addEventListener('pointerup',leve);cv.addEventListener('pointercancel',leve);
  cv.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();zoom(Math.exp(-e.deltaY/120),e.offsetX)}else if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();V.off=Math.max(0,V.off-e.deltaX/V.bw);redessine()}},{passive:false});
- cv.addEventListener('keydown',e=>{if(!B.length||!geo)return;const i=sel?rang(sel):geo.z;if(e.key==='ArrowLeft')choisis(sel?i-1:i);else if(e.key==='ArrowRight')choisis(i+1);else if(e.key==='+'||e.key==='=')zoom(1.35);else if(e.key==='-')zoom(1/1.35);else if(e.shiftKey&&(e.key==='ArrowUp'||e.key==='ArrowDown'))etire(e.key==='ArrowUp'?.8:1.25,geo);else if(e.key==='Escape')sel=null,V.ech=null,redessine();else return;e.preventDefault()});
+ cv.addEventListener('keydown',e=>{if(!B.length||!geo)return;const i=sel?rang(sel):geo.z;if(e.key==='Enter'&&ancre)pose1(i);else if(e.key==='ArrowLeft')choisis(sel?i-1:i);else if(e.key==='ArrowRight')choisis(i+1);else if(e.key==='+'||e.key==='=')zoom(1.35);else if(e.key==='-')zoom(1/1.35);else if(e.shiftKey&&(e.key==='ArrowUp'||e.key==='ArrowDown'))etire(e.key==='ArrowUp'?.8:1.25,geo);else if(e.key==='Escape')sel=null,V.ech=null,redessine();else return;e.preventDefault()});
 
  /* --- Vie de l'écran : tout s'arrête quand il n'est plus regardé --- */
  function marche(){if(!actif||document.hidden)return;if(!vu||Date.now()-vu>15000||etatR!=='direct')lire();lireHeures();ecoute();clearInterval(tPing);clearInterval(tSec);clearInterval(tPoll);clearInterval(tPro);lireProfil();tPro=setInterval(lireProfil,5000);
