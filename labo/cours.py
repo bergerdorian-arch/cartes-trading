@@ -1,7 +1,7 @@
 """Cours du labo, gardés dans le dossier donné, heure UTC.
 <marché>-1h.json et -1d.json : lignes [t, o, h, b, c, v]. <marché>-1m, -5m, -15m, -5s, -15s .bin : six colonnes de nombres à la suite.
 HistData.com (bougies d'une minute depuis 2010, et chaque prix acheteur et vendeur pour les bougies de 5 s), Yahoo Finance (contrats à terme, devises, et tout ce qui est récent), archives publiques de Binance (cryptos), Hyperliquid (cryptos, dernières heures).
-S'il est là, mt5.xz (prix du courtier de Dorian, voir outils/mt5.py) remplace HistData sur sa période, à partir de 5 minutes."""
+S'il est là, mt5.xz (prix du courtier de Dorian, voir outils/mt5.py, chiffré dans labo/mt5.enc) remplace HistData sur sa période, à partir de 5 minutes."""
 import sys,os,json,time,io,math,zipfile,lzma,datetime as dt,requests,numpy as np,pandas as pd
 DOS=sys.argv[1];os.makedirs(DOS,exist_ok=True);NOW=time.time()*1000;H=3600000;J=24*H;U=dt.timezone.utc;AN=dt.datetime.now(U)
 YF=dict(nq='NQ=F',es='ES=F',dj='YM=F',jp='NKD=F',ag='SI=F',cu='HG=F',pt='PL=F',pd='PA=F',cl='CL=F',bz='BZ=F',ng='NG=F',ho='HO=F',eu='EURUSD=X',gb='GBPUSD=X',jy='JPY=X');YF['or']='GC=F'
