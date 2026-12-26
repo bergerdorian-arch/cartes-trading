@@ -1,8 +1,8 @@
 /* Un cycle du labo : lire les cours, chercher de meilleurs réglages, tout contrôler, classer, résumer.
-   node labo/cycle.mjs <état précédent> <résultat> <dossier des cours>   (LABO_MIN = minutes de recherche) */
-import fs from 'fs';import * as M from './moteur.mjs';
-const [,,AV='labo.json',AP='labo.json',DOS='cours']=process.argv,MIN=+process.env.LABO_MIN||6,H=36e5,J=864e5,T0=Date.now(),NS=M.STRATS.length,NM=M.MARCHES.length;
-const ar=(x,d=3)=>+(+x).toFixed(d);
+   node labo/cycle.mjs <état précédent> <résultat> <dossier des cours>   (LABO_MIN = minutes par cycle, LABO_TOTAL = minutes pendant lesquelles les cycles s'enchaînent, PUBLIE=1 pour envoyer chaque cycle) */
+import fs from 'fs';import{execFileSync}from'child_process';import * as M from './moteur.mjs';
+const [,,AV='labo.json',AP='labo.json',DOS='cours']=process.argv,MIN=+process.env.LABO_MIN||6,H=36e5,J=864e5,DEP=Date.now(),NS=M.STRATS.length,NM=M.MARCHES.length;
+let T0=DEP;const ar=(x,d=3)=>+(+x).toFixed(d);
 let E={};try{E=JSON.parse(fs.readFileSync(AV,'utf8'))}catch{}
 if(E.v!==3)E={v:3,cyc:0,essais:0,gardes:0,C:{},h:[],ap:{},jo:[]};
 fs.mkdirSync(DOS,{recursive:true});
@@ -18,14 +18,16 @@ const pese=(s,k,v)=>1+Math.min(12,E.ap[s]?.[k]?.[v]||0),tirP=(s,k,l)=>{let t=0;f
 const neuf=s=>{const g={},d=dom(s);for(const k in d)g[k]=al()<.6?tirP(s,k,d[k]):tir(d[k]);return g},mute=(s,g)=>{const d=dom(s),r={...g},K=Object.keys(d).filter(k=>d[k].length>1);for(let n=1+(al()*2|0);n--;){const k=tir(K);r[k]=al()<.5?tirP(s,k,d[k]):tir(d[k])}return r};
 const id=(s,m,G)=>`${s}.${m}.${G}`,N=new Map(),noter=(s,m,G,g)=>{const d=D[m+g.i];if(!d)return-9;const c=id(s,m,G)+clef(g);let x=N.get(c);if(x===undefined)N.set(c,x=M.note(d,s,g,G));return x},solide=(s,m,G,g)=>{const a=noter(s,m,G,g);if(a<-5)return a;const v=M.voisins(s,g).map(q=>Math.max(-1,noter(s,m,G,q)));return a*.5+.5*(v.reduce((x,y)=>x+y,0)/v.length)};
 const cel=[];for(let s=0;s<NS;s++)for(let m=0;m<NM;m++)for(const G of[2,3])cel.push([s,m,G]);
+const TOTAL=(+process.env.LABO_TOTAL||0)*6e4;
+for(;;){T0=Date.now();const deja=N.size;
 const jo=[];let essais=0,gardes=0;const FIN=Date.now()+MIN*6e4;
 /* Les cours ont avancé : on renote les versions en place avant de chercher mieux */
 for(const[s,m,G]of cel){const c=E.C[id(s,m,G)];if(c)c.no=solide(s,m,G,c.g)}
-for(let tour=0;Date.now()<FIN&&tour<4000;tour++){for(const[s,m,G]of cel){if(Date.now()>FIN)break;const k=id(s,m,G),c=E.C[k],x=al(),au=x>.75&&E.C[id(s,al()*NM|0,G)];const g=c&&x<.5?mute(s,c.g):au?{...au.g}:neuf(s);if(!D[m+g.i])continue;const a=noter(s,m,G,g);if(c&&a<=c.no)continue;const v=solide(s,m,G,g);
+for(let tour=0;Date.now()<FIN&&tour<1e6;tour++){for(const[s,m,G]of cel){if(Date.now()>FIN)break;const k=id(s,m,G),c=E.C[k],x=al(),au=x>.75&&E.C[id(s,al()*NM|0,G)];const g=c&&x<.5?mute(s,c.g):au?{...au.g}:neuf(s);if(!D[m+g.i])continue;const a=noter(s,m,G,g);if(c&&a<=c.no)continue;const v=solide(s,m,G,g);
   if(!c||v>c.no+.01){if(c&&c.no>-5){gardes++;const q=Object.keys(g).filter(z=>g[z]!==c.g[z]);for(const z of q){const a=(E.ap[s]??={})[z]??={};a[g[z]]=(a[g[z]]||0)+1}if(v>0)jo.push([s,m,G,ar(c.no,2),ar(v,2),au?'c':x<.5?'m':'n'])}
    E.C[k]={g,no:v,ne:T0,ev:(c?.ev||0)+1}}}
  for(const d of Object.values(D))for(const k of d.m.keys())if(k[0]==='S'&&d.m.size>500)d.m.delete(k)}
-essais=N.size;
+essais=N.size-deja;if(N.size>7e6)N.clear();
 /* L'oubli : les vieilles habitudes pèsent moins, pour continuer d'explorer */
 for(const s in E.ap)for(const k in E.ap[s])for(const v in E.ap[s][k])if((E.ap[s][k][v]*=.9)<.05)delete E.ap[s][k][v];
 
@@ -47,12 +49,15 @@ const eff=[0,1,2].map(c=>M.MARCHES.map((_,m)=>{const d=D[m+'1h'];if(!d)return nu
 /* --- Résumé --- */
 E.cyc++;E.essais+=essais;E.gardes+=gardes;const bons=cx.filter(x=>'SAB'.includes(x.r)),val=cx.filter(x=>!x.non);
 const lettres=G=>{const a=Array(NS*NM).fill('.');for(const x of cx)if(x.G===G)a[x.s*NM+x.m]=x.r;return a.join('')},moy=l=>l.length?l.reduce((a,b)=>a+b,0)/l.length:0;
-const avant=E.h[E.h.length-1],h={t:T0,2:lettres(2),3:lettres(3),es:essais,ga:gardes,en:ar(moy(val.map(x=>x.en))),ct:ar(moy(val.map(x=>x.ev))),b10:ar(moy([...val].sort((a,b)=>b.en-a.en).slice(0,30).map(x=>x.ev)))};
+const avant=E.h[E.h.length-1],h={t:T0,n:E.cyc,2:lettres(2),3:lettres(3),es:essais,ga:gardes,en:ar(moy(val.map(x=>x.en))),ct:ar(moy(val.map(x=>x.ev))),b10:ar(moy([...val].sort((a,b)=>b.en-a.en).slice(0,30).map(x=>x.ev)))};
 const chg=[];if(avant)for(const G of[2,3])for(let i=0;i<NS*NM;i++){const a=avant[G]?.[i],b=h[G][i];if(a&&a!==b&&('SAB'.includes(a)||'SAB'.includes(b)))chg.push([i/NM|0,i%NM,G,a,b])}
 /* Combien de rangs S, A ou B le hasard donnerait à lui seul : au plus 15 % des couples testés, 5 % pour A, 2 % pour S */
-E.h=[...E.h,h].slice(-60);E.jo=[...jo.sort((a,b)=>b[4]-b[3]-a[4]+a[3]).slice(0,12).map(x=>[...x,T0]),...E.jo].slice(0,40);
+/* Une étape par heure dans la frise, la plus récente remplaçant les précédentes */
+if(avant&&Math.floor(avant.t/H)===Math.floor(T0/H)){h.es+=avant.es;h.ga+=avant.ga;E.h.pop()}E.h=[...E.h,h].slice(-72);E.jo=[...jo.sort((a,b)=>b[4]-b[3]-a[4]+a[3]).slice(0,12).map(x=>[...x,T0]),...E.jo].slice(0,40);
 E.t=T0;E.strats=M.STRATS;E.marches=M.MARCHES.map(x=>x[1]);E.frais=M.MARCHES.map(x=>x[3]);E.R=cx;E.ct={faux,futur,val:val.length,tot:cx.length,p05:val.filter(x=>x.p<=.05).length,panne};
 E.nw={eff,parA:nw.map(x=>[x[0],ar(x[1]/(x[0]||1))]),parS:nwS.map(x=>[x[0],ar(x[1]/(x[0]||1)),x[2],ar(x[3]/(x[2]||1))]),suite:M.ANNONCES.filter(a=>a.t>T0-2*H).slice(0,5).map(a=>[a.t,a.n]),passe:ann.length};
 E.prof=M.MARCHES.map((_,m)=>['1h','1d'].map(i=>D[m+i]?.t[0]||0));E.ouv=ouv;E.chg=chg;E.bg=Object.values(D).reduce((a,d)=>a+d.n,0);
 fs.writeFileSync(AP,JSON.stringify(E));
 console.log(`Cycle ${E.cyc} : ${essais} essais, ${gardes} améliorations, ${val.length}/${cx.length} validés, rangs ${['S','A','B','C','D','E','×'].map(r=>r+cx.filter(x=>x.r===r).length).join(' ')}, p≤5 % : ${E.ct.p05}, désaccords ${faux}, futur ${futur}, pannes ${panne}, ${(fs.statSync(AP).size/1024).toFixed(0)} Ko, ${((Date.now()-T0)/1000).toFixed(0)} s, entraînement ${h.en} contrôle ${h.ct}`);
+if(process.env.PUBLIE)try{execFileSync('bash',['labo/publie.sh',AP],{stdio:'inherit'})}catch(e){console.log('envoi raté, le prochain cycle réessaiera')}
+if(Date.now()-DEP+(MIN+1)*6e4>TOTAL)break}
