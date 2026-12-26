@@ -40,6 +40,8 @@ jobs:
         continue-on-error: true
       - name: Reprendre où le cycle précédent s'est arrêté
         run: git fetch --depth 1 origin labo-donnees && git show FETCH_HEAD:labo.json > avant.json || echo '{}' > avant.json
+      - name: Idées de Claude (une fois par jour)
+        run: git fetch --depth 1 origin claude/idees-labo && git show FETCH_HEAD:idees.json > claude.json || echo '[]' > claude.json
       - uses: actions/cache@v4
         with:
           path: ia
@@ -59,4 +61,4 @@ jobs:
           LABO_MIN: 4
           LABO_TOTAL: 17
           PUBLIE: ${{ github.ref == 'refs/heads/main' && '1' || '' }}
-        run: node labo/cycle.mjs avant.json labo.json cours neuves.json
+        run: node labo/cycle.mjs avant.json labo.json cours neuves.json claude.json

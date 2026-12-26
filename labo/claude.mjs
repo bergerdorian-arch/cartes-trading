@@ -1,0 +1,27 @@
+/* Ce que Claude utilise une fois par jour (tâche programmée du projet, sans clé). Ses idées passent par la branche claude/idees-labo.
+   node labo/claude.mjs sante            le labo tourne-t-il ? (aucun résultat de stratégie)
+   node labo/claude.mjs notes            les briques et les notes d'entraînement, rien d'autre
+   node labo/claude.mjs ajoute <fichier> vérifie les idées, puis les envoie
+   Règle : ne jamais afficher ici un gain, un rang ou un capital de la période jamais vue. Claude ne pourrait plus proposer d'idées sans tricher. */
+import fs from 'fs';import{execFileSync}from'child_process';import{pathToFileURL}from'url';import{BRIQUES,DUREES,FORCES,valide,cle}from'./briques.mjs';
+export const BRANCHE='claude/idees-labo',PARJOUR=8;const STY=['swing','journée','scalping','ultra-rapide'];
+const git=(...a)=>execFileSync('git',a,{encoding:'utf8',maxBuffer:1e8,stdio:['pipe','pipe','ignore']}).trim(),lis=(b,f)=>{git('fetch','--depth','1','origin',b);return JSON.parse(git('show','FETCH_HEAD:'+f))};
+const dit=x=>x.c.map(([k,d,f])=>`${k}(${DUREES[d]},${FORCES[f]})`).join(' + ');
+export function sante(E,t=Date.now()){const m=Math.round((t-E.t)/6e4),c=E.ct||{},h=(E.h||[]).filter(x=>t-x.t<864e5),q=Object.values(E.idees||{}),l=[`Dernier cycle : n° ${E.cyc}, il y a ${m} min`,`Heures avec au moins un cycle sur les 24 dernières : ${h.length}`,`Réglages essayés sur 24 h : ${h.reduce((a,x)=>a+x.es,0)}`,`Couples contrôlés : ${c.tot}, avec assez de trades : ${c.val}`,`Calculs en désaccord : ${c.faux}, signaux qui trichent avec le futur : ${c.futur}`,`Cours en panne : ${c.panne?.length?JSON.stringify(c.panne):'aucun'}`,`Idées à l’essai : ${q.length}, dont ${q.filter(x=>x.o==='c').length} de Claude. Dernières idées de Qwen : ${E.tnv?`il y a ${Math.round((t-E.tnv)/36e5)} h`:'jamais'}`];
+ const a=[];if(m>180)a.push('aucun cycle depuis plus de 3 heures');if(h.length&&h.length<12&&E.h.length>=24)a.push('moins de 12 heures actives sur 24');if(c.faux)a.push('des calculs en désaccord');if(c.futur)a.push('des signaux trichent avec le futur');if(c.panne?.length)a.push('des cours en panne');if(E.idees&&!(t-E.tnv<216e5))a.push('Qwen n’a rien proposé depuis plus de 6 heures');
+ return[...l,a.length?`À REGARDER : ${a.join(' ; ')}`:'RAS'].join('\n')}
+export function notes(E){const q=Object.values(E.idees||{}),r=[`Briques (durées : ${DUREES.join(', ')} ; forces : ${FORCES.join(', ')}) :`,...Object.entries(BRIQUES).map(([k,b])=>` ${k}${b.sens?'':' (sans direction)'} : ${b.p}`)];
+ STY.forEach((n,s)=>{const l=q.filter(x=>x.no[s]!=null).sort((a,b)=>b.no[s]-a.no[s]),f=x=>` ${x.no[s].toFixed(2)}  ${x.o==='c'?'Claude':'Qwen'}  ${dit(x)}`;r.push(`\n${n} : ${l.length} idées notées à l’entraînement, plus haut = mieux`,...l.slice(0,12).map(f),...(l.length>18?[' …']:[]),...l.slice(12).slice(-6).map(f))});
+ r.push('\nMeilleures notes d’entraînement des autres stratégies, par style :');STY.forEach((n,s)=>{const b={};for(const[k,c]of Object.entries(E.C||{})){const[st,x]=k.split('.');if(+st===s&&x!=='11'&&c.no>(b[x]??-9))b[x]=c.no}r.push(` ${n} : ${Object.entries(b).sort((x,y)=>y[1]-x[1]).slice(0,5).map(([x,v])=>`${E.strats[x]} ${v.toFixed(2)}`).join(', ')||'rien'}`)});return r.join('\n')}
+/* Trie ce que Claude propose : renvoie [gardées, refus]. Format : {nom, pourquoi, style: 0 à 3, conditions: [{brique, duree, force}]} */
+export function filtre(l,E,deja=[],t=Date.now()){const vues=new Set([...Object.values(E.idees||{}),...deja].map(x=>cle(x.c)).concat(E.jetees||[])),ok=[],non=[];let reste=PARJOUR-deja.filter(x=>t-x.t<72e6).length;
+ for(const x of l){const v=valide(x),r=!v?'hors des règles':![0,1,2,3].includes(x.style)?'style inconnu':vues.has(cle(v.c))?'déjà essayée':reste<=0?`plus de ${PARJOUR} idées aujourd’hui`:'';if(r){non.push(`${x?.nom} : ${r}`);continue}vues.add(cle(v.c));reste--;ok.push({...v,st:x.style,t})}return[ok,non]}
+/* Relu par le cycle : le fichier vient d'une branche, on ne croit que ce qui passe la liste des briques */
+export const relit=l=>(Array.isArray(l)?l:[]).flatMap(x=>{try{const v=valide({nom:x.nom,pourquoi:x.pq,conditions:x.c.map(([b,d,f])=>({brique:b,duree:DUREES[d],force:FORCES[f]}))});return v&&[0,1,2,3].includes(x.st)&&+x.t>0?[{...v,st:x.st,t:+x.t}]:[]}catch{return[]}});
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){const[,,q,f]=process.argv,E=['sante','notes','ajoute'].includes(q)?lis('labo-donnees','labo.json'):null;
+ if(E&&q!=='sante'&&E.v!==4){console.log('Le nouveau labo n’est pas encore en ligne.');process.exit(1)}
+ if(q==='sante')console.log(sante(E));else if(q==='notes')console.log(notes(E));
+ else if(q==='ajoute'){const il=git('ls-remote','origin','refs/heads/'+BRANCHE),avant=il?relit(lis(BRANCHE,'idees.json')):[],parent=il?git('rev-parse','FETCH_HEAD'):'',[ok,non]=filtre(JSON.parse(fs.readFileSync(f,'utf8')),E,avant);non.forEach(x=>console.log('Refusée,',x));
+  if(ok.length){const w=(s,...a)=>execFileSync('git',a,{input:s,encoding:'utf8'}).trim(),b=w(JSON.stringify([...avant,...ok].slice(-200)),'hash-object','-w','--stdin'),a=w(`100644 blob ${b}\tidees.json\n`,'mktree'),c=git('commit-tree',a,...(parent?['-p',parent]:[]),'-m',`Idées de Claude : ${ok.length}`);execFileSync('git',['push','-q','origin',`${c}:refs/heads/${BRANCHE}`],{stdio:'inherit'})}
+  console.log(`${ok.length} idées envoyées.`);ok.forEach(x=>console.log(' -',STY[x.st],'|',x.nom,'|',x.pq,'|',dit(x)))}
+ else console.log('sante, notes ou ajoute <fichier>')}

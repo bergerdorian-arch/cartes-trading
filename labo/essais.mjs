@@ -1,6 +1,13 @@
 /* Vérifications du moteur sur des cours inventés : node labo/essais.mjs */
-import * as M from './moteur.mjs';import assert from 'assert';import{BRIQUES,valide}from'./briques.mjs';
+import * as M from './moteur.mjs';import assert from 'assert';import{BRIQUES,valide}from'./briques.mjs';import{entre,trie,duel}from'./idees.mjs';import{notes,sante,filtre,relit}from'./claude.mjs';
 {const K=Object.keys(BRIQUES);K.forEach((k,z)=>{for(let f=0;f<3;f++)M.IDEES[k+f]={nom:'Essai '+k,pq:'',c:[[k,(z+f)%3,f],...(BRIQUES[k].sens?[]:[['tendance',0,1]])]}});assert.equal(valide({nom:'Faux',conditions:[{brique:'process.exit',duree:'courte',force:'faible'},{brique:'pente',duree:'courte',force:'faible'}]}),null);assert(valide({nom:'Vrai essai',pourquoi:'<x>逢',conditions:[{brique:'pente',duree:'courte',force:'faible'},{brique:'compression',duree:'longue',force:'forte'}]}).pq==='X.')}
+
+/* Le carnet d'idées et ce que Claude a le droit de voir */
+{const i=(b,o)=>({nom:'Idée '+b,pq:'X.',c:[[b,0,0],['volume_fort',0,0]],st:1,t:1,...o}),E={v:4,cyc:3,t:Date.now(),C:{'1.11.0.2':{g:{n:'i2'},no:.1}},h:[],idees:{},jetees:[],inv:0,strats:M.STRATS,R:[{ev:.777,r:'S',fin:98765}],ct:{tot:1,val:1,faux:0,futur:0}};
+ assert.equal(entre(E,[i('pente'),i('pente'),i('serie')]),2);assert.equal(entre(E,[i('pente'),i('cassure')],'c'),1);assert.equal(E.idees.i3.o,'c');
+ E.idees.i1.no[1]=-.5;E.idees.i2.no[1]=-.9;E.idees.i3.no[1]=.2;for(const k in E.idees)E.idees[k].es=200;trie(E,2);assert.deepEqual(Object.keys(E.idees),['i2','i3']);assert.equal(entre(E,[i('pente')],'c'),0,'une idée jetée ne revient pas');
+ assert.deepEqual(duel(E),{q:[2,2,-.7,-.5],c:[1,1,.2,.2]});for(const t of[notes(E),sante(E)])assert(!/777|98765/.test(t),'Claude ne doit rien voir de la période de contrôle');
+ const p={nom:'Vraie idée',pourquoi:'x',style:1,conditions:[{brique:'avalement',duree:'courte',force:'faible'},{brique:'compression',duree:'courte',force:'faible'}]},[ok,non]=filtre([p,p,{...p,style:7},{nom:'a'}],E);assert.equal(ok.length,1);assert.equal(non.length,3);assert.deepEqual(relit(JSON.parse(JSON.stringify(ok))),ok);assert.deepEqual(relit([{nom:'Faux',c:[['process',0,0]],st:1,t:1},null]),[])}
 
 const al=M.alea(42),no=()=>{let s=0;for(let i=0;i<12;i++)s+=al();return s-6};
 const cours=(n,pas=36e5,der=0,t0=Date.UTC(2026,4,1))=>{let p=100;const b=[];for(let i=0;i<n;i++){const o=p*(1+no()*.0004),q=[o];for(let k=0;k<8;k++)q.push(p=q[q.length-1]*(1+der+no()*.0012));b.push([t0+i*pas,o,Math.max(...q),Math.min(...q),p,100+al()*100])}return b};
