@@ -6,12 +6,12 @@ const al=M.alea(42),no=()=>{let s=0;for(let i=0;i<12;i++)s+=al();return s-6};
 const cours=(n,pas=36e5,der=0,t0=Date.UTC(2026,4,1))=>{let p=100;const b=[];for(let i=0;i<n;i++){const o=p*(1+no()*.0004),q=[o];for(let k=0;k<8;k++)q.push(p=q[q.length-1]*(1+der+no()*.0012));b.push([t0+i*pas,o,Math.max(...q),Math.min(...q),p,100+al()*100])}return b};
 const b=cours(5000),D=M.serie(b,36e5,.0002),tir=l=>l[al()*l.length|0],gene=(s,st=1)=>{const G=M.genes(s,st),g={};for(const k in G)g[k]=tir(G[k]);return g};
 let nT=0;
-for(let s=0;s<M.STRATS.length;s++)for(let z=0;z<(s===11?200:25);z++){const g=gene(s),G=2+z%2,S=M.signaux(D,s,g),A=M.calculA(D,S,g,G),B=M.calculB(D,S,g,G),t=A.reduce((a,x)=>a+x.R,0);nT+=A.length;
+for(let s=0;s<M.STRATS.length;s++)for(let z=0;z<(s===11?200:25);z++){const g=gene(s),G=2+z%9,S=M.signaux(D,s,g),A=M.calculA(D,S,g,G),B=M.calculB(D,S,g,G),t=A.reduce((a,x)=>a+x.R,0);nT+=A.length;
  assert.equal(A.length,B.n,`${s} ${JSON.stringify(g)}`);assert(Math.abs(t-B.somme)<1e-6,'somme '+s);assert(M.dis(s,g).every(x=>x&&!/undefined|NaN/.test(x)));
  /* Le futur ne change jamais un signal passé */
  if(z<4||s===11&&z<120){const n=3100+(al()*900|0),D2=z%2?M.serie(b.slice(0,n),36e5,.0002):M.cache(D,n),S2=M.signaux(D2,s,g);for(let i=0;i<n;i++)assert.equal(S2[i],S[i],`futur visible : ${M.STRATS[s]} ${i}`)}}
 /* Mêmes contrôles en 5 secondes et en 1 minute */
-for(const[st,pas,ma]of[[2,6e4,120],[3,5e3,720]]){const K=M.serie(cours(9000,pas),pas,.00004,ma);for(let s=0;s<M.STRATS.length;s++)for(let z=0;z<8;z++){const g=gene(s,st),S=M.signaux(K,s,g),A=M.calculA(K,S,g,2),B=M.calculB(K,S,g,2);nT+=A.length;assert.equal(A.length,B.n);assert(Math.abs(A.reduce((a,x)=>a+x.R,0)-B.somme)<1e-6);assert(A.every(x=>x.j-x.i<=ma));const n=6100+(al()*900|0),S2=M.signaux(M.cache(K,n),s,g);for(let i=0;i<n;i++)assert.equal(S2[i],S[i],`futur visible ${s}`)}}
+for(const[st,pas,ma]of[[2,6e4,120],[3,5e3,720]]){const K=M.serie(cours(9000,pas),pas,.00004,ma);for(let s=0;s<M.STRATS.length;s++)for(let z=0;z<8;z++){const g=gene(s,st),S=M.signaux(K,s,g),A=M.calculA(K,S,g,2+z),B=M.calculB(K,S,g,2+z);nT+=A.length;assert.equal(A.length,B.n);assert(Math.abs(A.reduce((a,x)=>a+x.R,0)-B.somme)<1e-6);assert(A.every(x=>x.j-x.i<=ma));const n=6100+(al()*900|0),S2=M.signaux(M.cache(K,n),s,g);for(let i=0;i<n;i++)assert.equal(S2[i],S[i],`futur visible ${s}`)}}
 /* Trou dans les cours : rien ne le traverse */
 {const c=b.map((x,i)=>i<2500?x:[x[0]+400*864e5,x[1]*1.5,x[2]*1.5,x[3]*1.5,x[4]*1.5,x[5]]),K=M.serie(c,36e5,.0002);for(let s=0;s<M.STRATS.length;s++)for(let z=0;z<9;z++){const g=gene(s),l=M.calculA(K,M.signaux(K,s,g),g,3);assert(l.every(x=>x.i>=2500||x.j<2500))}
  const q=M.groupe(b,4*36e5);assert(q.every(x=>x[2]>=Math.max(x[1],x[4])&&x[3]<=Math.min(x[1],x[4])));assert.equal(q.length,1250)}
@@ -22,7 +22,7 @@ assert.equal(pr(un([[100,105,97,100]],1,2)),-1);                                
 assert.equal(pr(un([[100,100.5,99.5,100],[96,97,95,96]],1,2)),-2);                     // ouverture au-delà du stop : perte réelle
 assert.equal(pr(un([[100,100.5,99.5,100],[100,100.2,93.5,94]],-1,3)),3);
 /* Sur des cours sans tendance, rien ne doit battre le hasard */
-let p=[];for(let z=0;z<400;z++){const s=z%M.STRATS.length,g={...gene(s),d:0,f:0,h:0,c:0,c2:0},l=M.calculA(D,M.signaux(D,s,g),g,2+z%2,D.coupe);if(l.length>=30)p.push(M.hasard(D,g,2+z%2,l,al,100))}
+let p=[];for(let z=0;z<600;z++){const s=z%M.STRATS.length,g={...gene(s),d:0,f:0,h:0,c:0,c2:0},l=M.calculA(D,M.signaux(D,s,g),g,2+z%9,D.coupe);if(l.length>=30)p.push(M.hasard(D,g,2+z%9,l,al,100))}
 const f=p.filter(x=>x<=.05).length;assert(p.length>100&&f/p.length<.15,'trop de faux gagnants '+f+'/'+p.length);
 /* La formule rapide du hasard doit donner la même chose que les tirages */
 {const K=M.serie(cours(20000),36e5,.0002);let e=0,n=0;for(let z=0;z<60&&n<8;z++){const g={...gene(1+z%2),d:0,f:0,h:0,c:0},l=M.calculA(K,M.signaux(K,1+z%2,g),g,2,K.coupe);if(l.length<60||l.length>250)continue;const a=M.hasard(K,g,2,l,al,1500,false),b=M.hasard(K,g,2,l,al,1500,true);e+=a-b;n++}assert(n>3&&Math.abs(e/n)<.06,'hasard biaisé '+e/n)}
