@@ -1,26 +1,58 @@
-name: Essai
-on: {push: {branches: [labo-essai]}}
+name: Labo de stratégies
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['labo/**', '.github/workflows/labo.yml']
+permissions:
+  contents: write
+concurrency:
+  group: labo
 jobs:
-  cours:
+  cycle:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      MODELE: unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf
     steps:
       - uses: actions/checkout@v4
-      - run: pip -q install yfinance histdata requests beautifulsoup4 && time python3 labo/cours.py cours
+      - run: node labo/essais.mjs
+      - uses: actions/cache/restore@v4
+        with:
+          path: cours
+          key: cours3-${{ github.run_id }}
+          restore-keys: cours3-
+      - name: Cours
+        run: |
+          pip -q install yfinance histdata requests beautifulsoup4 && python3 labo/cours.py cours
+          echo "TRANCHE=$(date +%Y%m%d)-$(( $(date +%-H) / 4 ))" >> $GITHUB_ENV
       - uses: actions/cache/save@v4
-        with: {path: cours, key: 'essai-${{ github.run_id }}'}
-      - run: LABO_MIN=3 LABO_TOTAL=6 node labo/cycle.mjs rien.json labo.json cours; free -g
-      - run: gzip -9 -c labo.json | base64 -w 3000 | sed 's/^/RES /'
-  ia:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy: {matrix: {m: [Qwen/Qwen3-8B-GGUF/resolve/main/Qwen3-8B-Q4_K_M.gguf, unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf, unsloth/Qwen3.5-9B-GGUF/resolve/main/Qwen3.5-9B-Q4_K_M.gguf]}}
-    env: {GH_TOKEN: '${{ github.token }}'}
-    steps:
-      - uses: actions/checkout@v4
-      - run: |
-          u=$(curl -s -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=15" | jq -r '[.[].assets[]|select(.name|test("bin-ubuntu-x64\\.tar\\.gz$"))][0].browser_download_url')
-          mkdir -p ia && curl -sL "$u" | tar xz -C ia --strip-components 1; curl -sL -o ia/m.gguf https://huggingface.co/${{ matrix.m }}; ls -la ia/m.gguf
-          ia/llama-server -m ia/m.gguf -c 6144 -t 4 -np 1 --host 127.0.0.1 --port 8099 > ia.log 2>&1 &
-          for i in $(seq 60); do curl -sf http://127.0.0.1:8099/health && break; sleep 2; done
-          echo '{}' > e.json; node labo/ia.mjs e.json i.json 5 || true; tail -3 ia.log
+        with:
+          path: cours
+          key: cours3-${{ env.TRANCHE }}
+        continue-on-error: true
+      - name: Reprendre où le cycle précédent s'est arrêté
+        run: git fetch --depth 1 origin labo-donnees && git show FETCH_HEAD:labo.json > avant.json || echo '{}' > avant.json
+      - uses: actions/cache@v4
+        with:
+          path: ia
+          key: ia1-${{ env.MODELE }}
+      - name: L'IA cherche des idées (4 minutes)
+        continue-on-error: true
+        run: |
+          if [ ! -f ia/m.gguf ]; then
+            u=$(curl -s -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=15" | jq -r '[.[].assets[]|select(.name|test("bin-ubuntu-x64\\.tar\\.gz$"))][0].browser_download_url')
+            mkdir -p ia && curl -sfL "$u" | tar xz -C ia --strip-components 1 && curl -sfL -o ia/m.part "https://huggingface.co/$MODELE" && mv ia/m.part ia/m.gguf
+          fi
+          ia/llama-server -m ia/m.gguf -c 6144 -t 4 -np 1 --host 127.0.0.1 --port 8099 > ia.log 2>&1 & P=$!
+          for i in $(seq 60); do curl -sf http://127.0.0.1:8099/health > /dev/null && break; sleep 2; done
+          node labo/ia.mjs avant.json neuves.json 4; kill $P; tail -2 ia.log
+      - name: Enchaîner les cycles (16 minutes)
+        env:
+          LABO_MIN: 4
+          LABO_TOTAL: 17
+          PUBLIE: 1
+        run: node labo/cycle.mjs avant.json labo.json cours neuves.json

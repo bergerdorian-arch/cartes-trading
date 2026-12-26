@@ -42,6 +42,6 @@ export const texte=([k,d,f])=>BRIQUES[k].t(d,f);
 export function valide(x){try{const c=[];for(const y of x.conditions||[]){const d=DUREES.indexOf(y.duree),f=FORCES.indexOf(y.force);if(!Object.hasOwn(BRIQUES,y.brique)||d<0||f<0||c.some(z=>z[0]===y.brique))return null;c.push([y.brique,d,f])}
  if(c.length<2||c.length>4||!c.some(z=>BRIQUES[z[0]].sens)||c.filter(z=>BRIQUES[z[0]].h).length>1)return null;
  if([['tendance','contre_tendance'],['volume_fort','volume_faible'],['marche_agite','marche_calme'],['cassure','fausse_cassure'],['serie','serie_inverse'],['acceleration','essoufflement'],['cote_vwap','loin_vwap'],['veille_cassee','veille_rejetee']].some(p=>p.every(k=>c.some(z=>z[0]===k))))return null;
- const net=(s,n)=>String(s||'').normalize('NFC').replace(/[^\p{L}\p{N} ,.;:%()'’\-]/gu,' ').replace(/'/g,'’').replace(/\s+/g,' ').trim().slice(0,n),nom=net(x.nom,48),pq=net(x.pourquoi,180);
- return nom.length>3?{nom,pq,c}:null}catch{return null}}
+ const net=s=>String(s||'').normalize('NFC').replace(/[^\p{Script=Latin}\p{N} ,.;:%()'’\-]/gu,' ').replace(/'/g,'’').replace(/\s+/g,' ').trim(),coupe=(t,n)=>t.length<=n?t:t.slice(0,n).replace(/[ ,;:(]+\S*$/,'')+'…',nom=coupe(net(x.nom),48),pq=(t=>/[.…!?)]$/.test(t)||!t?t:t+(t.length>125?'…':'.'))(coupe(net(x.pourquoi),150));
+ const maj=t=>t&&t[0].toUpperCase()+t.slice(1);return nom.length>3?{nom:maj(nom),pq:maj(pq),c}:null}catch{return null}}
 export const cle=c=>[...c].map(x=>x.join('')).sort().join('+');

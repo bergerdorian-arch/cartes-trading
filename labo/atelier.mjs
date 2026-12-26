@@ -6,6 +6,8 @@ const D={};for(let m=0;m<NM;m++){const[k,,,fr]=M.MARCHES[m];for(const i of M.STY
 const id=(s,m,G)=>`${st}.${s}.${m}.${G}`,al=M.alea(sem),tir=l=>l[al()*l.length|0],clef=g=>Object.values(g).join('|'),N=new Map(),prix=new Map(); // prix : identifiant d'idée → meilleure note d'entraînement par marché
 /* Grandes séries : un coup d'œil sur les 50 000 dernières bougies d'entraînement suffit à écarter un réglage nettement perdant */
 const vite=(d,s,g,G)=>{if(d.n<=GROS)return;const q=d.court??=M.cache(d,d.coupe,d.coupe-5e4),t=M.stats(M.calculA(q,M.signaux(q,s,g),g,G));if(t.n>=30&&t.m+t.e<-.05)return Math.max(-1,t.m-.1)};
+/* L'annonce à moins de 12 h, s'il y en a une */
+const pres=(l,t)=>{let a=0,b=l.length;while(a<b){const m=a+b>>1;l[m].t+12*H<=t?a=m+1:b=m}return l[a]&&t>=l[a].t-12*H?l[a]:null};
 const purge=(m,dur)=>{for(const i of M.STYLES[st].i){const d=D[m+i];if(!d)continue;if(d.n>GROS||dur){const a=d.m.get('atr');d.m.clear();if(a)d.m.set('atr',a);if(d.court?.m.size>300)d.court.m.clear()}else for(const k of d.m.keys())if('SP'.includes(k[0])&&d.m.size>400)d.m.delete(k)}};
 parentPort.on('message',({C,ap,idees,min})=>{const T0=Date.now(),FIN=T0+min*6e4,jo=[];for(const k in M.IDEES)delete M.IDEES[k];Object.assign(M.IDEES,idees);const RE=Object.keys(idees).slice(-15);let gardes=0;const deja=N.size;
  for(const k in C){const s=+k.split('.')[1];if(s===11&&!idees[C[k].g.n])delete C[k]}
@@ -32,7 +34,7 @@ parentPort.on('message',({C,ap,idees,min})=>{const T0=Date.now(),FIN=T0+min*6e4,
   if(!non&&t.n<M.MINI)non=`Moins de ${M.MINI} trades sur la période de contrôle`;
   const p=non?1:M.hasard(d,c.g,G,L,al,400);let cap=1000,haut=1000,creux=0;const e=[1000];for(const x of L){cap*=Math.max(0,1+.01*x.R);haut=Math.max(haut,cap);creux=Math.max(creux,1-cap/haut);e.push(cap)}
   const pts=Math.min(20,e.length),eq=Array.from({length:pts},(_,i)=>Math.round(e[Math.round(i/(pts-1||1)*(e.length-1))]));
-  if(!non)for(const x of L){const a=ann.find(a=>x.t>=a.t-12*H&&x.t<a.t+12*H);if(a){nw[a.c][0]++;nw[a.c][1]+=x.R;nwS[s][0]++;nwS[s][1]+=x.R}else{nwS[s][2]++;nwS[s][3]+=x.R}}
+  if(!non)for(const x of L){const a=pres(ann,x.t);if(a){nw[a.c][0]++;nw[a.c][1]+=x.R;nwS[s][0]++;nwS[s][1]+=x.R}else{nwS[s][2]++;nwS[s][3]+=x.R}}
   const r=non?'×':M.rang(t,p),o=L.ouvert;if(o&&'SAB'.includes(r))ouv.push([st,s,m,G,o.d,ar(o.e,5),ar(o.st,5),ar(o.ob,5),o.t]);
   cx.push({st,s,m,G,r,n:t.n,w:ar(t.w),ev:ar(t.m),se:ar(t.e),p:ar(p,4),fin:Math.round(cap),cr:ar(creux),en:ar(en.m),nn:en.n,vn:vi.n,ve:ar(vi.m),dis:M.dis(s,c.g),eq,ne:c.ne,de:d.t[d.coupe],vs:c.ev,...(non?{non}:{})})}
   for(const i of M.STYLES[st].i)if(D[m+i])D[m+i].fin1=D[m+i].fin2=undefined;purge(m)}

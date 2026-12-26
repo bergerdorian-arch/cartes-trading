@@ -1,6 +1,6 @@
 /* Vérifications du moteur sur des cours inventés : node labo/essais.mjs */
 import * as M from './moteur.mjs';import assert from 'assert';import{BRIQUES,valide}from'./briques.mjs';
-{const K=Object.keys(BRIQUES);K.forEach((k,z)=>{for(let f=0;f<3;f++)M.IDEES[k+f]={nom:'Essai '+k,pq:'',c:[[k,(z+f)%3,f],...(BRIQUES[k].sens?[]:[['tendance',0,1]])]}});assert.equal(valide({nom:'Faux',conditions:[{brique:'process.exit',duree:'courte',force:'faible'},{brique:'pente',duree:'courte',force:'faible'}]}),null);assert(valide({nom:'Vrai essai',pourquoi:'<b>x</b>',conditions:[{brique:'pente',duree:'courte',force:'faible'},{brique:'compression',duree:'longue',force:'forte'}]}).pq===' b x /b '.replace('/',' ').replace(/\s+/g,' ').trim())}
+{const K=Object.keys(BRIQUES);K.forEach((k,z)=>{for(let f=0;f<3;f++)M.IDEES[k+f]={nom:'Essai '+k,pq:'',c:[[k,(z+f)%3,f],...(BRIQUES[k].sens?[]:[['tendance',0,1]])]}});assert.equal(valide({nom:'Faux',conditions:[{brique:'process.exit',duree:'courte',force:'faible'},{brique:'pente',duree:'courte',force:'faible'}]}),null);assert(valide({nom:'Vrai essai',pourquoi:'<x>逢',conditions:[{brique:'pente',duree:'courte',force:'faible'},{brique:'compression',duree:'longue',force:'forte'}]}).pq==='X.')}
 
 const al=M.alea(42),no=()=>{let s=0;for(let i=0;i<12;i++)s+=al();return s-6};
 const cours=(n,pas=36e5,der=0,t0=Date.UTC(2026,4,1))=>{let p=100;const b=[];for(let i=0;i<n;i++){const o=p*(1+no()*.0004),q=[o];for(let k=0;k<8;k++)q.push(p=q[q.length-1]*(1+der+no()*.0012));b.push([t0+i*pas,o,Math.max(...q),Math.min(...q),p,100+al()*100])}return b};
