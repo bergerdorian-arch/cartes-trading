@@ -1,7 +1,7 @@
 name: Labo de stratégies
 on:
   schedule:
-    - cron: '7 * * * *'
+    - cron: '7 */2 * * *' # toutes les 2 heures, pour rester léger sur les machines de GitHub
   workflow_dispatch:
   push:
     branches: [main, labo-essai] # labo-essai : tout tourne, rien n'est publié
