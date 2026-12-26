@@ -4,7 +4,7 @@ import{brique,texte}from'./briques.mjs';
 export const STRATS=['Cassure de l’ouverture','Cassure de canal','Fausse cassure','Retour au VWAP','Repli sur moyenne','Excès du RSI','Compression puis cassure','Réaction sur les niveaux','Mélange automatique','Bougie faible','Rendez-vous horaire','Idées de l’IA'];
 /* Les façons de trader. i : bougies utilisées ; s : stops possibles, en ATR. */
 export const STYLES=[{k:'swing',n:'Swing',i:['4h','1d'],s:[1,1.5,2,2.5,3]},{k:'jour',n:'Journée',i:['15m','1h'],s:[1,1.5,2,2.5,3]},{k:'scalp',n:'Scalping',i:['1m','5m'],s:[1.5,2,3,4,6]},{k:'vite',n:'Ultra-rapide',i:['5s','15s'],s:[4,8,15,25,40]}];
-export const OBJECTIFS=[2,3];
+export const OBJECTIFS=[2,3,4,5,6,7,8,9,10];
 /* Durée d'une bougie en ms, bougies au plus par trade : un trade de la journée est fermé en 24 h, un scalp en 8 h, un ultra-rapide en 1 h */
 export const PAS={'5s':[5e3,720],'15s':[15e3,240],'1m':[6e4,120],'5m':[3e5,96],'15m':[9e5,96],'1h':[36e5,24],'4h':[144e5,180],'1d':[864e5,120]};
 /* Idées de l'IA en cours d'essai : identifiant → {nom, pq, c} */
@@ -106,7 +106,7 @@ export function calculA(D,S,g,G,de=0,a=D.n){const A=atr(D),r=[];let i=Math.max(d
  while(i<a-1){if(!S[i]){i++;continue}const d=S[i],e=D.o[i+1],q=g.s*A[i],st=e-d*q,ob=e+d*q*G;let j=i+1,R=null;
   for(;j<a;j++){if(j>i+1&&d*(D.o[j]-st)<=0){R=d*(D.o[j]-e)/q;break}if(d>0?D.l[j]<=st:D.h[j]>=st){R=-1;break}if(d>0?D.h[j]>=ob:D.l[j]<=ob){R=G;break}if(j-i>=D.maxi){R=d*(D.c[j]-e)/q;break}}
   if(R===null){r.ouvert={d,e,st,ob,t:D.t[i+1],q};break}
-  r.push({i,j,d,t:D.t[i+1],R:R-(D.frais+PORTAGE*(j-i)*D.pas/J)*e/q});i=j}
+  r.push({i,j,d,t:D.t[i+1],b:R===G?1:0,R:R-(D.frais+PORTAGE*(j-i)*D.pas/J)*e/q});i=j}
  return r}
 /* ----- Second calcul, écrit autrement : on cherche séparément la date du stop et celle de l'objectif, puis on compare. ----- */
 export function calculB(D,S,g,G,de=0,a=D.n){const A=atr(D),liste=[];for(let i=de;i<a-1;i++)if(S[i])liste.push(i);let libre=0,n=0,somme=0;

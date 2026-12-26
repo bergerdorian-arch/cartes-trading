@@ -12,6 +12,6 @@ Positions des fonds (écran Terminal) : rapports COT publics de la CFTC, publicr
 
 Police IBM Plex Sans Condensed (Terminal sur grand écran) sous licence SIL Open Font License (plexc-LICENSE.txt).
 
-Labo de stratégies : le dossier labo/ rejoue des stratégies en cycles enchaînés sur des cours publics (MetaTrader, HistData.com, Yahoo Finance, archives de Binance, Hyperliquid pour les dernières heures des cryptos), sur les machines de GitHub. Les résultats sont des simulations, rangées dans la branche labo-donnees. Aucun ordre réel, aucune donnée personnelle. `node labo/essais.mjs` vérifie le moteur.
+Labo de stratégies : le dossier labo/ rejoue des stratégies en cycles enchaînés sur des cours publics (MetaTrader, HistData.com, Yahoo Finance, archives de Binance, Hyperliquid pour les dernières heures des cryptos), sur les machines de GitHub. Les résultats sont des simulations, rangées dans la branche labo-donnees. Aucun ordre réel, aucune donnée personnelle. `node labo/essais.mjs` vérifie le moteur. L'agent Croisement (labo/mix.mjs) mélange les stratégies les mieux notées à l'entraînement et compare le mélange à la meilleure seule.
 
 Une IA libre (Qwen3.5-4B, licence Apache 2.0) propose des idées de stratégies. Elle tourne sur la même machine, choisit dans une liste fermée de briques et ne voit jamais la période de contrôle.
