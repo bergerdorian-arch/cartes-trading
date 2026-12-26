@@ -120,7 +120,8 @@ export const stats=l=>{const n=l.length;if(!n)return{n:0,m:0,e:0,w:0};let s=0,q=
 /* Note d'entraînement, jamais sur la période de contrôle : gain moyen prudent, tiré vers la plus faible des trois tranches de temps.
    Il faut assez de trades pour qu'il en reste une quarantaine à contrôler. */
 export const ASSEZ=100;
-export function note(D,s,g,G){const l=calculA(D,signaux(D,s,g),g,G,0,D.coupe),n=l.length;if(n<ASSEZ)return-9+n/ASSEZ;const t=stats(l),b=[0,1,2].map(k=>stats(l.slice(k*n/3|0,(k+1)*n/3|0)).m);return Math.min(...b)*.5+(t.m-1.5*t.e)*.5}
+export const note=(D,s,g,G)=>noteT(calculA(D,signaux(D,s,g),g,G,0,D.coupe));
+export function noteT(l){const n=l.length;if(n<ASSEZ)return-9+n/ASSEZ;const t=stats(l),b=[0,1,2].map(k=>stats(l.slice(k*n/3|0,(k+1)*n/3|0)).m);return Math.min(...b)*.5+(t.m-1.5*t.e)*.5}
 /* Réglages voisins : une bonne idée ne s'effondre pas quand on bouge un peu un curseur */
 export function voisins(s,g){const r=[],st=STYLES.findIndex(x=>x.i.includes(g.i)),d=genes(s,st)||{};if(s===8||s===11)delete d.n;for(const k of['n','k','s']){const l=d[k];if(!l)continue;const i=l.indexOf(g[k]);for(const j of[i-1,i+1])if(l[j]!==undefined)r.push({...g,[k]:l[j]})}return r}
 /* Part de tirages au hasard (mêmes sens, même stop, mêmes frais, entrées à des heures quelconques) qui font au moins aussi bien.

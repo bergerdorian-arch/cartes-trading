@@ -1,5 +1,5 @@
 /* Un atelier par style (swing, journée, scalping, ultra-rapide) : ils cherchent en même temps, chacun sur son cœur de processeur. */
-import fs from 'fs';import{parentPort,workerData}from'worker_threads';import * as M from './moteur.mjs';
+import fs from 'fs';import{parentPort,workerData}from'worker_threads';import * as M from './moteur.mjs';import{croise,equipe}from'./mix.mjs';
 const{st,DOS,sem}=workerData,H=36e5,J=864e5,NM=M.MARCHES.length,NS=M.STRATS.length,GROS=6e4,ar=(x,d=3)=>+(+x).toFixed(d);
 const json=f=>{try{return JSON.parse(fs.readFileSync(`${DOS}/${f}.json`,'utf8'))}catch{return[]}},bin=f=>{try{const b=fs.readFileSync(`${DOS}/${f}.bin`),n=b.length/48|0,a=new Float64Array(b.buffer.slice(b.byteOffset,b.byteOffset+n*48));return{length:n,col:[0,1,2,3,4,5].map(k=>a.slice(k*n,k*n+n))}}catch{return[]}};
 const D={};for(let m=0;m<NM;m++){const[k,,,fr]=M.MARCHES[m];for(const i of M.STYLES[st].i){const[p,mx]=M.PAS[i],b=i==='1h'||i==='1d'?json(`${k}-${i}`):i==='4h'?M.groupe(json(k+'-1h'),p).filter(x=>x[0]+p<=Date.now()):bin(`${k}-${i}`);if(b.length>1200)D[m+i]=M.serie(b,p,fr,mx)}}
@@ -27,19 +27,23 @@ parentPort.on('message',({C,ap,idees,min})=>{const T0=Date.now(),FIN=T0+min*6e4,
  /* L'oubli : les vieilles habitudes pèsent moins, pour continuer d'explorer */
  for(const s in ap)for(const k in ap[s])for(const v in ap[s][k])if((ap[s][k][v]*=.95)<.05)delete ap[s][k][v];
  /* --- Test, contrôle, classement --- */
- const ann=M.ANNONCES.filter(a=>a.t<T0),nw=[0,1,2].map(()=>[0,0]),nwS=Array.from({length:NS},()=>[0,0,0,0]),cx=[],ouv=[];let faux=0,futur=0;
- for(const m of MS){for(let s=0;s<NS;s++)if(dom[s])for(const G of M.OBJECTIFS){const c=C[id(s,m,G)];if(!c||!D[m+c.g.i])continue;const d=D[m+c.g.i],S=M.signaux(d,s,c.g),L=M.calculA(d,S,c.g,G,d.coupe),B=M.calculB(d,S,c.g,G,d.coupe),t=M.stats(L),en=M.stats(M.calculA(d,S,c.g,G,0,d.coupe)),vi=M.stats(L.filter(x=>x.t>c.ne));
+ const ann=M.ANNONCES.filter(a=>a.t<T0),nw=[0,1,2].map(()=>[0,0]),nwS=Array.from({length:NS},()=>[0,0,0,0]),cx=[],ouv=[],ac=[],eqs=[],banc={};let tmix=0;let faux=0,futur=0;
+ for(const m of MS){const VO={};for(let s=0;s<NS;s++)if(dom[s])for(const G of M.OBJECTIFS){const c=C[id(s,m,G)];if(!c||!D[m+c.g.i])continue;const d=D[m+c.g.i],S=M.signaux(d,s,c.g),L=M.calculA(d,S,c.g,G,d.coupe),B=M.calculB(d,S,c.g,G,d.coupe),t=M.stats(L),LE=M.calculA(d,S,c.g,G,0,d.coupe),en=M.stats(LE),vi=M.stats(L.filter(x=>x.t>c.ne));
   let non='';if(L.length!==B.n||Math.abs(t.m*t.n-B.somme)>1e-6){non='Les deux calculs ne tombent pas d’accord';faux++}
   else{const a=Math.max(0,d.n-2e4),n2=d.n-150,x1=a?d.fin1??=M.cache(d,d.n,a):d,x2=d.fin2??=M.cache(d,n2,a),S1=a?M.signaux(x1,s,c.g):S,S2=M.signaux(x2,s,c.g);for(let i=x2.n-300;i<x2.n;i++)if(S2[i]!==S1[i]){non='Un signal change quand on cache la suite';futur++;break}}
+  /* Pour l'agent Croisement : seuls comptent la note d'entraînement et le contrôle du calcul, jamais le résultat */
+  if(!non&&c.no>0){const T=l=>l.map(x=>[x.t,d.t[x.j],x.R]);(VO[G+c.g.i]??=[]).push({s,no:c.no,g:c.g,S,L});(banc[G]??=[]).push({s,m,no:c.no,a:d.t[0],c:d.t[d.coupe],z:d.t[d.n-1],tr:T(LE),te:T(L)})}
   if(!non&&t.n<M.MINI)non=`Moins de ${M.MINI} trades sur la période de contrôle`;
   const p=non?1:M.hasard(d,c.g,G,L,al,400);let cap=1000,haut=1000,creux=0;const e=[1000];for(const x of L){cap*=Math.max(0,1+.01*x.R);haut=Math.max(haut,cap);creux=Math.max(creux,1-cap/haut);e.push(cap)}
   const pts=Math.min(20,e.length),eq=Array.from({length:pts},(_,i)=>Math.round(e[Math.round(i/(pts-1||1)*(e.length-1))]));
   if(!non)for(const x of L){const a=pres(ann,x.t);if(a){nw[a.c][0]++;nw[a.c][1]+=x.R;nwS[s][0]++;nwS[s][1]+=x.R}else{nwS[s][2]++;nwS[s][3]+=x.R}}
   const r=non?'×':M.rang(t,p),o=L.ouvert;if(o&&'SAB'.includes(r))ouv.push([st,s,m,G,o.d,ar(o.e,5),ar(o.st,5),ar(o.ob,5),o.t]);
   cx.push({st,s,m,G,r,n:t.n,w:ar(t.w),ev:ar(t.m),se:ar(t.e),p:ar(p,4),fin:Math.round(cap),cr:ar(creux),en:ar(en.m),nn:en.n,vn:vi.n,ve:ar(vi.m),dis:M.dis(s,c.g),eq,ne:c.ne,de:d.t[d.coupe],vs:c.ev,...(non?{non}:{})})}
+  const tm=Date.now();for(const G of M.OBJECTIFS)for(const i of M.STYLES[st].i){const l=VO[G+i],x=l&&croise(D[m+i],l,G,al);if(x)ac.push({st,m,i,G,...x})}tmix+=Date.now()-tm;
   for(const i of M.STYLES[st].i)if(D[m+i])D[m+i].fin1=D[m+i].fin2=undefined;purge(m)}
+ for(const G in banc){const x=equipe(banc[G],al);if(x)eqs.push({st,G:+G,...x})}
  /* Mouvement des marchés le jour d'une annonce, comparé aux autres jours de semaine */
  const eff=st!==1?null:[0,1,2].map(c=>M.MARCHES.map((_,m)=>{const d=D[m+'1h'];if(!d)return null;const js=new Set(ann.filter(a=>a.c===c).map(a=>M.ny(a.t).j)),A=[0,0],B=[0,0];let h=0,l=0,o=0,j=-1;const pose=()=>{const w=((j+4)%7+7)%7;if(j<0||w<1||w>5)return;const x=js.has(j)?A:B;x[0]++;x[1]+=(h-l)/o};for(let i=0;i<d.n;i++){if(d.t[i]<ann[0].t)continue;if(d.jour[i]!==j){pose();j=d.jour[i];h=-1/0;l=1/0;o=d.o[i]}h=Math.max(h,d.h[i]);l=Math.min(l,d.l[i])}return A[0]>2&&B[1]?ar(A[1]/A[0]/(B[1]/B[0]),2):null}));
  const no={};for(const[k,p]of prix){if(!idees[k]){prix.delete(k);continue}const v=Object.values(p.m).sort((a,b)=>b-a).slice(0,3);no[k]=[p.n,v.length===3?ar((v[0]+v[1]+v[2])/3,3):p.n>40?-1:null]}
- parentPort.postMessage({st,C,ap,cx,ouv,jo,essais,gardes,faux,futur,nw,nwS,eff,no,bg:Object.values(D).reduce((a,d)=>a+d.n,0),prof:M.MARCHES.map((_,m)=>Math.min(...M.STYLES[st].i.map(i=>D[m+i]?.t[0]||1/0))).map(x=>x<1/0?x:0),sec:Math.round((Date.now()-T0)/1e3)})});
+ parentPort.postMessage({st,C,ap,cx,ac,eqs,tmix,ouv,jo,essais,gardes,faux,futur,nw,nwS,eff,no,bg:Object.values(D).reduce((a,d)=>a+d.n,0),prof:M.MARCHES.map((_,m)=>Math.min(...M.STYLES[st].i.map(i=>D[m+i]?.t[0]||1/0))).map(x=>x<1/0?x:0),sec:Math.round((Date.now()-T0)/1e3)})});
 parentPort.postMessage('pret');

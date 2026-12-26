@@ -1,5 +1,5 @@
 /* Vérifications du moteur sur des cours inventés : node labo/essais.mjs */
-import * as M from './moteur.mjs';import assert from 'assert';import{BRIQUES,valide}from'./briques.mjs';import{entre,trie,duel}from'./idees.mjs';import{notes,sante,filtre,relit}from'./claude.mjs';
+import * as M from './moteur.mjs';import assert from 'assert';import{BRIQUES,valide}from'./briques.mjs';import{entre,trie,duel}from'./idees.mjs';import{notes,sante,filtre,relit}from'./claude.mjs';import{accord,croise,compose,equipe,bilan,VOIX,DELAIS}from'./mix.mjs';
 {const K=Object.keys(BRIQUES);K.forEach((k,z)=>{for(let f=0;f<3;f++)M.IDEES[k+f]={nom:'Essai '+k,pq:'',c:[[k,(z+f)%3,f],...(BRIQUES[k].sens?[]:[['tendance',0,1]])]}});assert.equal(valide({nom:'Faux',conditions:[{brique:'process.exit',duree:'courte',force:'faible'},{brique:'pente',duree:'courte',force:'faible'}]}),null);assert(valide({nom:'Vrai essai',pourquoi:'<x>逢',conditions:[{brique:'pente',duree:'courte',force:'faible'},{brique:'compression',duree:'longue',force:'forte'}]}).pq==='X.')}
 
 /* Le carnet d'idées et ce que Claude a le droit de voir */
@@ -19,6 +19,19 @@ for(let s=0;s<M.STRATS.length;s++)for(let z=0;z<(s===11?200:25);z++){const g=gen
  if(z<4||s===11&&z<120){const n=3100+(al()*900|0),D2=z%2?M.serie(b.slice(0,n),36e5,.0002):M.cache(D,n),S2=M.signaux(D2,s,g);for(let i=0;i<n;i++)assert.equal(S2[i],S[i],`futur visible : ${M.STRATS[s]} ${i}`)}}
 /* Mêmes contrôles en 5 secondes et en 1 minute */
 for(const[st,pas,ma]of[[2,6e4,120],[3,5e3,720]]){const K=M.serie(cours(9000,pas),pas,.00004,ma);for(let s=0;s<M.STRATS.length;s++)for(let z=0;z<8;z++){const g=gene(s,st),S=M.signaux(K,s,g),A=M.calculA(K,S,g,2),B=M.calculB(K,S,g,2);nT+=A.length;assert.equal(A.length,B.n);assert(Math.abs(A.reduce((a,x)=>a+x.R,0)-B.somme)<1e-6);assert(A.every(x=>x.j-x.i<=ma));const n=6100+(al()*900|0),S2=M.signaux(M.cache(K,n),s,g);for(let i=0;i<n;i++)assert.equal(S2[i],S[i],`futur visible ${s}`)}}
+/* Le croisement : pas de futur, deux calculs d'accord, et des choix qui ne dépendent jamais de la période jamais vue */
+{const K=M.serie(cours(20000),36e5,.0002),G=2,mb=(P,n)=>[1,2,4,5,7,9].map((s,z)=>{const g={i:'1h',n:M.GENES[s].n[1]??M.GENES[s].n[0],k:M.GENES[s].k[1],s:2,d:0,f:0,h:0,c:0},S=M.signaux(P,s,g);return{s,no:.1+z/100,g,S,L:M.calculA(P,S,g,G,P.coupe)}}),l=mb(K);
+ for(const v of VOIX)for(const q of DELAIS){const S=accord(K,l.map(x=>x.S),2,q,v),A=M.calculA(K,S,{s:2},G),B=M.calculB(K,S,{s:2},G);nT+=A.length;assert.equal(A.length,B.n);assert(Math.abs(A.reduce((a,x)=>a+x.R,0)-B.somme)<1e-6);const n=15000,C=M.cache(K,n),S2=accord(C,mb(C).map(x=>x.S),2,q,v);for(let i=0;i<n;i++)assert.equal(S2[i],S[i],'accord : futur visible')}
+ const h=(...l)=>Int8Array.from(l),z=M.serie(cours(9),36e5,0);z.m.set('atr',new Float64Array(9).fill(1));assert.deepEqual([...accord(z,[h(1,0,0,0,0,0,1,0,0),h(0,1,0,0,1,0,0,0,0),h(0,0,0,0,0,0,0,-1,0)],2,2,2)],[0,1,0,0,0,0,0,0,0]); // d'accord à une bougie près, puis trop loin, puis en sens contraire
+ const r=croise(K,l,G,al);assert.equal(r.f,9);assert.equal(croise(K,l.map((x,k)=>({...x,no:k?-1:1})),G,al),null);
+ /* Mêmes cours à l'entraînement, suite différente : les choix restent les mêmes */
+ const c2=K.coupe,b2=cours(20000).map((x,i)=>i<c2?[K.t[i],K.o[i],K.h[i],K.l[i],K.c[i],K.v[i]]:x),r2=croise(M.serie(b2,36e5,.0002),mb(M.serie(b2,36e5,.0002)),G,al);for(const k of['k','v','q','no','f'])assert.equal(r2[k],r[k],'le choix dépend de la suite : '+k)}
+{const J=864e5,mb=(m,gain,no=.1,l=0)=>{const f=(a,n)=>Array.from({length:n},(_,i)=>[(a+i)*J,(a+i+.5)*J,al()<(1+gain)/3?2:-1]);return{s:1,m,i:'1h',no:no+m/1000,a:0,c:700*J,z:1001*J,tr:f(0,700),te:f(700,300)}},eq=g=>Array.from({length:8},(_,m)=>mb(m,g));
+ const l=eq(.15),x=equipe(l,al);assert.equal(x.l.length,8);assert.equal(x.n,2400);assert(x.p<.05,'une vraie équipe gagnante doit être vue');
+ assert.deepEqual(equipe(l.map(y=>({...y,te:y.te.map(q=>[q[0],q[1],-q[2]])})),al).l.map(y=>y[1]),x.l.map(y=>y[1]),'l’équipe dépend de la suite');
+ const d=l[7];assert.equal(compose([d,{...d,m:20,no:.05},l[0],{...l[1],no:-1}]).length,2); // le jumeau et le perdant restent dehors
+ let p=0;for(let z=0;z<60;z++)if(equipe(eq(0),al,300).p<=.05)p++;assert(p<=9,'trop de fausses équipes gagnantes '+p);
+ const u=(m,ev,fev)=>({m,r:'C',p:.5,ev,fev}),V=[.1,.12,.09,.11,.1,.13];assert.equal(bilan(V.map((v,m)=>u(m,v,0))).oui,1);assert.equal(bilan(V.map((v,m)=>u(m,v-.5,-.5))).oui,0);assert.equal(bilan(V.map((v,m)=>u(m%2,v,0))).oui,0);assert.equal(bilan([]).oui,0)}
 /* Trou dans les cours : rien ne le traverse */
 {const c=b.map((x,i)=>i<2500?x:[x[0]+400*864e5,x[1]*1.5,x[2]*1.5,x[3]*1.5,x[4]*1.5,x[5]]),K=M.serie(c,36e5,.0002);for(let s=0;s<M.STRATS.length;s++)for(let z=0;z<9;z++){const g=gene(s),l=M.calculA(K,M.signaux(K,s,g),g,3);assert(l.every(x=>x.i>=2500||x.j<2500))}
  const q=M.groupe(b,4*36e5);assert(q.every(x=>x[2]>=Math.max(x[1],x[4])&&x[3]<=Math.min(x[1],x[4])));assert.equal(q.length,1250)}
