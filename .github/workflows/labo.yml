@@ -1,38 +1,29 @@
-name: Labo de stratégies
-on:
-  schedule:
-    - cron: '7 * * * *'
-  workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['labo/**', '.github/workflows/labo.yml']
-permissions:
-  contents: write
-concurrency:
-  group: labo
+name: Essai
+on: {push: {branches: [labo-essai]}}
 jobs:
-  cycle:
+  cours:
     runs-on: ubuntu-latest
-    timeout-minutes: 80
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - run: node labo/essais.mjs
-      - uses: actions/cache/restore@v4
-        with:
-          path: cours
-          key: cours2-${{ github.run_id }}
-          restore-keys: cours2-
-      - run: pip -q install yfinance && python3 labo/cours.py cours
-      - name: Reprendre où le cycle précédent s'est arrêté
-        run: git fetch --depth 1 origin labo-donnees && git show FETCH_HEAD:labo.json > avant.json || echo '{}' > avant.json
-      - uses: actions/cache/save@v4
-        with:
-          path: cours
-          key: cours2-${{ github.run_id }}
-      - name: Enchaîner les cycles
-        env:
-          LABO_MIN: 4
-          LABO_TOTAL: 50
-          PUBLIE: 1
-          GH_TOKEN: ${{ github.token }}
-        run: node --max-old-space-size=12000 labo/cycle.mjs avant.json labo.json cours
+      - run: pip -q install histdata requests beautifulsoup4 && python3 labo/sonde.py
+      - run: |
+          for u in daily/klines/BTCUSDT/1s/BTCUSDT-1s-2026-12-24 monthly/klines/BTCUSDT/1m/BTCUSDT-1m-2026-11; do curl -s -o /tmp/z.zip -w "BI $u %{http_code} %{size_download}\n" https://data.binance.vision/data/spot/$u.zip; unzip -p /tmp/z.zip | head -2 | sed 's/^/BI /'; done
+          pip -q install yfinance; python3 -c "
+          import yfinance as yf
+          for s in['NQ=F','GC=F','NG=F','EURUSD=X']:
+            for p,i in[('60d','5m'),('60d','15m'),('8d','1m')]:
+              x=yf.Ticker(s).history(period=p,interval=i);print('YF',s,i,len(x),x.index[0] if len(x) else '')"
+  ia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy: {matrix: {m: [Qwen3-8B, Qwen3-4B]}}
+    env: {GH_TOKEN: '${{ github.token }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          u=$(curl -s -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=15" | jq -r '[.[].assets[]|select(.name|test("bin-ubuntu-x64\\.tar\\.gz$"))][0].browser_download_url'); echo "IA bin $u"
+          mkdir -p ia && curl -sL "$u" | tar xz -C ia --strip-components 1 && time curl -sL -o ia/m.gguf https://huggingface.co/Qwen/${{ matrix.m }}-GGUF/resolve/main/${{ matrix.m }}-Q4_K_M.gguf; ls -la ia/m.gguf
+          ia/llama-server -m ia/m.gguf -c 6144 -t 4 -np 1 --host 127.0.0.1 --port 8099 > ia.log 2>&1 &
+          for i in $(seq 60); do curl -sf http://127.0.0.1:8099/health && break; sleep 2; done
+          echo '{}' > e.json; node labo/ia.mjs e.json i.json 5 || true; tail -5 ia.log; grep -E "eval time" ia.log | tail -4
