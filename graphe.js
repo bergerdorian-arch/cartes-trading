@@ -629,7 +629,7 @@ const der=B[n-1][0]+pas()*MN,ref=t.x??t.xf,i=rang(ref);if(i<0||ref>der)continue;
   suis,cle,caleSur:m=>{const k=cle(m);if(k){marcheA(k);caler()}},
   /* Prix du courtier estimé pour un marché : p maintenant, f à la fermeture s'il est fermé */
   prix(m){const k=cle(m);if(!k)return{non:'marche'};const o=ecartDe(k);if(o==null&&/ft$/i.test(m))return{non:'cale'};const q=SU.p[k];if(!q)return{non:'attente'};return{p:q.p+(o||0),t:q.t,cale:o!=null,ferme:ferme(k),f:ferme(k)&&SU.f[k]?SU.f[k]+(o||0):null,d:MARCHES[k].d}},
-  choix,voir,aller:marcheA,ecartDe,peut:t=>!!cle(t.m)&&t.e!=null,
+  choix,voir,aller:marcheA,ecartDe,marches:MARCHES,ailleurs:AILLEURS,zonesDe:k=>Q.z[k]||[],peut:t=>!!cle(t.m)&&t.e!=null,
   /* Le même marché dans ce graphique, quand il existe */
   comme(s){const v=[...VANTAGE,...COMPTANT].find(q=>q[0]===s)?.[2],k=v&&Object.keys(MARCHES).find(k=>MARCHES[k].v===v);if(k&&k!==Q.m)bascule(k)},
   marche:infoM,

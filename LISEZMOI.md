@@ -9,3 +9,5 @@ Police Onest sous licence SIL Open Font License (onest-LICENSE.txt).
 Cours réels (extraits) : S&P 500 quotidien de vega-datasets, QQQ quotidien et SPY à la minute de QuantConnect Lean, S&P 500 à la minute de mplfinance.
 
 Positions des fonds (écran Terminal) : rapports COT publics de la CFTC, publicreporting.cftc.gov.
+
+Police IBM Plex Sans Condensed (Terminal sur grand écran) sous licence SIL Open Font License (plexc-LICENSE.txt).

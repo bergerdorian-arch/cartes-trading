@@ -14,6 +14,7 @@
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="icon" href="icone-192.png">
 <style>
+@font-face{font-family:PlexC;src:url(plexc-400.woff2) format("woff2");font-weight:400;font-display:swap}@font-face{font-family:PlexC;src:url(plexc-600.woff2) format("woff2");font-weight:600;font-display:swap}
 @font-face{font-family:Onest;src:url(onest.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{color-scheme:light dark;--bg:light-dark(#edf1f4,#0b141c);--ink:light-dark(#0c1620,#f1f5f8);--soft:light-dark(#4d5b67,#a3b2be);--panel:light-dark(#fff,#16232e);--press:light-dark(#dfe6eb,#213240);--glass:light-dark(#ffffffd9,#1b2a37d9);
 --risque:#ff7a55;--strategie:#82b1ff;--discipline:#ffcf3f;--intraday:#5fdcb8;--news:#ff9ecb;--quant:#c3a6ff;--k:#0c1620;--ease:cubic-bezier(.32,.72,0,1);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
@@ -150,6 +151,28 @@ button.cherche{width:100%;height:54px;margin:0 0 14px}.livre{width:136px;height:
 .cj{position:relative;height:12px;margin:14px 0 6px;border-radius:9px;background:linear-gradient(90deg,#e8541d,#6b4a3e 40%,#6b4a3e 60%,#e9b13a)}.cj i{position:absolute;top:-4px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 4px var(--panel)}.cl2{display:flex;justify-content:space-between;font-size:13px;color:var(--soft)}.bas{align-items:center;margin-top:10px}.bas svg{width:46%;max-width:190px}
 #tFil{border-radius:16px;overflow:hidden;background:var(--panel);min-height:60px}#tFil iframe{display:block;width:100%;height:440px;border:0;background:#2b1712}#tFil p{padding:0 16px 14px}
 @media(min-width:700px){#tTend{grid-template-columns:repeat(4,1fr)}#tCot,.tg{grid-template-columns:1fr 1fr}}
+/* Poste : le Terminal sur grand écran */
+#tPro{display:none}html.pro[data-v=terminal] #tPro{display:flex}html.pro[data-v=terminal] #tMob,html.pro[data-v=terminal] #dock{display:none}
+html.pro[data-v=terminal]{--bg:#000;--ink:#e6eaee;--soft:#949eaa;--panel:#11151a;--press:#14191f;background:#000}html.pro[data-v=terminal] #v-terminal{max-width:none;padding:0}
+#tPro{flex-direction:column;gap:1px;min-height:100vh;background:#262e37;color:#e6eaee;font:400 13px/1.3 PlexC,"Arial Narrow",Onest,sans-serif;font-variant-numeric:tabular-nums}
+#tPro button{border-radius:0}#tPro :focus-visible{outline:1px solid #7cc4ff;outline-offset:-1px}#tPro .gr{color:#949eaa}#tPro .ha{color:#35d6a0}#tPro .ba{color:#ff6b78}#tPro .bl{color:#7cc4ff}#tPro .ja{color:#ffd166}#tPro b{font-weight:600}
+.pt{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px;min-height:40px;padding:0 10px;background:#000}#v-terminal .pt h1{margin:0;font-size:15px;font-weight:600;letter-spacing:0}.pt nav{display:flex;align-self:stretch}.pt nav>*{padding:11px 12px 9px;border-bottom:2px solid transparent}.pt nav a{border-color:#7cc4ff}.pt nav button:hover{color:#7cc4ff}#pPl{display:flex;gap:18px}#pH{font-size:17px;min-width:68px;text-align:right}
+.pq{position:relative;flex:1 1 220px;display:flex;align-items:center;gap:10px;height:28px;padding:0 10px;background:#11151a}.pq label{color:#7cc4ff}.pq input{flex:1;height:28px;border:0;padding:0;background:none;color:#e6eaee;font-size:13px}#tPro .pq input:focus-visible{outline:0}.pq:focus-within{box-shadow:inset 0 0 0 1px #7cc4ff}.pq input::placeholder{color:#949eaa;opacity:1}
+#pQr{position:absolute;z-index:5;left:0;right:0;top:29px;min-width:300px;background:#11151a;border:1px solid #323b45}#pQr button{display:flex;justify-content:space-between;gap:16px;width:100%;padding:7px 10px}#pQr button:hover,#pQr button:focus{background:#14283a}#pQr p{padding:8px 10px}
+.ps{display:flex;align-items:center;gap:28px;padding:7px 10px;background:#000}#pRu{flex:1;display:flex;align-items:center;gap:16px}#pRu b::first-letter{text-transform:uppercase}.pr{position:relative;flex:1;height:18px;background:#11151a}.pr i{position:absolute}.pr .l{top:0;height:8px;background:#33516d}.pr .n{top:10px;height:8px;background:#7cc4ff}.pr .a{top:-3px;bottom:-3px;width:2px;background:#ffd166}.pr .m{top:-3px;bottom:-3px;width:1px;background:#fff}#pRu u{display:inline-block;width:8px;height:8px;margin-right:6px;background:#6f9ac1}#pRu u.n{background:#7cc4ff}
+.pj,#pJo{display:flex;align-items:center;gap:18px}.pj label{color:#949eaa}.pj input{width:52px;height:22px;border:0;border-bottom:1px solid #5d6874;padding:0 4px;background:none;color:#e6eaee;text-align:right;font-size:13px}
+.pa,.pz{display:grid;gap:1px}.pa{grid-template-columns:minmax(430px,1fr) minmax(0,1.35fr) minmax(290px,.72fr);height:max(560px,calc(100vh - 372px))}.pz{grid-template-columns:1fr 1.15fr 1.25fr 1.15fr;flex:1}
+.pp{display:flex;flex-direction:column;min-width:0;min-height:0;background:#000}.ph{display:flex;flex:none;align-items:center;justify-content:space-between;gap:12px;height:26px;padding:0 10px;background:#11151a;color:#949eaa;white-space:nowrap}#v-terminal .ph h2{margin:0;font-size:12px;font-weight:600;letter-spacing:0;color:#e6eaee}.ph>button,.pdu>button{height:26px;color:#7cc4ff}.ph>button:hover,.pdu>button:hover{text-decoration:underline}.bas2{margin-top:auto}.ph span{overflow:hidden;text-overflow:ellipsis}
+.pdu,#pDu{display:flex;align-self:stretch}.pdu{gap:12px}#pDu button{height:26px;padding:0 9px}#pDu button[aria-pressed=true]{background:#7cc4ff;color:#00121f;font-weight:600}
+.pd{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#323b45 #000}
+.pg{width:100%;border-collapse:separate;border-spacing:0}.pg th,.pg td{height:23px;padding:0 8px;text-align:right;font-weight:400;white-space:nowrap;border-bottom:1px solid #14191f}.pg th:first-child{text-align:left;padding-left:10px}.pg thead th{height:22px;color:#949eaa}.pm thead th{position:sticky;top:0;z-index:1;background:#000}.pg tbody button{height:22px;font-weight:inherit}.pm tbody th button{width:100%}.pm tbody tr:hover>*{background:#11151a}.pm .ici>*,.pm tbody .ici:hover>*{background:#14283a}.pm .ici button{color:#7cc4ff}.pf td,.pf button{white-space:normal!important;text-align:right}.pf td{padding:3px 8px}.pf button{height:auto!important}
+.pb{display:inline-block;position:relative;width:46px;height:3px;margin-left:4px;background:#323b45;vertical-align:middle}.pb i{position:absolute;top:-4px;width:2px;height:11px;margin-left:-1px;background:#e6eaee}
+#pTe{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px;min-height:42px;padding:7px 10px 4px}#pTe>b{font-size:26px;line-height:1.1}#pTe .gv5{font-size:15px}#pCv{flex:1;display:block;width:100%;min-height:0;height:0;cursor:crosshair;touch-action:none}
+#pFil{flex:1;min-height:0;overflow:hidden}#pFil iframe{display:block;width:100%;height:100%;border:0;background:#000}#pFil p{margin:0;padding:10px}
+#pFo{padding:3px 10px 5px}#pFo div{display:flex;align-items:center;gap:10px;height:21px}#pFo div>span:first-child{width:46px}#pFo div>span:last-child{width:54px;text-align:right}.fb{position:relative;flex:1;height:9px;background:linear-gradient(#949eaa,#949eaa) 50%/1px 100% no-repeat #11151a}.fb i{position:absolute;top:0;bottom:0}
+#pCo{flex:1;display:grid;grid-template-columns:66px repeat(7,minmax(0,1fr));gap:1px;padding:4px 10px 8px}#pCo span{display:flex;align-items:center;justify-content:center;min-height:25px;overflow:hidden;white-space:nowrap}#pCo .g1{justify-content:flex-start}#pCo .v0{background:#1a2027}
+.pfo{display:flex;flex-wrap:wrap;gap:2px 24px;padding:5px 10px;background:#11151a;color:#949eaa;font-size:12px}.pfo span:last-child{margin-left:auto}
+@media(max-width:1380px){#pPl .gr{display:none}.pz{grid-template-columns:1fr 1fr}.pa{grid-template-columns:minmax(410px,1fr) minmax(0,1.2fr) 270px}#pRu .gr{display:none}.pm th:nth-child(6),.pm td:nth-child(6){display:none}#pDu button{padding:0 6px}.pdu{gap:6px}#v-terminal .ph h2{white-space:nowrap}}
 @media(max-width:374px){.tabs button{font-size:11px}}
 
 /* Marché */
@@ -361,6 +384,24 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;font-size:15px;paddi
 <p class="note" style="margin-top:18px">Les cours viennent d’un contrat perpétuel d’Hyperliquid qui suit <span id="gSuit"></span>. Il cote jour et nuit, week-end compris, avec moins de monde quand le marché officiel est fermé. Son prix peut s’écarter de celui de ton courtier : place toujours tes stops avec le prix de ton courtier. Les repères sont calculés par l’application, ce ne sont pas des conseils d’achat ou de vente. Les annonces affichées sont l’emploi, l’inflation et la Fed, jusqu’à fin 2027. Hyperliquid voit ton adresse Internet, jamais ton journal.</p>
 </section>
 <section class="view" id="v-terminal" hidden>
+<div id="tPro">
+<header class="pt"><h1>Terminal</h1><nav aria-label="Écrans"><a aria-current="page">Marchés</a><button type="button" data-tab="graphe">Graphique</button><button type="button" data-tab="accueil">Cartes</button><button type="button" data-tab="jeux">Jeux</button><button type="button" data-tab="journal">Journal</button></nav>
+<div class="pq"><label for="pQ">Chercher</label><input id="pQ" type="text" placeholder="Un marché ou une carte" autocomplete="off" spellcheck="false"><div id="pQr" hidden></div></div><div id="pPl"></div><b id="pH"></b></header>
+<div class="ps"><div id="pRu"></div><div class="pj"><div id="pJo"></div><label>Limite <input id="pLim" inputmode="decimal" autocomplete="off" placeholder="50"> <span class="mon">€</span></label></div></div>
+<div class="pa">
+<section class="pp"><div class="ph"><h2>Marchés</h2><span>Variation sur 24 h, bas et haut du jour</span></div><div class="pd"><table class="pg pm"><thead><tr><th scope="col">Marché</th><th scope="col">Prix</th><th scope="col">24 h</th><th scope="col">Bas</th><th scope="col">Haut</th><th scope="col">Jour</th><th scope="col">Tendance</th></tr></thead><tbody id="pMa"></tbody></table></div></section>
+<section class="pp"><div class="ph"><h2 id="pNom"></h2><div class="pdu"><div id="pDu" role="group" aria-label="Durée d’une bougie"></div><button type="button" id="pPlein">Graphique complet</button></div></div><div id="pTe"></div><canvas id="pCv" tabindex="0" role="img" aria-label="Bougies, moyenne 20, volume et RSI. Flèches pour lire une bougie, plus et moins pour zoomer."></canvas></section>
+<section class="pp"><div class="ph"><h2>Dépêches</h2><button type="button" id="pNoT">Autres sources</button></div><div id="pFil"></div></section>
+</div>
+<div class="pz">
+<section class="pp"><div class="ph"><h2>Agenda</h2><button type="button" id="pAgT">Agenda complet</button></div><table class="pg" id="pAg"></table><div class="ph bas2"><h2>Avant d’entrer</h2></div><table class="pg pf" id="pFe"></table></section>
+<section class="pp"><div class="ph"><h2>Positions des fonds</h2><span id="pFdN"></span></div><table class="pg" id="pFd"></table><div class="ph bas2"><h2>Force des devises</h2><span>24 h, contre la moyenne des quatre</span></div><div id="pFo"></div></section>
+<section class="pp"><div class="ph"><h2>Corrélations</h2><span>20 séances, de −100 à +100</span></div><div id="pCo"></div></section>
+<section class="pp"><div class="ph"><h2>Mes trades</h2><button type="button" data-tab="journal">Journal</button></div><table class="pg" id="pTr"></table><div class="ph bas2"><h2>Bilan du mois</h2><span id="pBiN"></span></div><table class="pg" id="pBi"></table></section>
+</div>
+<footer class="pfo"><span id="pEt"></span><span>Cours : Hyperliquid</span><span>Positions : CFTC</span><span>Dépêches : FinancialJuice, en anglais</span><span>Ces informations décrivent le marché, ce ne sont pas des conseils d’achat ou de vente.</span></footer>
+</div>
+<div id="tMob">
 <div class="tt"><p id="tJour"></p><h1><span id="tChiffre">–</span> <span id="tQuoi"></span></h1></div>
 <div id="tRuban"></div>
 <ul id="tFeux" aria-label="Avant d’entrer"></ul>
@@ -370,7 +411,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;font-size:15px;paddi
 <div><h2>Ma limite du jour</h2><div class="tl"><div id="tLim"></div><form id="tLimF" novalidate><label for="tLimI">Perte maximale par jour, en <span id="tLimU">€</span></label><div><input id="tLimI" inputmode="decimal" autocomplete="off" placeholder="50"><button type="submit">Garder</button></div><p id="tLimM" role="status"></p></form></div></div></div>
 <h2>Positions des fonds</h2><ul id="tCot"></ul><p class="note" id="tCotN"></p>
 <h2>Dépêches</h2><div id="tFil"></div><div class="seg3"><button type="button" id="tNouv">Toutes les nouvelles</button></div>
-</section>
+</div></section>
 <section class="view accueil" id="v-accueil">
 <div class="head"><svg class="mark" viewBox="0 0 96 96" aria-hidden="true"><path class="w l" pathLength="1" d="M28 32V20M28 76V88"/><path class="p l" d="M14 32L42 39.7V79.7L14 72Z"/><path class="w r" pathLength="1" d="M68 20V8M68 62V76"/><path class="p r" d="M54 23.7L82 16V56L54 63.7Z"/></svg><h1>Cartes de trading</h1><span class="lus" id="lus"></span></div>
 <button class="cherche" type="button" id="versExplorer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.500 16.500L21 21"/></svg><span>Chercher dans les cartes</span></button>
@@ -510,6 +551,7 @@ setTimeout(()=>{const s=document.getElementById("splash");if(!s)return;s.removeA
 <script src="marche.js"></script>
 <script src="regles.js"></script>
 <script src="graphe.js"></script>
+<script src="poste.js"></script>
 <script src="terminal.js"></script>
 <script src="lecture.js"></script>
 <script>
@@ -961,14 +1003,14 @@ addEventListener('online',()=>{if(S.v==='marche')marche()});
 
 /* Graphique maison : tout est dans graphe.js. Une page Claude ne peut pas joindre Hyperliquid, seule l'application l'affiche. */
 let GX=null,TX=null;
-const depeches=F=>{if(F.firstChild)return;if(!APPLI||!navigator.onLine){F.innerHTML=`<p class="note">${APPLI?'Les dépêches ont besoin d’Internet.':'Les dépêches s’affichent dans l’application installée.'}</p>`;return}F.innerHTML=`<iframe title="Dépêches de FinancialJuice" loading="lazy" src="https://feed.financialjuice.com/widgets/headlines.aspx?wtype=NEWS&mode=Dark&container=${F.id}&width=${F.clientWidth}px&height=440px&backC=2b1712&fontC=fbeddb&affurl="></iframe>`};
+const depeches=(F,fond='2b1712',encre='fbeddb',haut=440)=>{if(F.firstChild)return;if(!APPLI||!navigator.onLine){F.innerHTML=`<p class="note">${APPLI?'Les dépêches ont besoin d’Internet.':'Les dépêches s’affichent dans l’application installée.'}</p>`;return}F.innerHTML=`<iframe title="Dépêches de FinancialJuice" loading="lazy" src="https://feed.financialjuice.com/widgets/headlines.aspx?wtype=NEWS&mode=Dark&container=${F.id}&width=${F.clientWidth}px&height=${haut}px&backC=${fond}&fontC=${encre}&affurl="></iframe>`};
 const gx=()=>GX??=GRAPHE({$,esc,detype,store,plur,byId,trades:vifs,clos,calm,montrer:(id,b)=>show(id,byId[id].r,b),ouvrirTV:(v,s)=>{M.volet=v;if(s)M.s=s;if(S.v==='marche')marche();else tab('marche');const c=$('symboles').querySelector('[aria-pressed=true]');if(c)$('symboles').scrollLeft=c.offsetLeft-20},billet:s=>billet(s,GX.marche()),nouvelles:depeches,noter:m=>{fiche(null);FF.m.value=m},ecart:(id,o)=>{trades=trades.map(t=>t.id===id?{...t,o}:t);store.set('journal',trades);ticC()},retour:()=>tab('graphe'),
  /* SL et TP réglés sur le graphique. Le SL de départ reste, car le R se mesure avec lui. */
  regler:(id,st,tp)=>{trades=trades.map(t=>{if(t.id!==id)return t;const n={...t,u:Date.now()};if(tp!=null)n.tp=tp;if(st!=null&&st!==(t.sa??t.st)){if(t.st==null&&t.s*(t.e-st)>0)n.st=st;else n.sa=st}return n});gardeJ();GX.rafraichis();suisC()},
  montant:(pts,q,m)=>{const v=parPoint(m);if(!v)return'';const x=pts*q*v,b=bilanC()?.solde;return`environ ${argent(x)}${b>0?`, soit ${Math.round(Math.abs(x)/b*100)} % de ton solde`:''}`},
  part:(pts,q,m)=>{const v=parPoint(m),b=bilanC()?.solde;return v&&b>0?pts*q*v/b*100:0}});
 /* Terminal : l'écran d'avant séance, dans terminal.js */
-const tx=()=>TX??=TERMINAL.ecran({$,esc,store,plur,byId,vifs,clos,finJ,argent,mon,APPLI,net:t=>t.r??enRj(t),depeches,ecartDe:k=>APPLI?gx().ecartDe(k):0,ouvrir:k=>gx().aller(k),voirTV:v=>{M.volet=v;tab('marche')}});
+const tx=()=>TX??=TERMINAL.ecran({$,esc,store,plur,byId,vifs,clos,finJ,argent,mon,APPLI,net:t=>t.r??enRj(t),depeches,ecartDe:k=>APPLI?gx().ecartDe(k):0,ouvrir:k=>gx().aller(k),voirTV:(v,s)=>{M.volet=v;if(s)M.s=s;tab('marche');const c=$('symboles').querySelector('[aria-pressed=true]');if(c)$('symboles').scrollLeft=c.offsetLeft-20},poste:()=>({cartes:CARDS,norm,enRj,marches:gx().marches,ailleurs:gx().ailleurs,zonesDe:gx().zonesDe,trade:id=>fiche(trades.find(t=>t.id===id))})});
 function graphe(){
  if(!APPLI){$('v-graphe').innerHTML='<h1>Graphique</h1><div class="vide"><p>Le graphique en direct s’ouvre dans l’application installée. Claude bloque les connexions extérieures sur cette page.</p><a class="bouton" href="https://bergerdorian-arch.github.io/cartes-trading/" target="_blank" rel="noopener">Ouvrir le graphique</a></div>';return}
  gx().entre();suisC();
@@ -985,7 +1027,7 @@ const propre=a=>(Array.isArray(a)?a:[]).filter(t=>t&&/^[\w-]{1,40}$/.test(t.id)&
 let trades=propre(store.get('journal')),envT;
 function envoiJ(){clearTimeout(envT);envT=setTimeout(()=>{if(db)db.doc(path+'/journal').set({trades}).catch(()=>{})},600)}
 function fusionJ(a){const m=new Map(trades.map(t=>[t.id,t]));let n=0;for(const t of propre(a)){const v=m.get(t.id);if(!v||t.u>v.u){m.set(t.id,t);if(!t.sup)n++}}trades=propre([...m.values()]);store.set('journal',trades);return n}
-function gardeJ(){trades=propre(trades);let ok=true;try{localStorage.setItem('cartes-journal',JSON.stringify(trades))}catch{ok=false}envoiJ();return ok||!!db}
+function gardeJ(){trades=propre(trades);let ok=true;try{localStorage.setItem('cartes-journal',JSON.stringify(trades))}catch{ok=false}envoiJ();TX?.rafraichis();return ok||!!db}
 /* Compte suivi : dépôt, date de départ, monnaie, ajustement. Il reste sur l'appareil. */
 const CPok=o=>o&&o.dep>0&&/^\d{4}-\d\d-\d\d$/.test(o.deb)?{dep:+o.dep,deb:o.deb,c:o.c==='$'?'$':'€',aj:Number.isFinite(o.aj)?o.aj:0}:null;let CP=CPok(store.get('compte'));const mon=()=>CP?.c||'€';
 const vifs=()=>{const k=t=>t.d+(t.h||t.f?.slice(11)||'');return trades.filter(t=>!t.sup).sort((a,b)=>k(b)<k(a)?-1:1)},clos=t=>t.r!=null||t.x!=null;
