@@ -1,10 +1,10 @@
 /* Moteur du labo : indicateurs, signaux, deux calculs indépendants des trades, test contre le hasard.
    Règle d'or : un signal lu à la clôture de la bougie i n'utilise que les bougies 0 à i, et l'entrée se fait à l'ouverture de i+1. */
 export const STRATS=['Cassure de l’ouverture','Cassure de canal','Fausse cassure','Retour au VWAP','Repli sur moyenne','Excès du RSI','Compression puis cassure','Réaction sur les niveaux','Mélange automatique'];
-/* clé, nom, contrat Hyperliquid, frais aller-retour supposés (part du prix, écart compris) */
+/* clé, nom, (source : voir cours.py), frais aller-retour supposés (part du prix, écart compris) */
 export const MARCHES=[['nq','Nasdaq','xyz:XYZ100',.0002],['es','S&P 500','xyz:SP500',.0002],['jp','Japon','xyz:JP225',.0003],['or','Or','xyz:GOLD',.0002],['ag','Argent','xyz:SILVER',.0006],['cu','Cuivre','xyz:COPPER',.0006],['pt','Platine','xyz:PLATINUM',.0012],['pd','Pallad.','xyz:PALLADIUM',.002],['cl','WTI','xyz:CL',.0006],['bz','Brent','xyz:BRENTOIL',.0006],['ng','Gaz','xyz:NATGAS',.002],['ho','Fioul','xyz:HO',.002],['eu','Euro','xyz:EUR',.00015],['gb','Livre','xyz:GBP',.0002],['jy','Yen','xyz:JPY',.00015],['bt','Bitcoin','BTC',.0008],['et','Ether','ETH',.001],['so','Solana','SOL',.0015]];
 export const PORTAGE=.0001; // coût supposé par jour de détention, part du prix
-export const MAXI=240,MINI=30,PART=.7; // bougies au plus par trade ; trades au moins sur la période de contrôle ; part d'entraînement
+export const MAXI=240,MINI=40,PART=.7; // bougies au plus par trade ; trades au moins sur la période de contrôle ; part d'entraînement
 const J=864e5,H=36e5;
 /* Heure de New York, heure d'été américaine comprise (2e dimanche de mars au 1er dimanche de novembre) */
 const bornes={};const ete=t=>{const y=new Date(t).getUTCFullYear(),b=bornes[y]??=(()=>{const d=(m,n)=>{const p=new Date(Date.UTC(y,m,1)).getUTCDay();return Date.UTC(y,m,1+(7-p)%7+7*(n-1))};return[d(2,2)+7*H,d(10,1)+6*H]})();return t>=b[0]&&t<b[1]};
@@ -17,7 +17,12 @@ export const ANNONCES=DATES.flatMap(([n,h,l],c)=>l.split(' ').map(d=>({t:utcNY(d
 /* ----- Données et indicateurs ----- */
 export function serie(b,pas,frais){const n=b.length,c=k=>Float64Array.from(b,x=>x[k]),D={n,pas,frais,t:c(0),o:c(1),h:c(2),l:c(3),c:c(4),v:c(5),m:new Map()};
  D.jour=new Int32Array(n);D.heure=new Float32Array(n);for(let i=0;i<n;i++){const x=ny(D.t[i]);D.jour[i]=x.j;D.heure[i]=x.h}
- D.coupe=Math.floor(n*PART);return D}
+ D.coupe=Math.floor(n*PART);
+ /* Trou de plus de 12 jours dans les cours : aucun trade ne doit le traverser, et les indicateurs doivent se remplir après */
+ D.trou=new Uint8Array(n);for(let i=1;i<n;i++)if(D.t[i]-D.t[i-1]>12*J)D.trou.fill(1,Math.max(0,i-MAXI-2),Math.min(n,i+120));return D}
+/* La même série, arrêtée à la bougie n : ce qu'on aurait vu à ce moment-là */
+export const cache=(D,n)=>{const r={...D,n,m:new Map()};for(const k of['t','o','h','l','c','v','jour','heure','trou'])r[k]=D[k].subarray(0,n);return r};
+export function groupe(b,pas){const r=[];let g=-1;for(const x of b){const k=Math.floor(x[0]/pas);if(k!==g){g=k;r.push([k*pas,...x.slice(1)])}else{const w=r[r.length-1];w[2]=Math.max(w[2],x[2]);w[3]=Math.min(w[3],x[3]);w[4]=x[4];w[5]+=x[5]}}return r}
 const memo=(D,k,f)=>{let x=D.m.get(k);if(!x)D.m.set(k,x=f());return x};
 const V=n=>new Float64Array(n).fill(NaN);
 export const atr=D=>memo(D,'atr',()=>{const r=V(D.n);let a=0;for(let i=0;i<D.n;i++){const v=i?Math.max(D.h[i],D.c[i-1])-Math.min(D.l[i],D.c[i-1]):D.h[i]-D.l[i];if(i<14){a+=v/14;if(i===13)r[i]=a}else r[i]=a+=(v-a)/14}return r});
@@ -34,13 +39,13 @@ const bas=(t,x)=>{let a=0,b=t.length;while(a<b){const m=a+b>>1;t[m]<x?a=m+1:b=m}
 
 /* ----- Réglages possibles de chaque stratégie. n et k changent de sens selon la famille, voir dis(). ----- */
 export const GENES=[
- {i:['1h'],n:[1,2,3],k:[2,3,8,9,10]},{i:['1h','4h'],n:[20,30,40,55,80,120],k:[0,.25,.5]},{i:['1h','4h'],n:[10,20,30,50,80],k:[0,.2,.5]},{i:['1h'],n:[1],k:[1.5,2,2.5,3]},{i:['1h','4h'],n:[10,20,30,50],k:[2,3,4]},{i:['1h','4h'],n:[2,3,7,14],k:[5,10,15,20,25,30]},{i:['1h','4h'],n:[14,20,30,50],k:[.1,.2,.3]},{i:['1h','4h'],n:[1,2,3,5],k:[0,.2,.5]},{i:['1h','4h'],n:[0,1,2,3,4,5,6,7,8,9,10,11],k:[1,2,3]}];
-export const COMMUNS={s:[1,1.5,2,2.5,3],d:[0,1,-1],f:[0,1,-1],h:[0,1,2],a:[0,1]};
+ {i:['1h'],n:[1,2,3],k:[2,3,8,9,10]},{i:['1h','4h','1d'],n:[20,30,40,55,80,120],k:[0,.25,.5]},{i:['1h','4h','1d'],n:[10,20,30,50,80],k:[0,.2,.5]},{i:['1h'],n:[1],k:[1.5,2,2.5,3]},{i:['1h','4h','1d'],n:[10,20,30,50],k:[2,3,4]},{i:['1h','4h','1d'],n:[2,3,7,14],k:[5,10,15,20,25,30]},{i:['1h','4h','1d'],n:[14,20,30,50],k:[.1,.2,.3]},{i:['1h','4h','1d'],n:[1,2,3,5],k:[0,.2,.5]},{i:['1h','4h','1d'],n:[0,1,2,3,4,5,6,7,8,9,10,11],k:[1,2,3]}];
+export const COMMUNS={s:[1,1.5,2,2.5,3],d:[0,1,-1],f:[0,1,-1],h:[0,1,2]};
 const nb=(x,d=0)=>x.toFixed(d).replace('.',',');
 const PAIRES=[['clôture au-dessus de la moyenne 50','RSI 14 repassé au-dessus de 50'],['trois bougies dans le même sens','volume plus fort que d’habitude'],['bougie intérieure cassée','moyenne 20 du même côté'],['mèche de rejet','plus bas ou plus haut de 20 bougies touché'],['grande bougie','clôture à l’extrême'],['moyennes 10 et 30 qui se croisent','volume plus fort que d’habitude'],['bougie englobante','niveau de la veille touché'],['RSI 2 extrême','moyenne 100 du même côté'],['écart de clôture sur 10 bougies','moyenne 100 du même côté'],['deux clôtures opposées puis reprise','moyenne 50 du même côté'],['range étroit de 7 bougies cassé','volume plus fort que d’habitude'],['clôture au-delà de la veille','RSI 14 du même côté']];
-export function dis(s,g){const u=g.i==='1h'?' h':' bougies de 4 h',t=[
- ()=>`Cassure des ${g.n} premières heures après ${g.k} h à New York`,()=>`Clôture au-delà des ${g.n} dernières bougies${g.k?`, avec ${nb(g.k,2)} ATR de marge`:''}`,()=>`Dépassement des ${g.n} dernières bougies puis retour dedans${g.k?`, mèche d’au moins ${nb(g.k,1)} ATR`:''}`,()=>`Prix à ${nb(g.k,1)} écarts du VWAP du jour, puis retour`,()=>`Repli jusqu’à la moyenne ${g.n}, dans le sens de la moyenne ${g.n*g.k}`,()=>`RSI ${g.n} sorti de la zone ${g.k} / ${100-g.k}`,()=>`Volatilité dans ses ${g.k*100|0} % les plus calmes, puis cassure de ${g.n} bougies`,()=>`Rejet du plus haut ou du plus bas des ${g.n===1?'24 dernières heures finies':g.n+' derniers jours'}${g.k?`, mèche d’au moins ${nb(g.k,1)} ATR`:''}`,()=>`${PAIRES[g.n][0][0].toUpperCase()+PAIRES[g.n][0].slice(1)}, ${PAIRES[g.n][1]}`][s]();
- return[t,`Bougies de ${g.i==='1h'?'1 heure':'4 heures'}, stop à ${nb(g.s,1)} ATR`,['Achats et ventes','Achats seulement','Ventes seulement'][g.d<0?2:g.d],...(g.f?[g.f>0?'Dans le sens de la moyenne 200':'Contre la moyenne 200']:[]),...(g.h?[g.h===1?'Seulement de 8 h à 16 h, New York':'Seulement de 2 h à 11 h, New York']:[]),...(g.a?['Pas d’entrée autour des grandes annonces']:[])]}
+export function dis(s,g){const t=[
+ ()=>`Cassure des ${g.n} premières heures après ${g.k} h à New York`,()=>`Clôture au-delà des ${g.n} dernières bougies${g.k?`, avec ${nb(g.k,2)} ATR de marge`:''}`,()=>`Dépassement des ${g.n} dernières bougies puis retour dedans${g.k?`, mèche d’au moins ${nb(g.k,1)} ATR`:''}`,()=>`Prix à ${nb(g.k,1)} écarts du VWAP du jour, puis retour`,()=>`Repli jusqu’à la moyenne ${g.n}, dans le sens de la moyenne ${g.n*g.k}`,()=>`RSI ${g.n} sorti de la zone ${g.k} / ${100-g.k}`,()=>`Volatilité dans ses ${g.k*100|0} % les plus calmes, puis cassure de ${g.n} bougies`,()=>`Rejet du plus haut ou du plus bas ${g.n===1?'du dernier jour fini':'des '+g.n+' derniers jours'}${g.k?`, mèche d’au moins ${nb(g.k,1)} ATR`:''}`,()=>`${PAIRES[g.n][0][0].toUpperCase()+PAIRES[g.n][0].slice(1)}, ${PAIRES[g.n][1]}`][s]();
+ return[t,`Bougies de ${{'1h':'1 heure','4h':'4 heures','1d':'1 jour'}[g.i]}, stop à ${nb(g.s,1)} ATR`,['Achats et ventes','Achats seulement','Ventes seulement'][g.d<0?2:g.d],...(g.f?[g.f>0?'Dans le sens de la moyenne 200':'Contre la moyenne 200']:[]),...(g.h?[g.h===1?'Seulement de 8 h à 16 h, New York':'Seulement de 2 h à 11 h, New York']:[]),...(g.a?['Pas d’entrée autour des grandes annonces']:[])]}
 
 /* Signal brut : +1 achat, −1 vente, 0 rien */
 const BRUT=[
@@ -52,7 +57,7 @@ const BRUT=[
  (D,g)=>{const r=rsi(D,g.n);return pour(D,i=>r[i-1]<g.k&&r[i]>=g.k?1:r[i-1]>100-g.k&&r[i]<=100-g.k?-1:0)},
  (D,g)=>{const e=ecart(D,20),h=ext(D,g.n,1),l=ext(D,g.n,-1),q=memo(D,'q',()=>{const r=V(D.n);for(let i=120;i<D.n;i++){let k=0;for(let j=i-100;j<i;j++)if(e[j]<e[i])k++;r[i]=k/100}return r});return pour(D,i=>{const m=Math.min(q[i-1],q[i-2],q[i-3]);return m<=g.k?D.c[i]>h[i]?1:D.c[i]<l[i]?-1:0:0})},
  (D,g)=>{const A=atr(D),{h,l}=veille(D,g.n);return pour(D,i=>D.h[i]>=h[i]&&D.c[i]<h[i]&&D.c[i-1]<h[i]&&D.h[i]-Math.max(D.o[i],D.c[i])>=g.k*A[i]?-1:D.l[i]<=l[i]&&D.c[i]>l[i]&&D.c[i-1]>l[i]&&Math.min(D.o[i],D.c[i])-D.l[i]>=g.k*A[i]?1:0)},
- (D,g)=>{const A=atr(D),q=g.k,vm=memo(D,'vm',()=>{const r=V(D.n);for(let i=20;i<D.n;i++){let s=0;for(let j=i-20;j<i;j++)s+=D.v[j];r[i]=s/20}return r}),{h,l}=veille(D,1),r14=rsi(D,14),r2=rsi(D,2),e=n=>ema(D,n),gros=i=>D.v[i]>vm[i]*(.8+.3*q),S=x=>x>0?1:-1;
+ (D,g)=>{const A=atr(D),q=g.k,vm=memo(D,'vm',()=>{const r=V(D.n);for(let i=20;i<D.n;i++){let s=0;for(let j=i-20;j<i;j++)s+=D.v[j];r[i]=s/20}return r}),{h,l}=veille(D,1),r14=rsi(D,14),r2=rsi(D,2),e=n=>ema(D,n),gros=i=>D.v[i]===1&&vm[i]===1||D.v[i]>vm[i]*(.8+.3*q),S=x=>x>0?1:-1;
   const c=[i=>{const m=e(50),s=S(D.c[i]-m[i]);return s*(r14[i]-50)>0&&s*(r14[i-1]-50)<=0?s:0},
    i=>{const s=S(D.c[i]-D.o[i]);for(let j=1;j<3;j++)if(s*(D.c[i-j]-D.o[i-j])<=0)return 0;return gros(i)?s:0},
    i=>D.h[i-1]<D.h[i-2]&&D.l[i-1]>D.l[i-2]?D.c[i]>D.h[i-2]&&D.c[i]>e(20)[i]?1:D.c[i]<D.l[i-2]&&D.c[i]<e(20)[i]?-1:0:0,
@@ -67,7 +72,7 @@ const BRUT=[
    i=>D.c[i]>h[i]&&D.c[i-1]<=h[i]&&r14[i]>45+5*q?1:D.c[i]<l[i]&&D.c[i-1]>=l[i]&&r14[i]<55-5*q?-1:0][g.n];return pour(D,c)}];
 const pour=(D,f)=>{const r=new Int8Array(D.n);for(let i=21;i<D.n;i++)r[i]=f(i)||0;return r};
 export function signaux(D,s,g){const b=memo(D,`S${s}|${g.n}|${g.k}`,()=>BRUT[s](D,g)),m=g.f?ema(D,200):null,p=g.a?pres(D):null,A=atr(D),r=new Int8Array(D.n);
- for(let i=0;i<D.n;i++){const x=b[i];if(!x||!(A[i]>0)||!(D.v[i]>0)||g.d&&x!==g.d)continue;if(m&&!(x*g.f*(D.c[i]-m[i])>0))continue;if(g.h){const h=D.heure[i];if(g.h===1?h<8||h>=16:h<2||h>=11)continue}if(p&&p[i])continue;r[i]=x}return r}
+ for(let i=0;i<D.n;i++){const x=b[i];if(!x||D.trou[i]||!(A[i]>0)||!(D.v[i]>0)||g.d&&x!==g.d)continue;if(m&&!(x*g.f*(D.c[i]-m[i])>0))continue;if(g.h){const h=D.heure[i];if(g.h===1?h<8||h>=16:h<2||h>=11)continue}if(p&&p[i])continue;r[i]=x}return r}
 
 /* ----- Premier calcul : une bougie après l'autre. En cas de doute dans une bougie, le stop passe avant l'objectif. ----- */
 export function calculA(D,S,g,G,de=0,a=D.n){const A=atr(D),r=[];let i=Math.max(de,0);
@@ -86,13 +91,13 @@ export function calculB(D,S,g,G,de=0,a=D.n){const A=atr(D),liste=[];for(let i=de
  return{n,somme}}
 export const stats=l=>{const n=l.length;if(!n)return{n:0,m:0,e:0,w:0};let s=0,q=0,w=0;for(const x of l){s+=x.R;q+=x.R*x.R;if(x.R>0)w++}const m=s/n;return{n,m,e:n>1?Math.sqrt(Math.max(0,q/n-m*m)*n/(n-1)/n):9,w:w/n}};
 /* Note d'entraînement, jamais sur la période de contrôle : gain moyen prudent, tiré vers la plus faible des trois tranches de temps.
-   Il faut assez de trades pour qu'il en reste une trentaine à contrôler. */
-export const ASSEZ=80;
+   Il faut assez de trades pour qu'il en reste une quarantaine à contrôler. */
+export const ASSEZ=100;
 export function note(D,s,g,G){const l=calculA(D,signaux(D,s,g),g,G,0,D.coupe),n=l.length;if(n<ASSEZ)return-9+n/ASSEZ;const t=stats(l),b=[0,1,2].map(k=>stats(l.slice(k*n/3|0,(k+1)*n/3|0)).m);return Math.min(...b)*.5+(t.m-1.5*t.e)*.5}
 /* Réglages voisins : une bonne idée ne s'effondre pas quand on bouge un peu un curseur */
 export function voisins(s,g){const r=[],d={...GENES[s],s:COMMUNS.s};if(s===8)delete d.n;for(const k of['n','k','s']){const l=d[k];if(!l)continue;const i=l.indexOf(g[k]);for(const j of[i-1,i+1])if(l[j]!==undefined)r.push({...g,[k]:l[j]})}return r}
 /* Part de tirages au hasard (mêmes sens, même stop, mêmes frais, entrées à des heures quelconques) qui font au moins aussi bien */
-export function hasard(D,g,G,l,al,N=400){const A=atr(D),n=l.length,m=stats(l).m,c=new Map(),un=(i,d)=>{const k=i*2+(d>0);let x=c.get(k);if(x===undefined){const S={[i]:d},r=calculA(D,S,g,G,i,Math.min(D.n,i+MAXI+2));c.set(k,x=r.length?r[0].R:null)}return x},I=[];for(let i=D.coupe;i<D.n-1;i++)if(D.v[i]>0&&A[i]>0)I.push(i);
+export function hasard(D,g,G,l,al,N=400){const A=atr(D),n=l.length,m=stats(l).m,c=new Map(),un=(i,d)=>{const k=i*2+(d>0);let x=c.get(k);if(x===undefined){const S={[i]:d},r=calculA(D,S,g,G,i,Math.min(D.n,i+MAXI+2));c.set(k,x=r.length?r[0].R:null)}return x},I=[];for(let i=D.coupe;i<D.n-1;i++)if(D.v[i]>0&&A[i]>0&&!D.trou[i])I.push(i);
  let p=0;for(let k=0;k<N;k++){let s=0,q=0;for(const t of l){for(let z=0;z<5;z++){const x=un(I[al()*I.length|0],t.d);if(x!==null){s+=x;q++;break}}}if(q&&s/q>=m)p++}return(p+1)/(N+1)}
 export const alea=n=>{let s=(n*7919+13)%2147483647||1;return()=>(s=s*48271%2147483647)/2147483647};
 /* Rang : gain moyen moins une erreur type, et nécessité de battre le hasard */

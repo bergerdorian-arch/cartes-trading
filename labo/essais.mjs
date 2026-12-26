@@ -7,7 +7,10 @@ let nT=0;
 for(let s=0;s<M.STRATS.length;s++)for(let z=0;z<25;z++){const g=gene(s),G=2+z%2,S=M.signaux(D,s,g),A=M.calculA(D,S,g,G),B=M.calculB(D,S,g,G),t=A.reduce((a,x)=>a+x.R,0);nT+=A.length;
  assert.equal(A.length,B.n,`${s} ${JSON.stringify(g)}`);assert(Math.abs(t-B.somme)<1e-6,'somme '+s);assert(M.dis(s,g).every(x=>x&&!/undefined|NaN/.test(x)));
  /* Le futur ne change jamais un signal passé */
- if(z<4){const n=3100+(al()*900|0),D2=M.serie(b.slice(0,n),36e5,.0002),S2=M.signaux(D2,s,g);for(let i=0;i<n;i++)assert.equal(S2[i],S[i],`futur visible : ${M.STRATS[s]} ${i}`)}}
+ if(z<4){const n=3100+(al()*900|0),D2=z%2?M.serie(b.slice(0,n),36e5,.0002):M.cache(D,n),S2=M.signaux(D2,s,g);for(let i=0;i<n;i++)assert.equal(S2[i],S[i],`futur visible : ${M.STRATS[s]} ${i}`)}}
+/* Trou dans les cours : rien ne le traverse */
+{const c=b.map((x,i)=>i<2500?x:[x[0]+400*864e5,x[1]*1.5,x[2]*1.5,x[3]*1.5,x[4]*1.5,x[5]]),K=M.serie(c,36e5,.0002);for(let s=0;s<9;s++)for(let z=0;z<9;z++){const g=gene(s),l=M.calculA(K,M.signaux(K,s,g),g,3);assert(l.every(x=>x.i>=2500||x.j<2500))}
+ const q=M.groupe(b,4*36e5);assert(q.every(x=>x[2]>=Math.max(x[1],x[4])&&x[3]<=Math.min(x[1],x[4])));assert.equal(q.length,1250)}
 /* Cas à la main */
 const h=l=>{const x=[...Array(20)].map((_,i)=>[i*36e5,100,101,99,100,1]);return M.serie([...x,...l.map((y,i)=>[(20+i)*36e5,...y,1])],36e5,0)},un=(l,d,G)=>{const D=h(l),S=new Int8Array(D.n);S[19]=d;return M.calculA(D,S,{s:1},G)[0].R};const pr=x=>Math.round(x*100)/100;
 assert.equal(pr(un([[100,100.5,99.5,100],[100,104.5,99.9,104]],1,2)),2);          // objectif touché : 2R

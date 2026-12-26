@@ -13,22 +13,23 @@ concurrency:
 jobs:
   cycle:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - run: node labo/essais.mjs
       - uses: actions/cache/restore@v4
         with:
           path: cours
-          key: cours-${{ github.run_id }}
-          restore-keys: cours-
+          key: cours2-${{ github.run_id }}
+          restore-keys: cours2-
+      - run: pip -q install yfinance && python3 labo/cours.py cours
       - name: Reprendre où le cycle précédent s'est arrêté
         run: git fetch --depth 1 origin labo-donnees && git show FETCH_HEAD:labo.json > avant.json || echo '{}' > avant.json
       - run: node labo/cycle.mjs avant.json labo.json cours
       - uses: actions/cache/save@v4
         with:
           path: cours
-          key: cours-${{ github.run_id }}
+          key: cours2-${{ github.run_id }}
       - name: Ranger les résultats (branche à part, un seul enregistrement)
         run: |
           mkdir sortie && cp labo.json sortie/ && cd sortie && git init -q -b labo-donnees
