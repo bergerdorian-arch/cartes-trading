@@ -1,0 +1,14 @@
+name: Essai de la clé
+on: {push: {branches: [labo-cle]}}
+jobs:
+  cle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          CLE: ${{ secrets.MT5_CLE }}
+        run: |
+          [ -n "$CLE" ] || { echo "RESULTAT absente"; exit 1; }
+          echo "longueur ${#CLE}"
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 -pass env:CLE -in labo/mt5.enc -out mt5.xz && xz -t --format=xz mt5.xz && sha256sum mt5.xz
