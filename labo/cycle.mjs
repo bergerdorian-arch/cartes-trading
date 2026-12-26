@@ -1,63 +1,30 @@
-/* Un cycle du labo : lire les cours, chercher de meilleurs réglages, tout contrôler, classer, résumer.
-   node labo/cycle.mjs <état précédent> <résultat> <dossier des cours>   (LABO_MIN = minutes par cycle, LABO_TOTAL = minutes pendant lesquelles les cycles s'enchaînent, PUBLIE=1 pour envoyer chaque cycle) */
-import fs from 'fs';import{execFileSync}from'child_process';import * as M from './moteur.mjs';
-const [,,AV='labo.json',AP='labo.json',DOS='cours']=process.argv,MIN=+process.env.LABO_MIN||6,H=36e5,J=864e5,DEP=Date.now(),NS=M.STRATS.length,NM=M.MARCHES.length;
-let T0=DEP;const ar=(x,d=3)=>+(+x).toFixed(d);
-let E={};try{E=JSON.parse(fs.readFileSync(AV,'utf8'))}catch{}
-if(E.v!==3)E={v:3,cyc:0,essais:0,gardes:0,C:{},h:[],ap:{},jo:[]};
-fs.mkdirSync(DOS,{recursive:true});
-
-/* --- Cours, préparés par cours.py --- */
-const D={},lisF=f=>{try{return JSON.parse(fs.readFileSync(`${DOS}/${f}.json`,'utf8'))}catch{return[]}},panne=lisF('panne');
-for(let m=0;m<NM;m++){const[k,,,fr]=M.MARCHES[m],h=lisF(k+'-1h'),d=lisF(k+'-1d');for(const[i,b,p]of[['1h',h,H],['4h',M.groupe(h,4*H).filter(x=>x[0]+4*H<=T0),4*H],['1d',d,J]])if(b.length>1200)D[m+i]=M.serie(b,p,fr)}
-if(!Object.keys(D).length)throw Error('aucun cours');
-
-/* --- Recherche et apprentissage : uniquement sur la période d'entraînement --- */
-const al=M.alea(T0%1e9),tir=l=>l[al()*l.length|0],dom=s=>({...M.GENES[s],...M.COMMUNS}),clef=g=>Object.values(g).join('|');
-const pese=(s,k,v)=>1+Math.min(12,E.ap[s]?.[k]?.[v]||0),tirP=(s,k,l)=>{let t=0;for(const v of l)t+=pese(s,k,v);let x=al()*t;for(const v of l)if((x-=pese(s,k,v))<=0)return v;return l[0]};
-const neuf=s=>{const g={},d=dom(s);for(const k in d)g[k]=al()<.6?tirP(s,k,d[k]):tir(d[k]);return g},mute=(s,g)=>{const d=dom(s),r={...g},K=Object.keys(d).filter(k=>d[k].length>1);for(let n=1+(al()*2|0);n--;){const k=tir(K);r[k]=al()<.5?tirP(s,k,d[k]):tir(d[k])}return r};
-const id=(s,m,G)=>`${s}.${m}.${G}`,N=new Map(),noter=(s,m,G,g)=>{const d=D[m+g.i];if(!d)return-9;const c=id(s,m,G)+clef(g);let x=N.get(c);if(x===undefined)N.set(c,x=M.note(d,s,g,G));return x},solide=(s,m,G,g)=>{const a=noter(s,m,G,g);if(a<-5)return a;const v=M.voisins(s,g).map(q=>Math.max(-1,noter(s,m,G,q)));return a*.5+.5*(v.reduce((x,y)=>x+y,0)/v.length)};
-const cel=[];for(let s=0;s<NS;s++)for(let m=0;m<NM;m++)for(const G of[2,3])cel.push([s,m,G]);
-const TOTAL=(+process.env.LABO_TOTAL||0)*6e4;
-for(;;){T0=Date.now();const deja=N.size;
-const jo=[];let essais=0,gardes=0;const FIN=Date.now()+MIN*6e4;
-/* Les cours ont avancé : on renote les versions en place avant de chercher mieux */
-for(const[s,m,G]of cel){const c=E.C[id(s,m,G)];if(c)c.no=solide(s,m,G,c.g)}
-for(let tour=0;Date.now()<FIN&&tour<1e6;tour++){for(const[s,m,G]of cel){if(Date.now()>FIN)break;const k=id(s,m,G),c=E.C[k],x=al(),au=x>.75&&E.C[id(s,al()*NM|0,G)];const g=c&&x<.5?mute(s,c.g):au?{...au.g}:neuf(s);if(!D[m+g.i])continue;const a=noter(s,m,G,g);if(c&&a<=c.no)continue;const v=solide(s,m,G,g);
-  if(!c||v>c.no+.01){if(c&&c.no>-5){gardes++;const q=Object.keys(g).filter(z=>g[z]!==c.g[z]);for(const z of q){const a=(E.ap[s]??={})[z]??={};a[g[z]]=(a[g[z]]||0)+1}if(v>0)jo.push([s,m,G,ar(c.no,2),ar(v,2),au?'c':x<.5?'m':'n'])}
-   E.C[k]={g,no:v,ne:T0,ev:(c?.ev||0)+1}}}
- for(const d of Object.values(D))for(const k of d.m.keys())if(k[0]==='S'&&d.m.size>500)d.m.delete(k)}
-essais=N.size-deja;if(N.size>7e6)N.clear();
-/* L'oubli : les vieilles habitudes pèsent moins, pour continuer d'explorer */
-for(const s in E.ap)for(const k in E.ap[s])for(const v in E.ap[s][k])if((E.ap[s][k][v]*=.9)<.05)delete E.ap[s][k][v];
-
-/* --- Test, contrôle, classement --- */
-const ann=M.ANNONCES.filter(a=>a.t<T0),nw=[0,1,2].map(()=>[0,0]),nwS=Array.from({length:NS},()=>[0,0,0,0]),cx=[],ouv=[];let faux=0,futur=0;
-for(const[s,m,G]of cel){const k=id(s,m,G),c=E.C[k];if(!c||!D[m+c.g.i])continue;const d=D[m+c.g.i],S=M.signaux(d,s,c.g),L=M.calculA(d,S,c.g,G,d.coupe),B=M.calculB(d,S,c.g,G,d.coupe),t=M.stats(L),en=M.stats(M.calculA(d,S,c.g,G,0,d.coupe)),vi=M.stats(L.filter(x=>x.t>c.ne));
- let non='';if(L.length!==B.n||Math.abs(t.m*t.n-B.somme)>1e-6){non='Les deux calculs ne tombent pas d’accord';faux++}
- else{const n2=d.n-150,d2=d.passe??=M.cache(d,n2),S2=M.signaux(d2,s,c.g);for(let i=n2-300;i<n2;i++)if(S2[i]!==S[i]){non='Un signal change quand on cache la suite';futur++;break}}
- if(!non&&t.n<M.MINI)non=`Moins de ${M.MINI} trades sur la période de contrôle`;
- const p=non?1:M.hasard(d,c.g,G,L,al,400);let cap=1000,haut=1000,creux=0;const e=[1000];for(const x of L){cap*=1+.01*x.R;haut=Math.max(haut,cap);creux=Math.max(creux,1-cap/haut);e.push(cap)}
- const pts=Math.min(24,e.length),eq=Array.from({length:pts},(_,i)=>Math.round(e[Math.round(i/(pts-1||1)*(e.length-1))]));
- if(!non){for(const x of L){const a=ann.find(a=>x.t>=a.t-12*H&&x.t<a.t+12*H);if(a){nw[a.c][0]++;nw[a.c][1]+=x.R;nwS[s][0]++;nwS[s][1]+=x.R}else{nwS[s][2]++;nwS[s][3]+=x.R}}}
- const r=non?'×':M.rang(t,p),o=M.calculA(d,S,c.g,G,d.coupe).ouvert;
- if(o&&'SAB'.includes(r))ouv.push([s,m,G,o.d,ar(o.e,5),ar(o.st,5),ar(o.ob,5),o.t]);
- cx.push({s,m,G,r,n:t.n,w:ar(t.w),ev:ar(t.m),se:ar(t.e),p:ar(p),fin:Math.round(cap),cr:ar(creux),en:ar(en.m),nn:en.n,vn:vi.n,ve:ar(vi.m),dis:M.dis(s,c.g),eq,ne:c.ne,de:d.t[d.coupe],vs:c.ev,...(non?{non}:{})})}
-/* Mouvement des marchés le jour d'une annonce, comparé aux autres jours de semaine */
-const eff=[0,1,2].map(c=>M.MARCHES.map((_,m)=>{const d=D[m+'1h'];if(!d)return null;const js=new Set(ann.filter(a=>a.c===c).map(a=>M.ny(a.t).j)),A=[0,0],B=[0,0];let h=0,l=0,o=0,j=-1;const pose=()=>{const w=((j+4)%7+7)%7;if(j<0||w<1||w>5)return;const x=js.has(j)?A:B;x[0]++;x[1]+=(h-l)/o};for(let i=0;i<d.n;i++){if(d.jour[i]!==j){pose();j=d.jour[i];h=-1/0;l=1/0;o=d.o[i]}h=Math.max(h,d.h[i]);l=Math.min(l,d.l[i])}return A[0]>2&&B[1]?ar(A[1]/A[0]/(B[1]/B[0]),2):null}));
-
-/* --- Résumé --- */
-E.cyc++;E.essais+=essais;E.gardes+=gardes;const bons=cx.filter(x=>'SAB'.includes(x.r)),val=cx.filter(x=>!x.non);
-const lettres=G=>{const a=Array(NS*NM).fill('.');for(const x of cx)if(x.G===G)a[x.s*NM+x.m]=x.r;return a.join('')},moy=l=>l.length?l.reduce((a,b)=>a+b,0)/l.length:0;
-const avant=E.h[E.h.length-1],h={t:T0,n:E.cyc,2:lettres(2),3:lettres(3),es:essais,ga:gardes,en:ar(moy(val.map(x=>x.en))),ct:ar(moy(val.map(x=>x.ev))),b10:ar(moy([...val].sort((a,b)=>b.en-a.en).slice(0,30).map(x=>x.ev)))};
-const chg=[];if(avant)for(const G of[2,3])for(let i=0;i<NS*NM;i++){const a=avant[G]?.[i],b=h[G][i];if(a&&a!==b&&('SAB'.includes(a)||'SAB'.includes(b)))chg.push([i/NM|0,i%NM,G,a,b])}
-/* Combien de rangs S, A ou B le hasard donnerait à lui seul : au plus 15 % des couples testés, 5 % pour A, 2 % pour S */
-/* Une étape par heure dans la frise, la plus récente remplaçant les précédentes */
-if(avant&&Math.floor(avant.t/H)===Math.floor(T0/H)){h.es+=avant.es;h.ga+=avant.ga;E.h.pop()}E.h=[...E.h,h].slice(-72);E.jo=[...jo.sort((a,b)=>b[4]-b[3]-a[4]+a[3]).slice(0,12).map(x=>[...x,T0]),...E.jo].slice(0,40);
-E.t=Date.now();E.strats=M.STRATS;E.marches=M.MARCHES.map(x=>x[1]);E.frais=M.MARCHES.map(x=>x[3]);E.R=cx;E.ct={faux,futur,val:val.length,tot:cx.length,p05:val.filter(x=>x.p<=.05).length,panne};
-E.nw={eff,parA:nw.map(x=>[x[0],ar(x[1]/(x[0]||1))]),parS:nwS.map(x=>[x[0],ar(x[1]/(x[0]||1)),x[2],ar(x[3]/(x[2]||1))]),suite:M.ANNONCES.filter(a=>a.t>T0-2*H).slice(0,5).map(a=>[a.t,a.n]),passe:ann.length};
-E.prof=M.MARCHES.map((_,m)=>['1h','1d'].map(i=>D[m+i]?.t[0]||0));E.ouv=ouv;E.chg=chg;E.bg=Object.values(D).reduce((a,d)=>a+d.n,0);
-fs.writeFileSync(AP,JSON.stringify(E));
-console.log(`Cycle ${E.cyc} : ${essais} essais, ${gardes} améliorations, ${val.length}/${cx.length} validés, rangs ${['S','A','B','C','D','E','×'].map(r=>r+cx.filter(x=>x.r===r).length).join(' ')}, p≤5 % : ${E.ct.p05}, désaccords ${faux}, futur ${futur}, pannes ${panne}, ${(fs.statSync(AP).size/1024).toFixed(0)} Ko, ${((Date.now()-T0)/1000).toFixed(0)} s, entraînement ${h.en} contrôle ${h.ct}`);
-if(process.env.PUBLIE)try{execFileSync('bash',['labo/publie.sh',AP],{stdio:'inherit'})}catch(e){console.log('envoi raté, le prochain cycle réessaiera')}
-if(Date.now()-DEP+(MIN+1)*6e4>TOTAL)break}
+/* Le chef d'atelier : lance un atelier par style, enchaîne les cycles, rassemble les résultats et les publie.
+   node labo/cycle.mjs <état précédent> <résultat> <dossier des cours> [idées neuves de l'IA]
+   LABO_MIN = minutes de recherche par cycle, LABO_TOTAL = minutes pendant lesquelles les cycles s'enchaînent, PUBLIE=1 pour envoyer chaque cycle */
+import fs from 'fs';import{Worker}from'worker_threads';import{execFileSync}from'child_process';import * as M from './moteur.mjs';import{cle}from'./briques.mjs';
+const [,,AV='labo.json',AP='labo.json',DOS='cours',NV='']=process.argv,MIN=+process.env.LABO_MIN||4,TOTAL=(+process.env.LABO_TOTAL||0)*6e4,H=36e5,DEP=Date.now(),NS=M.STRATS.length,NM=M.MARCHES.length,NT=M.STYLES.length,ar=(x,d=3)=>+(+x).toFixed(d),lisF=f=>{try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch{return null}};
+let E=lisF(AV)||{};if(E.v!==4)E={v:4,cyc:E.cyc||0,essais:E.essais||0,gardes:E.gardes||0,C:{},h:[],ap:{},jo:[],idees:{},jetees:[],inv:0};
+const panne=lisF(`${DOS}/panne.json`)||[];
+/* Les idées neuves entrent. Il en reste 60 au plus : on jette les moins bonnes à l'entraînement, une fois vraiment essayées. */
+const neuves=lisF(NV)||[],vues=new Set(Object.values(E.idees).map(x=>cle(x.c)));for(const x of neuves){const k=cle(x.c);if(vues.has(k))continue;vues.add(k);E.idees['i'+(++E.inv)]={...x,no:[null,null,null,null],es:0}}
+E.nv=neuves.length||E.nv||0;if(neuves.length)E.tnv=Date.now();
+const trie=()=>{const u=new Set(Object.entries(E.C).filter(([k,c])=>k.split('.')[1]==='11'&&c.no>0).map(([,c])=>c.g.n)),l=Object.entries(E.idees).filter(([k,x])=>x.es>=150&&!u.has(k)).sort((a,b)=>Math.max(...a[1].no.map(x=>x??-9))-Math.max(...b[1].no.map(x=>x??-9)));let trop=Object.keys(E.idees).length-60;for(const[k,x]of l){if(trop--<=0)break;E.jetees.push(cle(x.c));delete E.idees[k]}E.jetees=E.jetees.slice(-3000)};
+trie();
+const AT=await Promise.all(M.STYLES.map((_,st)=>new Promise((ok,non)=>{const w=new Worker(new URL('./atelier.mjs',import.meta.url),{workerData:{st,DOS,sem:(Date.now()+st*7919)%1e9},resourceLimits:{maxOldGenerationSizeMb:4000}});w.once('message',()=>ok(w));w.once('error',non)})));
+for(;;){const T0=Date.now();
+ const X=await Promise.all(AT.map((w,st)=>new Promise((ok,non)=>{w.once('message',ok);w.once('error',non);w.postMessage({C:Object.fromEntries(Object.entries(E.C).filter(([k])=>k[0]===''+st)),ap:E.ap[st]||{},idees:E.idees,min:MIN})})));
+ const som=k=>X.reduce((a,x)=>a+x[k],0),cx=X.flatMap(x=>x.cx),val=cx.filter(x=>!x.non),moy=l=>l.length?l.reduce((a,b)=>a+b,0)/l.length:0,essais=som('essais'),gardes=som('gardes');if(!cx.length)throw Error('aucun cours');
+ E.C=Object.assign({},...X.map(x=>x.C));X.forEach(x=>E.ap[x.st]=x.ap);for(const k in E.idees){E.idees[k].es=X.reduce((a,x)=>a+(x.no[k]?.[0]||0),0)||E.idees[k].es;X.forEach(x=>{if(x.no[k]&&x.no[k][1]!=null)E.idees[k].no[x.st]=x.no[k][1]})}
+ E.cyc++;E.essais+=essais;E.gardes+=gardes;
+ const lettres=G=>Array.from({length:NT},(_,st)=>{const a=Array(NS*NM).fill('.');for(const x of cx)if(x.G===G&&x.st===st)a[x.s*NM+x.m]=x.r;return/[^.]/.test(a.join(''))?a.join(''):''}),avant=E.h[E.h.length-1],h={t:T0,n:E.cyc,es:essais,ga:gardes,en:ar(moy(val.map(x=>x.en))),ct:ar(moy(val.map(x=>x.ev))),b10:ar(moy([...val].sort((a,b)=>b.en-a.en).slice(0,30).map(x=>x.ev)))};for(const G of M.OBJECTIFS)h[G]=lettres(G);
+ const chg=[];if(avant)for(const G of M.OBJECTIFS)for(let st=0;st<NT;st++)for(let i=0;i<NS*NM;i++){const a=avant[G]?.[st]?.[i],b=h[G][st][i];if(a&&b&&a!==b&&('SAB'.includes(a)||'SAB'.includes(b)))chg.push([st,i/NM|0,i%NM,G,a,b])}
+ /* Une étape par heure dans la frise, la plus récente remplaçant les précédentes */
+ if(avant&&Math.floor(avant.t/H)===Math.floor(T0/H)){h.es+=avant.es;h.ga+=avant.ga;E.h.pop()}E.h=[...E.h,h].slice(-48);E.jo=[...X.flatMap(x=>x.jo).sort((a,b)=>b[5]-b[4]-a[5]+a[4]).slice(0,12).map(x=>[...x,T0]),...E.jo].slice(0,40);
+ const S2=X.reduce((a,x)=>a.map((v,c)=>[v[0]+x.nw[c][0],v[1]+x.nw[c][1]]),[0,1,2].map(()=>[0,0])),S3=X.reduce((a,x)=>a.map((v,s)=>v.map((y,k)=>y+x.nwS[s][k])),Array.from({length:NS},()=>[0,0,0,0]));
+ Object.assign(E,{t:Date.now(),strats:M.STRATS,styles:M.STYLES.map(x=>x.n),bougies:M.STYLES.map(x=>x.i),marches:M.MARCHES.map(x=>x[1]),frais:M.MARCHES.map(x=>x[3]),R:cx,ct:{faux:som('faux'),futur:som('futur'),val:val.length,tot:cx.length,p05:val.filter(x=>x.p<=.05).length,panne},parSt:X.map(x=>{const v=x.cx.filter(y=>!y.non);return[v.length,ar(moy(v.map(y=>y.ev))),v.filter(y=>y.p<=.05).length,x.essais]}),
+  nw:{eff:X[1].eff,parA:S2.map(x=>[x[0],ar(x[1]/(x[0]||1))]),parS:S3.map(x=>[x[0],ar(x[1]/(x[0]||1)),x[2],ar(x[3]/(x[2]||1))]),suite:M.ANNONCES.filter(a=>a.t>T0-2*H).slice(0,5).map(a=>[a.t,a.n]),passe:M.ANNONCES.filter(a=>a.t<T0).length},prof:M.MARCHES.map((_,m)=>X.map(x=>x.prof[m])),ouv:X.flatMap(x=>x.ouv),chg:chg.slice(0,30),bg:som('bg')});
+ trie();fs.writeFileSync(AP,JSON.stringify(E));
+ console.log(`Cycle ${E.cyc} : ${essais} essais (${X.map(x=>M.STYLES[x.st].k+' '+x.essais+' en '+x.sec+' s').join(', ')}), ${gardes} améliorations, ${val.length}/${cx.length} validés, rangs ${['S','A','B','C','D','E','×'].map(r=>r+cx.filter(x=>x.r===r).length).join(' ')}, p≤5 % : ${E.ct.p05}, désaccords ${E.ct.faux}, futur ${E.ct.futur}, idées ${Object.keys(E.idees).length}, pannes ${panne}, ${(fs.statSync(AP).size/1024).toFixed(0)} Ko, mémoire ${(process.memoryUsage().rss/2**30).toFixed(1)} Go, entraînement ${h.en} contrôle ${h.ct}, par style ${JSON.stringify(E.parSt)}`);
+ if(process.env.PUBLIE)try{execFileSync('bash',['labo/publie.sh',AP],{stdio:'inherit'})}catch{console.log('envoi raté, le prochain cycle réessaiera')}
+ if(Date.now()-DEP+(Date.now()-T0)>TOTAL)break}
+process.exit(0);
