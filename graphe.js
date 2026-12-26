@@ -90,7 +90,7 @@ const CALCULS=(()=>{
  return{etatCME,cloturesCME,semaines,ny,utc,jourDe,etat,ANNONCES,FIN,mme,mms,canal,atr,rsi,macd,vwap,ouverture,fausses,kangourous,clotures,iso,zones,normale,adx,accumule,pivots,fibo,pivotsFib,TEMPS}
 })();
 
-function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,noter,billet,ecart,retour,regler,montant,part,nouvelles}){
+function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,noter,billet,ecart,retour,regler,montant,part}){
  const K=CALCULS;
  /* clé → n nom, co contrat, g groupe, d décimales, u unité, h horaires (ws Wall Street, cme, crypto), suit ce que le contrat suit, re noms possibles dans le journal */
  const MARCHES={
@@ -134,15 +134,14 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   acc:['Carte d’accumulation','D’après LuxAlgo : les prix où le plus de volume a été échangé','#4fd1b5','','r'],fib:['Fibonacci','D’après dgtrd : extension, repli ou points pivots, placés tout seuls','#ffb86b','','r'],
   vol:['Volume','Les échanges sur Hyperliquid seulement','#a08c81','aziz-volume','b'],rsi:['RSI 14','Un mouvement qui s’essouffle','#82b1ff','','b'],macd:['MACD','Divergences et filtre d’Elder','#c3a6ff','elder-divergence','b'],atr:['ATR 20','L’amplitude normale, pour placer le stop','#5fdcb8','faith-2n','b'],adx:['ADX 14','La force de la tendance. Il ne dit pas si elle monte ou si elle baisse','#ffd27a','faith-etats','b']};
  const GR=[['Mes repères',['fausse','orb','veille','news','carnet','vwap']],['Mes TradingView',['acc','fib','vwap','rsi','adx']],['Intraday',['fausse','orb','veille','news','carnet','vwap','e20','rsi'],'5m'],['Tendance',['news','d20','e50','atr'],'1d'],['Tortues',['d20','d10','atr'],'1d'],['Elder',['fausse','kang','e13','e26','macd'],'1d'],['Grand sens',['m25','m350'],'1d'],['Tout',Object.keys(IND)],['Aucun',[]]];
- const OR='#f2b632',FEU='#ff6a2e',DOUX='#c9ae9b',ACHAT='#6fb1ff',VENTE='#ff85a8',ENCRE='#fbeddb',FOND='#1c0f0c',TRAIT='#4a2f27';
+ const OR='#f2b632',FEU='#ff6a2e',DOUX='#c9ae9b',ENCRE='#fbeddb',FOND='#1c0f0c',TRAIT='#4a2f27';
  const CORPS={1:['#e9b13a','#a8731a','#ffe08d','#f3c868'],[-1]:['#e8541d','#9c2d08','#ff9a62','#f57a45']};
  const Q={m:'nq',i:'5m',ind:[...GR[0][1]],p:4,tout:false,...store.get('graphe')};if(!Q.d||typeof Q.d!=='object')Q.d={};for(const k in Q.d)if(!Number.isFinite(Q.d[k]?.o)||!Number.isFinite(Q.d[k]?.t))delete Q.d[k];delete Q.g;if(!Object.hasOwn(MARCHES,Q.m))Q.m='nq';
  if(!DUREES.some(d=>d[0]===Q.i))Q.i='5m';Q.ind=Object.keys(IND).filter(k=>Array.isArray(Q.ind)&&Q.ind.includes(k));if(!NIV[Q.p])Q.p=4;
  /* Q.a[marché] : période de la carte {d début, f fin ou null pour maintenant}. Q.f : réglages de Fibonacci. Q.r : rangées de la carte. */
  if(!Q.a||typeof Q.a!=='object')Q.a={};for(const k in Q.a)if(!Number.isFinite(Q.a[k]?.d))delete Q.a[k];if(![15,25,40].includes(Q.r))Q.r=25;if(!['ext','repli','pivots'].includes(Q.f?.m))Q.f={m:'ext',t:false};
- Q.off=(Array.isArray(Q.off)?Q.off:[]).filter(k=>Object.hasOwn(IND,k));if(!['ind','news','plan','carnet'].includes(Q.o))Q.o='ind';
  if(!Q.v){Q.v=1;for(const k of['acc','fib'])if(!Q.ind.includes(k))Q.ind.push(k)}
- const garde=()=>store.set('graphe',Q),pas=()=>DUREES.find(d=>d[0]===Q.i)[2],src=()=>Q.i==='1w'?'1d':Q.i,psrc=()=>Q.i==='1w'?1440:pas(),long=()=>pas()>=1440,bon=k=>!(k==='orb'&&mc().h!=='ws'||k==='veille'&&mc().h==='crypto')&&(!IND[k][5]||IND[k][5].split(' ').includes(Q.i)),mis=k=>Q.ind.includes(k)&&!Q.off.includes(k)&&bon(k);
+ const garde=()=>store.set('graphe',Q),pas=()=>DUREES.find(d=>d[0]===Q.i)[2],src=()=>Q.i==='1w'?'1d':Q.i,psrc=()=>Q.i==='1w'?1440:pas(),long=()=>pas()>=1440,bon=k=>!(k==='orb'&&mc().h!=='ws'||k==='veille'&&mc().h==='crypto')&&(!IND[k][5]||IND[k][5].split(' ').includes(Q.i)),mis=k=>Q.ind.includes(k)&&bon(k);
  const nb=(x,d=dg())=>{const [e,f]=Math.abs(x).toFixed(d).split('.');return(x<0?'−':'')+e.replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f')+(f?','+f:'')},sg=(x,d)=>(x>0?'+':'')+nb(x,d);
  const z=x=>String(x).padStart(2,'0'),heure=t=>{const d=new Date(t);return d.getHours()+'\u00a0h'+(d.getMinutes()?'\u00a0'+z(d.getMinutes()):'')},JR='dim. lun. mar. mer. jeu. ven. sam.'.split(' '),MO='janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.'.split(' ');
  const leJour=t=>{const d=new Date(t);return `${JR[d.getDay()]} ${d.getDate()} ${MO[d.getMonth()]}`},quand=t=>new Date(t).toDateString()===new Date().toDateString()?'à '+heure(t):`${leJour(t)} à ${heure(t)}`;
@@ -203,8 +202,6 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
  async function releve(){if(!actif||document.hidden||essais<3||ws?.readyState===1||!navigator.onLine)return;const n=jeton,g=Q.p;try{const [l,c]=await Promise.all([bougies(src(),Date.now()-3*psrc()*MN,Date.now()+psrc()*MN),demande(aCarnet())]);if(n!==jeton)return;vu=recu=Date.now();if(l.length)pose(l);if(g===Q.p)recoit(c);if(etatR!=='direct'){etatR='releve';peinsEtat()}evenements()}catch{if(etatR==='releve'){etatR='coupe';peinsEtat()}}}
 
  /* --- Calculs, refaits seulement quand les cours changent --- */
- let lourdK='',lourd=null,loinV='',dim=null;
- $('gLoin').onclick=()=>{const t=ouvT();if(t)planT(t);onglet('plan')};
  function calc(){
   if(C)return C;const c=B.map(b=>b[4]),A=K.atr(B);C={A,l:{},o:[],f:[],k:[]};const L=C.l;
   if(mis('vwap')||bon('vwap'))L.vwap=[K.vwap(B)];
@@ -212,15 +209,13 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   for(const k of['m25','m350'])if(mis(k))L[k]=[K.mms(c,+k.slice(1))];
   for(const k of['d20','d10'])if(mis(k))L[k]=K.canal(B,+k.slice(1));
   if(mis('rsi'))C.rsi=K.rsi(c);if(mis('macd'))C.macd=K.macd(c);if(mis('adx'))C.adx=K.adx(B);
-  /* Les calculs lourds ne dépendent presque pas du dernier prix : refaits à chaque nouvelle bougie, ou toutes les 4 secondes */
-  const cl=[Q.m,Q.i,D,B.length,B[0]?.[0],B[B.length-1]?.[0],Q.ind.join(),Q.off.join(),Q.f.m,Q.r,JSON.stringify(Q.a[Q.m]||0),Math.floor(Date.now()/4000)].join('|');if(cl===lourdK)return Object.assign(C,lourd);
   if(mis('acc')){const n=B.length,q=Q.a[Q.m],i=q?Math.max(0,rang(q.d)):Math.max(0,n-200),z=q?.f?Math.max(0,rang(q.f)):n-1;if(z-i>=2)C.acc={i,z,vif:!q?.f,l:K.accumule(B.slice(i,z+1),Q.r)}}
   if(mis('fib'))C.fib=Q.f.m==='pivots'?K.pivotsFib(B,pas()):K.fibo(K.pivots(B),Q.f.m);
-  {const t=B.slice(0,-1);C.N=t.length>30?K.normale(t):0;C.z=C.N?K.zones(t,C.N):[]}if(bon('orb'))C.o=K.ouverture(B,pas());C.f=K.fausses(B,A);if(mis('kang'))C.k=K.kangourous(B);lourdK=cl;lourd={acc:C.acc,fib:C.fib,N:C.N,z:C.z,o:C.o,f:C.f,k:C.k};return C}
+  {const t=B.slice(0,-1);C.N=t.length>30?K.normale(t):0;C.z=C.N?K.zones(t,C.N):[]}if(bon('orb'))C.o=K.ouverture(B,pas());C.f=K.fausses(B,A);if(mis('kang'))C.k=K.kangourous(B);return C}
  const cle=m=>Object.keys(MARCHES).find(k=>MARCHES[k].re.test(m)),quandT=(d,h)=>new Date(`${d}T${h}`).getTime();
  /* o : écart entre le prix du courtier et celui de ce graphique. Sans lui, un contrat à échéance serait dessiné au mauvais endroit. */
- const mesTrades=()=>trades().filter(t=>mc().re.test(t.m)&&t.e!=null&&(!clos(t)||vise?.id===t.id)).map(t=>{const xf=t.f?quandT(...t.f.split('T')):null;if(!t.h&&!xf&&!long()&&clos(t)||rates.has(t.id)||t.o==null&&!D&&/ft$/i.test(t.m))return null;
-  const o=(t.o??D)-D,p=v=>v==null?v:v-o,sl=!clos(t)&&t.sa!=null?t.sa:t.st;return{...t,e0:t.e,st0:sl,tp0:t.tp,e:p(t.e),st:p(sl),sr:p(t.st),tp:p(t.tp),sortie:p(t.x),x:!t.h&&!clos(t)&&!long()?null:t.h||!xf?quandT(t.d,t.h||'12:00'):null,xf,ouv:!clos(t)}}).filter(Boolean);
+ const mesTrades=()=>trades().filter(t=>mc().re.test(t.m)&&t.e!=null).map(t=>{const xf=t.f?quandT(...t.f.split('T')):null;if(!t.h&&!xf&&!long()||rates.has(t.id)||t.o==null&&!D&&/ft$/i.test(t.m))return null;
+  const o=(t.o??D)-D,p=v=>v==null?v:v-o,sl=!clos(t)&&t.sa!=null?t.sa:t.st;return{...t,e0:t.e,st0:sl,tp0:t.tp,e:p(t.e),st:p(sl),sr:p(t.st),tp:p(t.tp),sortie:p(t.x),x:t.h||!xf?quandT(t.d,t.h||'12:00'):null,xf,ouv:!clos(t)}}).filter(Boolean);
  /* Cale chaque trade sur la bougie de son heure : le courtier et Hyperliquid n'ont pas exactement le même prix. Au-delà de 3 % d'écart, on ne dessine pas. */
  const rates=new Set(),vusT=new Set();let cale=false;
  async function aligne(){if(cale||!actif)return;cale=true;try{for(const t of trades()){if(!mc().re.test(t.m)||t.o!=null||vusT.has(t.id+t.u))continue;const deb=t.h&&t.e!=null,q=deb?quandT(t.d,t.h):t.f&&t.x!=null?quandT(...t.f.split('T')):null,p=deb?t.e:t.x;if(!q||q>Date.now())continue;
@@ -240,7 +235,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
  /* --- Dessin --- */
  const cv=$('gCv'),X=cv.getContext('2d'),boite=$('gBoite');let voit={},W=0,HT=0,HP=0,plot=0,geo=null;
  const DR=58,BAS=24,SOUS=74,panneaux=()=>Object.keys(IND).filter(k=>IND[k][4]==='b'&&mis(k));
- function taille(){dim??=[boite.clientWidth,boite.clientHeight];W=dim[0];const pn=panneaux().length*SOUS+BAS;HP=plein?Math.max(130,dim[1]-pn):Math.max(300,Math.min(620,innerHeight-(innerWidth<900?390:260)));HT=HP+pn;const r=Math.min(3,devicePixelRatio||1);cv.style.height=HT+'px';const w=Math.round(W*r),h=Math.round(HT*r);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}X.setTransform(r,0,0,r,0,0);plot=W-DR}
+ function taille(){W=boite.clientWidth;HP=Math.max(300,Math.min(620,innerHeight-(innerWidth<900?470:300)));HT=HP+panneaux().length*SOUS+BAS;const r=Math.min(3,devicePixelRatio||1);cv.style.height=HT+'px';const w=Math.round(W*r),h=Math.round(HT*r);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}X.setTransform(r,0,0,r,0,0);plot=W-DR}
  const redessine=()=>{sale=true;if(!rafId&&actif)rafId=requestAnimationFrame(()=>{rafId=0;if(sale)peins()})};
  const borne=()=>{const vis=plot/V.bw;V.off=Math.max(0,Math.min(V.off,Math.max(0,B.length-Math.min(vis*.6,B.length))))};
  function cylindre(x,w,a,h,s){ // corps en volume : dégradé en travers, chapeau et fond arrondis
@@ -257,12 +252,12 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
  function peins(){
   sale=false;if(!actif)return;taille();X.clearRect(0,0,W,HT);const n=B.length;$('gVide').hidden=!!n;$('gZone').hidden=!n;if(!n)return;vaVers();borne();
   $('gZone').style.top=HP-50+'px';const c=calc(),bw=V.bw,marge=V.off<=0?Math.min(6,48/bw+1):0,xr=n-1-V.off+marge,x=i=>plot-(xr-i)*bw,a=Math.max(0,Math.floor(xr-plot/bw)-1),fin=Math.min(n-1,Math.ceil(xr));geo={a,z:fin,x,xr};voit={};
-  if(a<60)avant();let encore=false;
+  if(a<60)avant();
   let hi=-1/0,lo=1/0;for(let i=a;i<=fin;i++){hi=Math.max(hi,B[i][2]);lo=Math.min(lo,B[i][3])}
   const T=mesTrades(),et=hi-lo||hi*.001,HI=hi,LO=lo;for(const t of T)if(t.ouv&&V.off<=0)for(const p of[t.e,t.st,t.tp])if(p!=null&&p<HI+2*et&&p>LO-2*et){hi=Math.max(hi,p);lo=Math.min(lo,p)}
   {const t=vise?.fait&&T.find(t=>t.id===vise.id);if(t&&vise.z>=B[a][0]&&vise.a<=B[fin][0]+pas()*MN)for(const p of[t.e,t.st,t.tp,t.sortie])if(p!=null){hi=Math.max(hi,p);lo=Math.min(lo,p)}}
   for(const p of PL?[PL.e,PL.st,PL.tp]:EZ?[EZ.b,EZ.h]:[])if(p!=null){hi=Math.max(hi,p+D);lo=Math.min(lo,p+D)}
-  const pad=(hi-lo||hi*.001)*.1;hi+=pad;lo-=pad;if(V.ech)({hi,lo}=V.ech);else if(!gel){const k=Q.m+Q.i+D,e=V.vue,t=hi-lo;if(e&&e.k===k&&!calm()&&hi<e.hi+3*t&&lo>e.lo-3*t&&(e.hi-e.lo)<t*4){const dt=Math.min(64,performance.now()-e.t),f=1-Math.exp(-dt/70);if(Math.abs(hi-e.hi)+Math.abs(lo-e.lo)>t*.004){hi=e.hi+(hi-e.hi)*f;lo=e.lo+(lo-e.lo)*f;encore=true}}V.vue={k,hi,lo,t:performance.now()}}if(gel)({hi,lo}=gel);const HAUTP=plein?50:54,BASP=52,Y=p=>HAUTP+(hi-p)/(hi-lo)*(HP-HAUTP-BASP);geo.H=HP-HAUTP-BASP;geo.Y=Y;geo.hi=hi;geo.lo=lo;$('gEch').style.height=HP+'px';$('gAuto').style.top=HP-50+'px';$('gAuto').hidden=!V.ech;cv.style.touchAction=V.ech?'none':'';geo.prix=y=>hi-(y-HAUTP)/(HP-HAUTP-BASP)*(hi-lo);
+  const pad=(hi-lo||hi*.001)*.1;hi+=pad;lo-=pad;if(V.ech)({hi,lo}=V.ech);if(gel)({hi,lo}=gel);const HAUTP=26,BASP=52,Y=p=>HAUTP+(hi-p)/(hi-lo)*(HP-HAUTP-BASP);geo.Y=Y;geo.hi=hi;geo.lo=lo;$('gEch').style.height=HP+'px';$('gAuto').style.top=HP-50+'px';$('gAuto').hidden=!V.ech;cv.style.touchAction=V.ech?'none':'';geo.prix=y=>hi-(y-HAUTP)/(HP-HAUTP-BASP)*(hi-lo);
   /* échelles */
   const e=ronds((hi-lo)/5);for(let p=Math.ceil(lo/e)*e;p<hi;p+=e){trait(0,Y(p),plot,Y(p),'#ffffff10');texte(nb(p,dec(e)),plot+DR-7,Y(p),DOUX,'right')}
   temps(a,fin,x);
@@ -273,12 +268,9 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   if(c.acc?.l){const {i,z,vif,l}=c.acc,x1=Math.max(0,x(i)-bw/2),x2=vif?plot:Math.min(plot,x(z)+bw/2);if(x2>x1){const top=l.reduce((a,q)=>q.v>a.v?q:a);for(const q of l){const y1=Y(q.h),e=Math.max(1,Y(q.b)-y1),[k,o]=teinte(q.r);X.fillStyle=k;X.globalAlpha=o;X.fillRect(x1,y1,x2-x1,e);X.globalAlpha=.42;X.fillRect(x1,y1+.5,Math.max(1,q.r*Math.min(66,(x2-x1)*.4)),Math.max(1,e-1))}X.globalAlpha=1;const y=Y((top.b+top.h)/2);trait(x1,y,x2,y,IND.acc[2],1.6)}
    for(const [t,q] of[['Début',i],...(vif?[]:[['Fin',z]])]){const u=x(q);if(Q.a[Q.m]&&u>0&&u<plot){trait(u,0,u,HP,IND.acc[2]+'90',1,[3,3]);texte(t,Math.max(20,Math.min(plot-20,u)),HP-62,IND.acc[2],'center','600 12px')}}}
   /* carnet, au bord droit */
-  const murs=[],cw=plein?90:54;
-  if(mis('carnet')&&V.off<=0){const L=[0,1,2,3,4].map(k=>[pal(k),k===Q.p&&carnet||profil[k]]).filter(q=>q[1]),px=s=>Math.abs(Y(0)-Y(s)),[s,cc]=L.find(q=>px(q[0])>=4)||L[L.length-1]||[];if(cc){const pr=px(s),gr=Math.max(1,Math.ceil(7/pr)),R={};for(const [l,k] of[[cc.a,1],[cc.v,-1]])for(const [p,q] of l){if(p<lo||p>hi)continue;const n=Math.floor(p/(s*gr)),c=n+'/'+k;(R[c]??={p:(n+.5)*s*gr,q:0,k}).q+=q*p}
-   const l=Object.values(R),m=Math.max(...l.map(q=>q.q),1e-9),h=Math.max(3,Math.min(16,pr*gr-1.5));for(const q of l){const w=Math.max(2,q.q/m*cw);X.fillStyle=q.k>0?ACHAT:VENTE;X.globalAlpha=q.q>m*.6?.6:.32;X.beginPath();X.roundRect(plot-w,Y(q.p)-h/2,w,h,[Math.min(4,h/2),0,0,Math.min(4,h/2)]);X.fill()}X.globalAlpha=1;
-   for(const k of[1,-1]){const t=l.filter(q=>q.k===k).sort((a,b)=>b.q-a.q)[0];if(t&&t.q>m*.25)murs.push([mont(t.q),t.p,k])}}}
+  if(mis('carnet')&&V.off<=0){const L=[0,1,2,3,4].map(k=>[pal(k),k===Q.p&&carnet||profil[k]]).filter(q=>q[1]),px=s=>Math.abs(Y(0)-Y(s)),[s,cc]=L.find(q=>px(q[0])>=4)||L[L.length-1]||[];if(cc){const dans=cc.a.concat(cc.v).filter(q=>q[0]>lo&&q[0]<hi),m=Math.max(...dans.map(q=>q[1]),1e-9),h=Math.max(1.5,Math.min(14,px(s)*.8));for(const [l,k] of[[cc.a,OR],[cc.v,FEU]])for(const [p,s] of l){const w=s/m*64;X.fillStyle=k;X.globalAlpha=.34;X.fillRect(plot-w,Y(p)-h/2,w,h)}X.globalAlpha=1}}
   /* annonces */
-  if(mis('news')){let px=-99;for(const q of K.ANNONCES){if(q.t<B[a][0]||q.t>B[fin][0]+pas()*MN*(marge+1))continue;const i=q.t>B[n-1][0]?n-1+(q.t-B[n-1][0])/(pas()*MN):rang(q.t),q1=x(i);trait(q1,70,q1,HP,IND.news[2],1,[2,4]);if(q1-px>66){texte(q.c,Math.max(26,Math.min(plot-26,q1)),50,IND.news[2],'center','600 12px');px=q1}else texte(q.c,Math.max(26,Math.min(plot-26,q1)),64,IND.news[2],'center','600 12px')}}
+  if(mis('news')){let px=-99;for(const q of K.ANNONCES){if(q.t<B[a][0]||q.t>B[fin][0]+pas()*MN*(marge+1))continue;const i=q.t>B[n-1][0]?n-1+(q.t-B[n-1][0])/(pas()*MN):rang(q.t),q1=x(i);trait(q1,36,q1,HP,IND.news[2],1,[2,4]);if(q1-px>66){texte(q.c,Math.max(26,Math.min(plot-26,q1)),12,IND.news[2],'center','600 12px');px=q1}else texte(q.c,Math.max(26,Math.min(plot-26,q1)),28,IND.news[2],'center','600 12px')}}
   /* clôtures de Wall Street */
   if(mis('veille'))H.forEach((q,j)=>{const f=H[j+1]?.t??1/0;if(f<B[a][0]||q.t>B[fin][0]+pas()*MN)return;const x1=q.t<=B[a][0]?0:x(rang(q.t)),x2=f===1/0?plot:x(rang(f));if(x2-x1>4)voit.c=1,trait(x1,Y(q.p),x2,Y(q.p),'#fbeddbb0',1.2,[7,4])});
   /* première fourchette */
@@ -300,11 +292,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   if(mis('orb'))for(const o of c.o)if(o.k!=null)marque(o.k,-o.s,'O',IND.orb[2]);
   if(mis('kang'))for(const k of c.k)marque(k.i,k.s,'K',IND.kang[2]);
   /* mes trades */
-  let etq=[];const hors=[];for(const t of T){if(PL&&PL.id===t.id)continue;
-   /* Trade en cours : ses trois niveaux sur toute la largeur, chacun avec son étiquette. Ceux qui sont hors de l'écran vont dans le bouton du bas. */
-   if(t.ouv){const x1=t.x==null?0:Math.max(0,x(rang(t.x)));if(x1>plot)continue;const vus=[];for(const [nom,p,k,p0] of[['TP',t.tp,'#5fdcb8',t.tp0],['SL',t.st,'#ff8a82',t.st0],[t.s>0?'Achat':'Vente',t.e,ENCRE,t.e0]])if(p!=null){const y=Y(p);if(y<HAUTP-8||y>HP-12){hors.push([nom,p0,y<HAUTP]);continue}trait(x1,y,plot,y,k,1.8,k===ENCRE?[]:[6,4]);vus.push([nom,p0,k,y])}
-    vus.sort((a,b)=>a[3]-b[3]);let py=-99;for(const [nom,p,k,y] of vus){const c=Math.max(py+24,y),m=`${nom} ${fp(p)}`;py=c;X.font='600 13px Onest,system-ui';const l=X.measureText(m).width+18,g=Math.max(10,Math.min(plot-l-6,x1+10));X.fillStyle=FOND;X.strokeStyle=k;X.lineWidth=1.5;X.beginPath();X.roundRect(g,c-11,l,22,11);X.fill();X.stroke();texte(m,g+9,c,k,'left','600 13px')}continue}
-const der=B[n-1][0]+pas()*MN,ref=t.x??t.xf,i=rang(ref);if(i<0||ref>der)continue;
+  let etq=[];for(const t of T){if(PL&&PL.id===t.id)continue;const der=B[n-1][0]+pas()*MN,ref=t.x??t.xf,i=rang(ref);if(i<0||ref>der)continue;
    const xs=t.xf!=null&&t.xf<=der?x(Math.max(0,rang(t.xf))):null,x1=t.x!=null?x(i):xs-Math.max(60,bw*6),x2=t.ouv?plot:xs!=null?Math.max(xs,x1):Math.min(plot,x1+Math.max(60,bw*8));if(x2<0||x1>plot)continue;
    const k=t.s>0?OR:FEU,gain=t.r!=null?t.r:t.sortie!=null?t.s*(t.sortie-t.e):0,kf=gain>0?'#5fdcb8':gain<0?'#ff8a82':DOUX,court=x2-x1<70;
    trait(x1,Y(t.e),x2,Y(t.e),ENCRE,1.6,t.x==null?[3,4]:[]);if(t.st!=null)trait(x1,Y(t.st),x2,Y(t.st),'#ff8a82',1.6,[5,4]);if(t.tp!=null)trait(x1,Y(t.tp),x2,Y(t.tp),'#5fdcb8',1.6,[5,4]);
@@ -314,12 +302,10 @@ const der=B[n-1][0]+pas()*MN,ref=t.x??t.xf,i=rang(ref);if(i<0||ref>der)continue;
     texte(t.s>0?'Achat':'Vente',court&&!t.ouv?Math.max(40,x1-11):Math.max(4,Math.min(plot-40,x1+10)),y+u*14,ENCRE,court&&!t.ouv?'right':'left','600 12px')}
    else texte(t.s>0?'Achat':'Vente',Math.max(4,x1),Y(t.e)+(t.sortie<t.e?-9:9),ENCRE,'left','600 12px');
    const colle=p=>!t.ouv&&t.sortie!=null&&Math.abs(Y(p)-Y(t.sortie))<22;if(t.st!=null&&!colle(t.st))texte('SL',Math.max(4,Math.min(plot-34,x1+10)),Y(t.st)+(t.s>0?10:-10),'#ff8a82','left','600 12px');if(t.tp!=null&&!colle(t.tp))texte('TP',Math.max(4,Math.min(plot-34,x1+10)),Y(t.tp)+(t.s>0?-10:10),'#5fdcb8','left','600 12px');
-   }
+   if(t.ouv)etq.push(t)}
   if(PL){const e=Y(PL.e+D);for(const [p,k] of[[PL.tp,'#5fdcb8'],[PL.st,'#ff8a82']])if(p!=null){const y=Y(p+D);X.fillStyle=k;X.globalAlpha=.1;X.fillRect(0,Math.min(e,y),plot,Math.abs(e-y));X.globalAlpha=1;trait(0,y,plot,y,k,2)}trait(0,e,plot,e,ENCRE,2)}
-  for(const [t,p,k] of murs){const y=Y(p);if(y>HAUTP-10&&y<HP-20&&!(c.fib&&c.fib.n.some(q=>Math.abs(Y(q[1])-8-y)<14)))texte(t,plot-cw-6,y,k>0?ACHAT:VENTE,'right','600 12px')}
   /* étiquettes de Fibonacci par-dessus les bougies, sans se marcher dessus */
   {let py=-99;for(const [l,p,y] of fibE)if(y-py>=15&&y>8&&y<HP-6){texte(`${l}  ${nb(p)}`,plot-6,y-8,IND.fib[2],'right','600 12px');py=y}}
-  {const h=hors.length&&!PL&&!EZ?`<span>${hors.map(([n,p,u])=>`<i>${n} <b>${u?'↑':'↓'} ${fp(p)}</b></i>`).join('')}</span>`:'',e=$('gLoin');if(loinV!==h){loinV=h;e.innerHTML=h;e.hidden=!h}e.style.top=HP-98+'px'}
   X.restore();
   sousPanneaux(c,a,fin,x,w);
   /* sélection */
@@ -328,11 +314,9 @@ const der=B[n-1][0]+pas()*MN,ref=t.x??t.xf,i=rang(ref);if(i<0||ref>der)continue;
   /* dernier prix, avec le temps qui reste à la bougie */
   const d=B[n-1],y=Math.max(10,Math.min(HP-24,Y(d[4]))),m=d[4]>=d[1]?OR:FEU;if(Y(d[4])>0&&Y(d[4])<HP)trait(0,Y(d[4]),plot,Y(d[4]),m+'90',1,[2,3]);
   const reste=Math.max(0,d[0]+pas()*MN-Date.now());etiquette(nb(d[4]),y,m,FOND,etatR==='direct'&&!long()&&reste<pas()*MN?reste>=36e5?`${Math.floor(reste/36e5)}h${z(Math.floor(reste/MN)%60)}`:`${Math.floor(reste/MN)}:${z(Math.floor(reste/1000)%60)}`:'');
-  $('gFin').hidden=V.off<=0;legende(c);poignees(Y);clearTimeout(tPan);if(gl?.m||gp||elan)tPan=setTimeout(textes,160);else textes();if(encore)redessine()
+  $('gFin').hidden=V.off<=0;legende(c);poignees(Y);peinsOut(c);peinsPlan()
  }
  const teinte=q=>q>=.53?['#4fd1b5',.06+.14*q]:q>.37?['#5b86c9',.1]:['#3b3f8f',.07];
- /* Les textes attendent la fin du geste : le doigt passe d'abord */
- let tPan=0,elan=0,plein=false,gl=null;const textes=()=>{if(!actif||!B.length)return;const c=calc();peinsOut(c);peinsPlan()};
  function temps(a,fin,x){
   const P=pas(),y=HT-BAS/2,p=[5,15,30,60,120,240,480].find(s=>s/P*V.bw>=62&&s>=P);let px=-99;
   for(let i=a;i<=fin;i++){const d=new Date(B[i][0]),av=B[i-1]&&new Date(B[i-1][0]);let t='';
@@ -351,13 +335,10 @@ const der=B[n-1][0]+pas()*MN,ref=t.x??t.xf,i=rang(ref);if(i<0||ref>der)continue;
    X.restore();texte(der,8,y0+4,ENCRE,'left','600 12px')})}
  let legV='';function legende(c){const i=sel?Math.max(0,rang(sel)):B.length-1;let h='';
   if(sel&&B[i]?.[0]===sel){const b=B[i];h=`<b>${Q.i==='1w'?'Semaine du '+leJour(b[0]):Q.i==='1d'?leJour(b[0]):quand(b[0]).replace(/^à /,'')}</b> <span>ouverture ${nb(b[1])}</span> <span>haut ${nb(b[2])}</span> <span>bas ${nb(b[3])}</span> <span>clôture ${nb(b[4])}</span>`}
-  $('gLeg').hidden=!h;
-  if(h!==legV)$('gLeg').innerHTML=legV=h;puces(c,i)}
- const COURT={fausse:'Fausses cassures',orb:'Ouverture',kang:'Kangourou',veille:'Dernière clôture',news:'Annonces',carnet:'Carnet',vwap:'VWAP',vol:'Volume',rsi:'RSI',macd:'MACD',atr:'ATR',acc:'Accumulation',fib:'Fibonacci',adx:'ADX',m25:'Simple 25',m350:'Simple 350',d20:'Canal 20',d10:'Canal 10'};
- let pucK='';function puces(c,i){const L=[...new Set(['acc','fib','vwap','carnet',...Object.keys(IND)])].filter(k=>Q.ind.includes(k)&&bon(k)),k=L.join()+Q.off.join()+plein,P=$('gPuces');
-  if(k!==pucK){pucK=k;const on=L.filter(k=>!Q.off.includes(k)).length;P.innerHTML=(L.length>1?`<button type="button" class="pu tt" data-pu="*" aria-label="${on?'Masquer tous les indicateurs':'Afficher tous les indicateurs'}"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="2.800"/>${on?'':'<path d="M4 20L20 4"/>'}</svg></span></button>`:'')+L.map(k=>`<button type="button" class="pu" data-pu="${k}" aria-pressed="${!Q.off.includes(k)}"><span><i style="background:${IND[k][2]}"></i>${esc(COURT[k]||IND[k][0])}<b></b></span></button>`).join('')+(plein?'':'<button type="button" class="pu" data-pu="+" aria-haspopup="dialog" aria-label="Choisir les indicateurs"><span>+</span></button>')}
-  if(gl?.m||elan)return;for(const e of P.children){const v=c.l[e.dataset.pu]?.[0]?.[i],t=v!=null&&e.dataset.pu[0]!=='d'&&mis(e.dataset.pu)?nb(v):'',b=e.querySelector('b');if(b&&b.textContent!==t)b.textContent=t}}
- $('gPuces').addEventListener('click',e=>{const k=e.target.closest('[data-pu]')?.dataset.pu;if(!k)return;if(k==='+')return $('gInd').click();const L=Q.ind.filter(bon);if(k==='*')Q.off=L.some(k=>!Q.off.includes(k))?[...new Set([...Q.off,...L])]:Q.off.filter(k=>!L.includes(k));else Q.off=Q.off.includes(k)?Q.off.filter(q=>q!==k):[...Q.off,k];const x=$('gPuces').scrollLeft;C=null;garde();redessine();requestAnimationFrame(()=>{$('gPuces').scrollLeft=x;$('gPuces').querySelector(`[data-pu="${k}"]`)?.focus({preventScroll:true})})})
+  for(const k of['vwap','e9','e13','e20','e26','e50','m25','m350'])if(mis(k)&&c.l[k][0][i]!=null)h+=`<span><i style="background:${IND[k][2]}"></i>${esc(IND[k][0].replace('Moyenne simple','Simple'))} ${nb(c.l[k][0][i])}</span>`;
+  for(const k of['d20','d10'])if(mis(k)&&c.l[k][0][i]!=null)h+=`<span><i style="background:${IND[k][2]}"></i>Canal ${k.slice(1)} ${nb(c.l[k][1][i])} à ${nb(c.l[k][0][i])}</span>`;
+  if(voit.o)h+=`<span><i style="background:${IND.orb[2]}"></i>Première fourchette</span>`;if(voit.c)h+=`<span><i class="tiret"></i>${mc().h==='ws'?'Clôture de Wall Street':'Clôture de la veille'}</span>`;
+  if(h!==legV)$('gLeg').innerHTML=legV=h}
 
  /* --- Zones et plan --- */
  /* Une décimale de plus pour les devises, où une zone est très étroite */
@@ -384,8 +365,6 @@ const der=B[n-1][0]+pas()*MN,ref=t.x??t.xf,i=rang(ref);if(i<0||ref>der)continue;
   {const a=st!=null&&mt(st),b=tp!=null&&mt(tp);if(a||b)add('i',`Avec ${nb(q,2).replace(/,?0+$/,'')} lot`,[a?`au SL : ${a}`:'',b?`au TP : ${b}`:''].filter(Boolean).join(', ').replace(/^a/,'A')+'. C’est une estimation, hors frais.','tharp-taille');
    const pc=st!=null&&x(st)<x(e)?part(Math.abs(st-e),q,mc().v||mc().n):0,mx=pc?Math.floor(q*2/pc*100+1e-9)/100:0;if(pc>2)add('a','Ta perte possible dépasse 2 % de ton solde',mx>=.01?`Avec ce SL, il faudrait descendre à ${nb(mx,2)} lot pour rester sous ce plafond.`:'Avec ce SL, même 0,01 lot dépasse ce plafond.','elder-2')}
   return R}
- /* Où est le doigt sur le graphique, même quand la scène est tournée d'un quart de tour */
- const tourne=()=>plein&&innerWidth<innerHeight,ou=e=>{const r=boite.getBoundingClientRect();return tourne()?{x:e.clientY-r.top,y:r.right-e.clientX}:{x:e.clientX-r.left,y:e.clientY-r.top}};
  /* Poignées : des boutons posés sur le graphique, à glisser au doigt ou avec les flèches */
  const PO=$('gPoi'),lisP=k=>k==='zh'?EZ.h:k==='zb'?EZ.b:k==='zm'?(EZ.b+EZ.h)/2:PL[k];
  function ecrisP(k,v){if(k[0]==='z'){const h=EZ.h-EZ.b,m=v;if(k==='zm'){EZ.b=m-h/2;EZ.h=m+h/2}else if(k==='zh')EZ.h=Math.max(v,EZ.b+calc().N*.1);else EZ.b=Math.min(v,EZ.h-calc().N*.1);return}
@@ -396,8 +375,8 @@ const der=B[n-1][0]+pas()*MN,ref=t.x??t.xf,i=rang(ref);if(i<0||ref>der)continue;
   const la={};for(const e of[...PO.children]){const k=e.dataset.k;if(L.some(q=>q[0]===k))la[k]=e;else if(gp?.b!==e)e.remove()}
   for(const [k] of L){let e=la[k];if(!e){e=la[k]=document.createElement('button');e.type='button';e.dataset.k=k;e.className='po '+k;e.dataset.po=k;if(k!=='e'){e.setAttribute('role','slider');e.setAttribute('aria-orientation','vertical')}else e.disabled=true;PO.append(e)}}
   L.forEach(([k,t,p,x])=>{const e=la[k],y=Y(p+D),c=Math.max(16,Math.min(HP-70,y)),h=`${t} <b>${c!==y?y<c?'↑ ':'↓ ':''}${fp(p+D)}</b>${x?` <small>${x}</small>`:''}`;e.style.transform=`translateY(${(c-22).toFixed(1)}px)`;e.y=c;if(e.h!==h){e.h=h;e.innerHTML=`<span>${h}</span>`;e.setAttribute('aria-label',t);e.setAttribute('aria-valuenow',+(p+D).toFixed(dp()));e.setAttribute('aria-valuetext',fp(p+D))}})}
- PO.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-po]');if(!b||gp||!geo||b.disabled)return;e.preventDefault();b.focus({preventScroll:true});gp={id:e.pointerId,k:b.dataset.po,d:ou(e).y-b.y,b};gel={hi:geo.hi,lo:geo.lo};b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch{}});
- PO.addEventListener('pointermove',e=>{if(!gp||e.pointerId!==gp.id||!geo)return;ecrisP(gp.k,geo.prix(Math.max(8,Math.min(HP-40,ou(e).y-gp.d)))-D);redessine()});
+ PO.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-po]');if(!b||gp||!geo||b.disabled)return;e.preventDefault();b.focus({preventScroll:true});gp={id:e.pointerId,k:b.dataset.po,d:e.clientY-b.y,b};gel={hi:geo.hi,lo:geo.lo};b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch{}});
+ PO.addEventListener('pointermove',e=>{if(!gp||e.pointerId!==gp.id||!geo)return;ecrisP(gp.k,geo.prix(Math.max(8,Math.min(HP-40,e.clientY-gp.d)))-D);redessine()});
  const finP=e=>{if(!gp||e.pointerId!==gp.id)return;gp.b.classList.remove('on');gp=gel=null;redessine()};PO.addEventListener('pointerup',finP);PO.addEventListener('pointercancel',finP);PO.addEventListener('lostpointercapture',finP);
  PO.addEventListener('keydown',e=>{const b=e.target.closest('[data-po]'),d=e.key==='ArrowUp'?1:e.key==='ArrowDown'?-1:0;if(!b||!d||b.disabled)return;e.preventDefault();ecrisP(b.dataset.po,lisP(b.dataset.po)+d*Math.max(calc().N/(e.shiftKey?2:10),10**-dp()));redessine()});
  function planT(t){V.off=0;V.ech=null;EZ=null;vise=null;const sl=t.sa??t.st;PL={id:t.id,s:t.s,q:t.q,e:t.e-D,st:sl==null?null:sl-D,tp:t.tp==null?null:t.tp-D};PL.o=PL.st;redessine();monte()}
@@ -405,7 +384,7 @@ const der=B[n-1][0]+pas()*MN,ref=t.x??t.xf,i=rang(ref);if(i<0||ref>der)continue;
  /* Chaque remarque renvoie à la carte dont elle vient */
  const lecon=id=>byId[id]?`<button type="button" class="lc" data-lc="${id}">${byId[id].b==='faits'?'Carte':'D’après '+esc(BOOKS[byId[id].b][1])} : <u>${esc(byId[id].t)}</u></button>`:'';
  const plV={};const met=(id,h)=>{if(plV[id]!==h){plV[id]=h;$(id).innerHTML=h}};
- function peinsPlan(){if(Q.o!=='plan')return;const n=B.length>30,t=n&&ouvT(),bt=(k,x,c='')=>`<button type="button" data-pl="${k}"${c}>${x}</button>`;
+ function peinsPlan(){const n=B.length>30,t=n&&ouvT(),bt=(k,x,c='')=>`<button type="button" data-pl="${k}"${c}>${x}</button>`;
   met('gPlB',!n?'':EZ?bt('zok','Garder cette zone',' class="fort"')+bt('zx',(Q.z[Q.m]||[]).some(q=>q.id===EZ.id)?'Supprimer':'Annuler'):PL?bt('tok','Noter dans mon journal',PL.change?' class="fort"':' disabled')+(PL.st==null?bt('sl','Ajouter un SL'):'')+(PL.tp==null?bt('tp','Ajouter un TP'):'')+bt('px','Fermer'):bt('z','Tracer une zone')+bt('zm','Zones du marché',` aria-pressed="${Q.zm}"`)+(t?bt('t','Comparer mon trade en cours'):''));
   if(gp)return;
   met('gPlT',!n?'':EZ?'<p class="note">Glisse « Haut » et « Bas » pour régler la zone, ou « Ma zone » pour la déplacer.</p>':PL?`<p class="note">Glisse les étiquettes sur le graphique. L’entrée est celle de ton trade. Rien ne change dans Vantage : modifie aussi l’ordre là-bas.</p><ul>${avis().map(q=>`<li class="${q.k}"><b>${esc(q.t)}</b><small>${esc(q.d)}</small>${lecon(q.c)}</li>`).join('')}</ul>`
@@ -422,25 +401,18 @@ const der=B[n-1][0]+pas()*MN,ref=t.x??t.xf,i=rang(ref);if(i<0||ref>der)continue;
 
  /* --- Réglages de la carte d'accumulation et de Fibonacci --- */
  let ancre='';const dateB=t=>long()?leJour(t):quand(t).replace(/^à /,'aujourd’hui à ');
- function peinsOut(c){if(Q.o!=='ind')return;const ac=mis('acc'),fi=mis('fib');const bt=(k,t,on)=>`<button type="button" data-o="${k}"${on==null?'':` aria-pressed="${!!on}"`}>${t}</button>`;let h='';
+ function peinsOut(c){const ac=mis('acc'),fi=mis('fib');$('gOut').hidden=!ac&&!fi;if($('gOut').hidden)return;const bt=(k,t,on)=>`<button type="button" data-o="${k}"${on==null?'':` aria-pressed="${!!on}"`}>${t}</button>`;let h='';
   if(ac){const q=c.acc,l=q?.l,m=l&&l.reduce((a,x)=>x.v>a.v?x:a),perso=Q.a[Q.m];h+=`<h2>Carte d’accumulation</h2><p class="note">${ancre?`Touche la bougie ${ancre==='d'?'du début':'de fin'} sur le graphique.`:l?`${perso?`Du ${esc(dateB(B[q.i][0]).replace(/^aujourd/,'jour même, aujourd'))}`:`Les ${q.z-q.i+1} dernières bougies`}${q.vif?perso?' à maintenant':'':` à ${esc(dateB(B[q.z][0]))}`}. Zone la plus échangée : <b>${fp(m.b)} à ${fp(m.h)}</b>, ${nb(m.p*100,0)}\u00a0% du volume.`:'Pas assez de bougies sur cette période.'}</p>
    <div class="seg3">${bt('d','Choisir le début',ancre==='d')}${bt('f','Choisir la fin',ancre==='f')}${perso?bt('x','Tout remettre'):''}</div><div class="seg3" role="group" aria-label="Nombre de rangées">${[15,25,40].map(n=>bt('r'+n,n+' rangées',Q.r===n)).join('')}</div>`}
   if(fi){const f=c.fib,p=Q.f.m==='pivots';h+=`<h2>Fibonacci</h2><div class="seg3" role="group" aria-label="Type">${[['ext','Extension'],['repli','Repli'],['pivots','Pivots']].map(([k,t])=>bt('m'+k,t,Q.f.m===k)).join('')}${p?'':bt('t','Zones de temps',Q.f.t)}</div><p class="note">${!f?p?'Pas assez de bougies pour la période d’avant.':'Pas encore trois points de retournement assez grands.':p?`Calculés sur ${pas()<=5?'les quatre heures':pas()<=45?'la journée':pas()<=240?'la semaine':pas()<=1440?'le mois':'le trimestre'} d’avant.`:`${Q.f.m==='ext'?'La longueur de A à B, reportée depuis C.':'Le mouvement de B à C, mesuré depuis B.'} Les points viennent des grands sommets et creux. C peut encore bouger.`}</p>`}
-  if(!h)h=`<p class="note">Aucun réglage pour les indicateurs affichés. La carte d’accumulation et Fibonacci en ont un.</p>`;
   met('gOut',h)}
  $('gOut').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.o;if(!k)return;if(k==='d'||k==='f')ancre=ancre===k?'':k;else if(k==='x'){delete Q.a[Q.m];ancre=''}else if(k==='t')Q.f.t=!Q.f.t;else if(k[0]==='r')Q.r=+k.slice(1);else Q.f.m=k.slice(1);C=null;garde();redessine();if(ancre)monte();requestAnimationFrame(()=>$('gOut').querySelector(`[data-o="${k}"]`)?.focus({preventScroll:true}))});
  /* Une bougie touchée pendant le choix devient le début ou la fin. L'ordre se remet tout seul. */
  function pose1(i){const q=Q.a[Q.m]||{d:B[Math.max(0,B.length-200)][0],f:null},t=B[i][0];if(ancre==='d')q.d=t;else q.f=i>=B.length-1?null:t;if(q.f&&q.f<q.d)[q.d,q.f]=[q.f,q.d];Q.a[Q.m]=q;ancre='';C=null;garde();redessine()}
 
- /* --- Onglets sous le graphique --- */
- const OG=$('gOng');function onglet(o){Q.o=o;garde();ongV();if(!plein)OG.querySelector(`[data-on="${o}"]`).focus({preventScroll:true})}
- function ongV(){for(const b of OG.children){const s=b.dataset.on===Q.o;b.setAttribute('aria-selected',s);b.tabIndex=s?0:-1;$('gP-'+b.dataset.on).hidden=!s}if(!actif)return;textes();if(Q.o==='carnet')peinsCarnet(1);if(Q.o==='news'){const t=Date.now(),l=K.ANNONCES.filter(q=>q.t>t).slice(0,3);met('gAnn',l.map(q=>`<li><b>${esc(q.n)}</b><span>${esc(quand(q.t).replace(/^à /,'aujourd’hui à '))}</span></li>`).join(''));evenements();nouvelles($('gFil'))}}
- OG.addEventListener('click',e=>{const b=e.target.closest('[data-on]');if(b)onglet(b.dataset.on)});
- OG.addEventListener('keydown',e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();const l=[...OG.children];onglet(l[(l.findIndex(b=>b.dataset.on===Q.o)+d+l.length)%l.length].dataset.on)});
-
  /* --- Prix, état, carnet --- */
  let prixV='';
- function peinsPrix(){const p=cours?nb(cours):'–',r=H[H.length-1],v=r&&cours?cours-r.p:null,k=p+v;if(k===prixV)return;prixV=k;peinsGrp();$('gPrix').textContent=p;const e=$('gVar');e.textContent=v==null?'':`${sg(v)+mc().u}, ${sg(v/r.p*100,2)}\u00a0%`;e.className=v>0?'or':v<0?'feu':'';$('gGPrix').textContent=p;$('gRef').textContent=v==null?'':mc().h==='crypto'?'sur 24 h':`depuis la clôture du ${leJour(r.t).replace(/^\S+ /,'')}`}
+ function peinsPrix(){const p=cours?nb(cours):'–',r=H[H.length-1],v=r&&cours?cours-r.p:null,k=p+v;if(k===prixV)return;prixV=k;peinsGrp();$('gPrix').textContent=p;const e=$('gVar');e.textContent=v==null?'':`${sg(v)+mc().u}, ${sg(v/r.p*100,2)}\u00a0%`;e.className=v>0?'or':v<0?'feu':'';$('gRef').textContent=v==null?'':mc().h==='crypto'?'sur 24 h':`depuis la clôture du ${leJour(r.t).replace(/^\S+ /,'')}`}
  function peinsEtat(){const h=mc().h,w=(h==='ws'?K.etat:K.etatCME)(Date.now()),e=$('gEtat');e.dataset.e=etatR;
   $('gEtatT').textContent={attente:'Connexion…',direct:'En direct',releve:'Relevé toutes les 5 s',coupe:navigator.onLine?`Dernier relevé ${quand(vu)}`:`Hors connexion, relevé ${quand(vu)}`,panne:'Pas de cours'}[etatR];
   $('gSeance').textContent=h==='crypto'?'Ouvert jour et nuit':h==='cme'?w.ouvert?'Marché à terme ouvert':`Marché à terme fermé, il rouvre ${quand(w.prochaine)}`:w.ouvert?`Wall Street ouverte jusqu’à ${heure(w.fin)}`:w.ferie?'Wall Street fermée, jour férié':`Wall Street ouvre ${quand(w.prochaine)}`;
@@ -449,7 +421,7 @@ const der=B[n-1][0]+pas()*MN,ref=t.x??t.xf,i=rang(ref);if(i<0||ref>der)continue;
  const attend=()=>{$('gVide').innerHTML='<p>Les bougies arrivent…</p>'};
  const mont=x=>x>=1e6?nb(x/1e6,x<1e8?1:0)+'\u00a0M$':x>=1e3?nb(x/1e3,0)+'\u00a0k$':nb(x,0)+'\u00a0$';let tC=0,tCs;
  function peinsCarnet(force){
-  clearTimeout(tCs);if(Q.o!=='carnet')return;const att=450-(Date.now()-tC);if(!force&&att>0){tCs=setTimeout(peinsCarnet,att,1);return}tC=Date.now();const n=Q.tout?20:8,U=$('gCarnet');
+  clearTimeout(tCs);const att=450-(Date.now()-tC);if(!force&&att>0){tCs=setTimeout(peinsCarnet,att,1);return}tC=Date.now();const n=Q.tout?20:8,U=$('gCarnet');
   if(!carnet||!cours){U.innerHTML='<p class="note">Le carnet arrive avec la connexion en direct.</p>';$('gBal').hidden=$('gPlus').hidden=true;$('gProf').innerHTML=$('gTot').textContent='';return}
   const {a,v}=carnet,S=l=>l.reduce((q,[p,s])=>q+p*s,0),sa=S(a),sv=S(v),pc=Math.round(100*sa/((sa+sv)||1)),mx=Math.max(1,...a.slice(0,n).concat(v.slice(0,n)).map(([p,s])=>p*s)),md=[...a,...v].map(([p,s])=>p*s).sort((x,y)=>x-y),me=md[md.length>>1]||0;
   if(U.children.length!==n)U.innerHTML='<div class="cl"><span></span><b></b><b></b><span></span></div>'.repeat(n);
@@ -462,7 +434,7 @@ const der=B[n-1][0]+pas()*MN,ref=t.x??t.xf,i=rang(ref);if(i<0||ref>der)continue;
   const jusqua=(l,s)=>{let m=0;for(const [p,q] of l)if(Math.abs(p-cours)<=E)m=q;return m},ma=jusqua(A),mv=jusqua(Z),M=Math.max(ma,mv,1),x=p=>170+(p-cours)/E*170,y=q=>104-q/M*92;
   const aire=(l,s,c)=>{let h=`M170 104`,q0=0;for(const [p,q] of l){if(Math.abs(p-cours)>E)break;h+=`L${x(p).toFixed(1)} ${y(q0).toFixed(1)}V${y(q).toFixed(1)}`;q0=q}const f=s<0?0:340;return `<path d="${h}L${f} ${y(q0).toFixed(1)}V104Z" fill="${c}" fill-opacity=".3" stroke="${c}" stroke-width="1.500" stroke-linejoin="round"/>`};
   const t=(x,y,s,a,c)=>`<text x="${x}" y="${y}" text-anchor="${a}" fill="${c}">${esc(s)}</text>`;
-  $('gProf').innerHTML=`<svg viewBox="0 0 340 126" role="img" aria-label="${esc(`Ordres cumulés : ${mont(ma)} à l’achat jusqu’à ${nb(cours-E,d)}, ${mont(mv)} à la vente jusqu’à ${nb(cours+E,d)}`)}">${aire(A,-1,ACHAT)}${aire(Z,1,VENTE)}<path d="M170 8V104" stroke="#fbeddb" stroke-width="1" stroke-dasharray="2 3"/>${t(0,121,nb(cours-E,d),'start',DOUX)}${t(170,121,nb(cours),'middle',ENCRE)}${t(340,121,nb(cours+E,d),'end',DOUX)}</svg>`;
+  $('gProf').innerHTML=`<svg viewBox="0 0 340 126" role="img" aria-label="${esc(`Ordres cumulés : ${mont(ma)} à l’achat jusqu’à ${nb(cours-E,d)}, ${mont(mv)} à la vente jusqu’à ${nb(cours+E,d)}`)}">${aire(A,-1,OR)}${aire(Z,1,FEU)}<path d="M170 8V104" stroke="#fbeddb" stroke-width="1" stroke-dasharray="2 3"/>${t(0,121,nb(cours-E,d),'start',DOUX)}${t(170,121,nb(cours),'middle',ENCRE)}${t(340,121,nb(cours+E,d),'end',DOUX)}</svg>`;
   const T=profil[4];$('gTot').textContent=T?(()=>{const S=l=>l.reduce((q,[p,s])=>q+p*s,0),f=(l,n)=>(l.length>=20?'au moins ':'')+mont(S(l))+` d’ordres ${n}, jusqu’à ${nb(l[l.length-1][0],dec(pal(4)))}`;return T.a.length&&T.v.length?`Carnet entier : ${f(T.a,'d’achat')} ; ${f(T.v,'de vente')}.`:''})():''}
 
  /* --- Ce qui se passe, avec la carte liée --- */
@@ -487,7 +459,7 @@ const der=B[n-1][0]+pas()*MN,ref=t.x??t.xf,i=rang(ref);if(i<0||ref>der)continue;
  /* --- Commandes --- */
  function reglages(){
   $('gDur').innerHTML=DUREES.map(([v,t])=>`<button type="button" data-gi="${v}" aria-pressed="${v===Q.i}">${esc(t)}</button>`).join('');
-  peinsGrp();peinsCale();$('gNom').textContent=$('gGNom').textContent=mc().n;$('gSuit').textContent=mc().suit;
+  peinsGrp();peinsCale();$('gNom').textContent=mc().n;$('gSuit').textContent=mc().suit;
   $('gIndN').textContent=Q.ind.length;cv.setAttribute('aria-label',`Graphique : ${mc().n}, ${DUREES.find(d=>d[0]===Q.i)[1]} par bougie. Flèches pour choisir une bougie, plus et moins pour zoomer.`);
   $('gIG').innerHTML=GR.map(([t,l],i)=>`<button type="button" data-gr="${i}" aria-pressed="${l.length===Q.ind.length&&l.every(k=>Q.ind.includes(k))}">${esc(t)}</button>`).join('');
   $('gIL').innerHTML=Object.entries(IND).map(([k,[t,x,c,ca]])=>`<li><label><input type="checkbox" value="${k}"${Q.ind.includes(k)?' checked':''}><i style="background:${c}"></i><span><b>${esc(t)}</b><small>${esc(x+(bon(k)?'':'. Pas avec ce marché ou cette durée'))}</small></span></label>${ca?`<button type="button" data-gcarte="${ca}" aria-label="${esc('Lire la carte sur '+t)}">La carte</button>`:''}</li>`).join('')}
@@ -532,42 +504,31 @@ const der=B[n-1][0]+pas()*MN,ref=t.x??t.xf,i=rang(ref);if(i<0||ref>der)continue;
  $('gPlus').onclick=()=>{Q.tout=!Q.tout;garde();peinsCarnet(1)};
  const F=$('gFeuille');$('gInd').onclick=()=>{reglages();F.showModal();F.scrollTop=0};$('gFX').onclick=()=>F.close();F.addEventListener('click',e=>{if(e.target===F)F.close()});
  const change=()=>{C=null;garde();redessine();evenements()};
- $('gIL').addEventListener('change',()=>{Q.ind=[...$('gIL').querySelectorAll(':checked')].map(x=>x.value);Q.off=Q.off.filter(k=>Q.ind.includes(k));change();$('gIndN').textContent=Q.ind.length;$('gIG').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',GR[i][1].length===Q.ind.length&&GR[i][1].every(k=>Q.ind.includes(k))))});
- $('gIG').addEventListener('click',e=>{const b=e.target.closest('[data-gr]');if(!b)return;const g=GR[b.dataset.gr];Q.ind=[...g[1]];Q.off=[];if(g[2]&&g[2]!==Q.i)duree(g[2]);change();reglages();$('gIG').querySelector(`[data-gr="${b.dataset.gr}"]`).focus({preventScroll:true})});
+ $('gIL').addEventListener('change',()=>{Q.ind=[...$('gIL').querySelectorAll(':checked')].map(x=>x.value);change();$('gIndN').textContent=Q.ind.length;$('gIG').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',GR[i][1].length===Q.ind.length&&GR[i][1].every(k=>Q.ind.includes(k))))});
+ $('gIG').addEventListener('click',e=>{const b=e.target.closest('[data-gr]');if(!b)return;const g=GR[b.dataset.gr];Q.ind=[...g[1]];if(g[2]&&g[2]!==Q.i)duree(g[2]);change();reglages();$('gIG').querySelector(`[data-gr="${b.dataset.gr}"]`).focus({preventScroll:true})});
  for(const q of[$('v-graphe'),F])q.addEventListener('click',e=>{const b=e.target.closest('[data-gcarte],[data-gv]');if(!b)return;if(b.dataset.gv)return ouvrirTV(b.dataset.gv,b.dataset.gv==='graphique'?leur():'');if(F.open)F.close();montrer(b.dataset.gcarte,b)});
  for(const b of document.querySelectorAll('#v-graphe [data-sens]'))b.onclick=()=>billet(+b.dataset.sens);
  $('gNote').onclick=()=>noter(mc().n);
  const zoom=(k,cx=plot)=>{const av=V.bw;V.bw=Math.max(2.5,Math.min(34,V.bw*k));if(V.off>0||cx<plot-1){const d=(plot-cx)*(1/av-1/V.bw);V.off=Math.max(0,V.off+d)}redessine()};
- $('gZp').onclick=()=>zoomDoux(1.35);$('gZm').onclick=()=>zoomDoux(1/1.35);$('gFin').onclick=()=>{V.off=0;vise=null;V.ech=null;decale(calage());peinsCale();redessine();cv.focus({preventScroll:true})};
+ $('gZp').onclick=()=>zoom(1.35);$('gZm').onclick=()=>zoom(1/1.35);$('gFin').onclick=()=>{V.off=0;vise=null;V.ech=null;decale(calage());peinsCale();redessine();cv.focus({preventScroll:true})};
  const choisis=i=>{i=Math.max(0,Math.min(B.length-1,i));sel=B[i][0];const x=geo.x(i);if(x<10)V.off+=Math.ceil((10-x)/V.bw);else if(x>plot)V.off=Math.max(0,V.off-Math.ceil((x-plot)/V.bw));redessine()};
  /* Échelle des prix : glisser vers le bas l'écrase, vers le haut l'étire. Deux touches rapides la remettent en automatique. */
  const ec=$('gEch'),auto=()=>{V.ech=null;redessine()},etire=(k,b)=>{const m=(b.hi+b.lo)/2,d=(b.hi-b.lo)/2*k;if(d>m*2e-5&&d<m*.9)V.ech={hi:m+d,lo:m-d};redessine()};let ge=null,tap=0;
  $('gAuto').onclick=()=>{auto();cv.focus({preventScroll:true})};
- ec.addEventListener('pointerdown',e=>{if(!geo||ge)return;ge={id:e.pointerId,y:ou(e).y,hi:geo.hi,lo:geo.lo,m:false};try{ec.setPointerCapture(e.pointerId)}catch{}});
- ec.addEventListener('pointermove',e=>{if(!ge||e.pointerId!==ge.id)return;const d=ou(e).y-ge.y;if(!ge.m&&Math.abs(d)<4)return;ge.m=true;etire(Math.exp(d/140),ge)});
+ ec.addEventListener('pointerdown',e=>{if(!geo||ge)return;ge={id:e.pointerId,y:e.clientY,hi:geo.hi,lo:geo.lo,m:false};try{ec.setPointerCapture(e.pointerId)}catch{}});
+ ec.addEventListener('pointermove',e=>{if(!ge||e.pointerId!==ge.id)return;const d=e.clientY-ge.y;if(!ge.m&&Math.abs(d)<4)return;ge.m=true;etire(Math.exp(d/140),ge)});
  const finE=e=>{if(!ge||e.pointerId!==ge.id)return;if(!ge.m&&e.type==='pointerup'){if(e.timeStamp-tap<350){auto();tap=0}else tap=e.timeStamp}ge=null};ec.addEventListener('pointerup',finE);ec.addEventListener('pointercancel',finE);
  ec.addEventListener('wheel',e=>{if(!geo)return;e.preventDefault();etire(Math.exp(e.deltaY/400),geo)},{passive:false});
- const pts=new Map();let vit=0,tV=0;
- cv.addEventListener('pointerdown',e=>{if(!B.length)return;elan=0;const q=ou(e);pts.set(e.pointerId,q.x);try{cv.setPointerCapture(e.pointerId)}catch{}const v=[...pts.values()];vit=0;tV=e.timeStamp;gl=v.length>1?{ec:Math.max(20,Math.abs(v[0]-v[1])),bw:V.bw,m:true}:{x:q.x,y:q.y,off:V.off,ech:V.ech,m:false}});
- cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!gl)return;const q=ou(e),dx=q.x-pts.get(e.pointerId),dt=Math.max(1,e.timeStamp-tV);pts.set(e.pointerId,q.x);const v=[...pts.values()];
+ const pts=new Map();let gl=null;
+ cv.addEventListener('pointerdown',e=>{if(!B.length)return;pts.set(e.pointerId,e.offsetX);try{cv.setPointerCapture(e.pointerId)}catch{}const v=[...pts.values()];gl=v.length>1?{ec:Math.max(20,Math.abs(v[0]-v[1])),bw:V.bw,m:true}:{x:e.offsetX,y:e.offsetY,off:V.off,ech:V.ech,m:false}});
+ cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)||!gl)return;pts.set(e.pointerId,e.offsetX);const v=[...pts.values()];
   if(v.length>1&&gl.ec){zoom(gl.bw*Math.max(20,Math.abs(v[0]-v[1]))/gl.ec/V.bw,(v[0]+v[1])/2);return}
-  if(gl.ec)return;vit=vit*.6+dx/dt*.4;tV=e.timeStamp;const d=q.x-gl.x,y=q.y-gl.y;if(!gl.m&&Math.abs(d)<6&&Math.abs(y)<6)return;gl.m=true;if(plein&&!gl.ech&&Math.abs(y)>24&&geo){gl.ech={hi:geo.hi,lo:geo.lo};gl.y=q.y}if(gl.ech&&(V.ech||plein)){const k=(q.y-gl.y)/geo.H*(gl.ech.hi-gl.ech.lo);V.ech={hi:gl.ech.hi+k,lo:gl.ech.lo+k}}V.off=Math.max(0,gl.off+d/V.bw);redessine()});
- /* Le graphique continue un peu sur sa lancée, puis s'arrête */
- function lance(v){let t=performance.now();const id=elan=t;const pas=n=>{if(elan!==id||!actif)return;const dt=Math.min(40,n-t);t=n;v*=Math.exp(-dt/260);const o=V.off;V.off=Math.max(0,V.off+v*dt/V.bw);if(Math.abs(v)<.02||V.off===0&&o===0){elan=0}else requestAnimationFrame(pas);redessine()};requestAnimationFrame(pas)}
- function zoomDoux(k){if(calm())return zoom(k);let n=0;const f=()=>{zoom(k**(1/9));if(++n<9&&actif)requestAnimationFrame(f)};f()}
- const leve=e=>{if(!pts.delete(e.pointerId))return;const o=ou(e);if(e.type==='pointerup'&&gl?.m&&!gl.ec&&!pts.size&&Math.abs(vit)>.25&&e.timeStamp-tV<60&&!calm())lance(vit);if(e.type==='pointerup'&&gl&&!gl.m&&Math.abs(o.y-gl.y)<10&&geo){const i=Math.round(geo.xr-(plot-o.x)/V.bw);if(ancre&&o.x<=plot&&i>=0)pose1(Math.min(i,B.length-1));else if(o.x>plot||i<0||i>=B.length||B[i][0]===sel)sel=null;else sel=B[i][0];redessine()}
-  if(pts.size){const x=[...pts.values()][0];gl={x,y:0,off:V.off,m:true}}else{gl=null;redessine()}};
+  if(gl.ec)return;const d=e.offsetX-gl.x,h=gl.ech&&V.ech?e.offsetY-gl.y:0;if(!gl.m&&Math.abs(d)<6&&Math.abs(h)<6)return;gl.m=true;if(h){const q=h/(HP-78)*(gl.ech.hi-gl.ech.lo);V.ech={hi:gl.ech.hi+q,lo:gl.ech.lo+q}}V.off=Math.max(0,gl.off+d/V.bw);redessine()});
+ const leve=e=>{if(!pts.delete(e.pointerId))return;if(e.type==='pointerup'&&gl&&!gl.m&&Math.abs(e.offsetY-gl.y)<10&&geo){const i=Math.round(geo.xr-(plot-e.offsetX)/V.bw);if(ancre&&e.offsetX<=plot&&i>=0)pose1(Math.min(i,B.length-1));else if(e.offsetX>plot||i<0||i>=B.length||B[i][0]===sel)sel=null;else sel=B[i][0];redessine()}
+  if(pts.size){const x=[...pts.values()][0];gl={x,y:0,off:V.off,m:true}}else gl=null};
  cv.addEventListener('pointerup',leve);cv.addEventListener('pointercancel',leve);
  cv.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();zoom(Math.exp(-e.deltaY/120),e.offsetX)}else if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();V.off=Math.max(0,V.off-e.deltaX/V.bw);redessine()}},{passive:false});
  cv.addEventListener('keydown',e=>{if(!B.length||!geo)return;const i=sel?rang(sel):geo.z;if(e.key==='Enter'&&ancre)pose1(i);else if(e.key==='ArrowLeft')choisis(sel?i-1:i);else if(e.key==='ArrowRight')choisis(i+1);else if(e.key==='+'||e.key==='=')zoom(1.35);else if(e.key==='-')zoom(1/1.35);else if(e.shiftKey&&(e.key==='ArrowUp'||e.key==='ArrowDown'))etire(e.key==='ArrowUp'?.8:1.25,geo);else if(e.key==='Escape')sel=null,V.ech=null,redessine();else return;e.preventDefault()});
-
- /* --- Grand écran : la scène du graphique passe dans une fenêtre qui prend tout. Téléphone droit : elle est tournée d'un quart de tour. --- */
- const GE=$('gPlein'),SC=$('gScene'),PL0=$('gPlace'),couche=matchMedia('(orientation:landscape) and (max-height:520px)');
- function grand(o){if(o===plein)return;plein=o;dim=null;V.ech=null;V.vue=null;elan=0;if(o){PL0.style.height=SC.offsetHeight+'px';GE.append(SC);GE.showModal()}else{if(GE.open)GE.close();PL0.append(SC);PL0.style.height=''}$('gGrand').setAttribute('aria-label',o?'Quitter le grand écran':'Grand écran');montreD();redessine()}
- $('gGrand').onclick=()=>{grand(!plein);$('gGrand').focus({preventScroll:true})};$('gGX').onclick=()=>{grand(false);$('gGrand').focus({preventScroll:true})};
- GE.addEventListener('cancel',e=>{e.preventDefault();grand(false)});
- /* Tourner le téléphone ouvre le grand écran, le redresser le ferme */
- couche.addEventListener('change',()=>{if(!actif||matchMedia('(pointer:fine)').matches)return;if(couche.matches){if(!document.querySelector('dialog[open]:not(#gPlein)')&&!SC.closest('[inert]'))grand(true)}else grand(false)});
 
  /* --- Vie de l'écran : tout s'arrête quand il n'est plus regardé --- */
  function marche(){if(!actif||document.hidden)return;if(!vu||Date.now()-vu>15000||etatR!=='direct')lire();lireHeures();ecoute();clearInterval(tPing);clearInterval(tSec);clearInterval(tPoll);clearInterval(tPro);lireProfil();tPro=setInterval(lireProfil,5000);
@@ -576,13 +537,13 @@ const der=B[n-1][0]+pas()*MN,ref=t.x??t.xf,i=rang(ref);if(i<0||ref>der)continue;
  function arret(){for(const t of[tPing,tSec,tPoll,tPro])clearInterval(t);coupe()}
  document.addEventListener('visibilitychange',()=>{if(!actif)return;if(document.hidden)arret();else{essais=0;marche()}});
  addEventListener('online',()=>{if(actif){essais=0;marche()}});addEventListener('offline',()=>{if(!actif)return;coupe();etatR=B.length?'coupe':'panne';peinsEtat()});
- new ResizeObserver(()=>{dim=null;if(actif)redessine()}).observe(boite);
+ new ResizeObserver(()=>{if(actif)redessine()}).observe(boite);
  {const g=store.get('graphe-vu');if(g?.i===Q.i&&g.m===Q.m&&Array.isArray(g.b)&&g.b.every(x=>Array.isArray(x)&&x.length===6&&x.every(Number.isFinite))&&g.b.length){const k=D-(g.o||0);brut=g.b.map(b=>[b[0],b[1]+k,b[2]+k,b[3]+k,b[4]+k,b[5]]);refait();vu=g.t;cours=B[B.length-1][4];etatR='coupe'}}
  reglages();
  function infoM(){const A=B.length>21?calc().A:[],a=A[A.length-1];return{n:mc().n,v:mc().v||mc().n,cours:cours?cours-D:0,atr:a>0?a:null,d:dg(),duree:DUREES.find(d=>d[0]===Q.i)[1]}}
  return{
-  entre(){actif=true;apprends();reglages();montreD();peinsEtat();evenements();peins();ongV();marche()},
-  sort(){if(plein)grand(false);actif=false;elan=0;arret();$('gFil').innerHTML='';if(F.open)F.close();if(FM.open)FM.close();if(FC.open)FC.close()},
+  entre(){actif=true;apprends();reglages();montreD();peinsEtat();peinsCarnet(1);evenements();peins();marche()},
+  sort(){actif=false;arret();if(F.open)F.close();if(FM.open)FM.close();if(FC.open)FC.close()},
   suis,cle,caleSur:m=>{const k=cle(m);if(k){marcheA(k);caler()}},
   /* Prix du courtier estimé pour un marché : p maintenant, f à la fermeture s'il est fermé */
   prix(m){const k=cle(m);if(!k)return{non:'marche'};const o=ecartDe(k);if(o==null&&/ft$/i.test(m))return{non:'cale'};const q=SU.p[k];if(!q)return{non:'attente'};return{p:q.p+(o||0),t:q.t,cale:o!=null,ferme:ferme(k),f:ferme(k)&&SU.f[k]?SU.f[k]+(o||0):null,d:MARCHES[k].d}},
