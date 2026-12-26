@@ -12,13 +12,14 @@ const purge=(m,dur)=>{for(const i of M.STYLES[st].i){const d=D[m+i];if(!d)contin
 parentPort.on('message',({C,ap,idees,min})=>{const T0=Date.now(),FIN=T0+min*6e4,jo=[];for(const k in M.IDEES)delete M.IDEES[k];Object.assign(M.IDEES,idees);const RE=Object.keys(idees).slice(-15);let gardes=0;const deja=N.size;
  for(const k in C){const s=+k.split('.')[1];if(s===11&&!idees[C[k].g.n])delete C[k]}
  const dom=M.STRATS.map((_,s)=>M.genes(s,st)),pese=(s,k,v)=>1+Math.min(12,ap[s]?.[k]?.[v]||0),tirP=(s,k,l)=>{let t=0;for(const v of l)t+=pese(s,k,v);let x=al()*t;for(const v of l)if((x-=pese(s,k,v))<=0)return v;return l[0]};
+ /* Un réglage peut être copié d'un autre marché, ou du même marché avec un autre objectif. */
  /* q : part d'habitudes suivies. Un couple qui n'avance plus suit moins ses habitudes et tente plus loin. */
  const neuf=(s,q)=>{const g={},d=dom[s];for(const k in d)g[k]=s===11&&k==='n'&&al()<.5?tir(RE):al()<q?tirP(s,k,d[k]):tir(d[k]);return g},mute=(s,g,q)=>{const d=dom[s],r={...g},K=Object.keys(d).filter(k=>d[k].length>1);for(let n=1+(al()*(q<.5?4:2)|0);n--;){const k=tir(K);r[k]=al()<q?tirP(s,k,d[k]):tir(d[k])}return r};
  const noter=(s,m,G,g)=>{const d=D[m+g.i];if(!d)return-9;const c=id(s,m,G)+clef(g);let x=N.get(c);if(x===undefined){N.set(c,x=vite(d,s,g,G)??M.note(d,s,g,G));if(s===11){const p=prix.get(g.n)||prix.set(g.n,{n:0,m:{}}).get(g.n);p.n++;if(x>-5&&!(p.m[m]>=x))p.m[m]=x}}return x},solide=(s,m,G,g)=>{const a=noter(s,m,G,g);if(a<-5)return a;const v=M.voisins(s,g).map(q=>Math.max(-1,noter(s,m,G,q)));return v.length?a*.5+.5*(v.reduce((x,y)=>x+y,0)/v.length):a};
  const MS=M.MARCHES.map((_,m)=>m).filter(m=>M.STYLES[st].i.some(i=>D[m+i])),cel=[];for(let s=0;s<NS;s++)if(dom[s])for(const G of M.OBJECTIFS)for(let z=0;z<(s===11?3:1);z++)cel.push([s,G]);
  for(const tour of[0,1])for(let q=0;q<MS.length;q++){const m=MS[q],fin=Date.now()+(FIN-Date.now())/((1-tour)*MS.length+MS.length-q);
   if(!tour)for(const[s,G]of cel){const c=C[id(s,m,G)];if(c&&c.vu!==T0){c.vu=T0;c.no=solide(s,m,G,c.g);c.st=(c.st||0)+1}}
-  while(Date.now()<fin)for(const[s,G]of cel){if(Date.now()>fin)break;const k=id(s,m,G),c=C[k],bloc=c?.st>4,x=al(),au=x>(bloc?.6:.75)&&C[id(s,tir(MS),G)],h=bloc?.25:.6;
+  while(Date.now()<fin)for(const[s,G]of cel){if(Date.now()>fin)break;const k=id(s,m,G),c=C[k],bloc=c?.st>4,x=al(),au=x>(bloc?.6:.75)&&(al()<.6?C[id(s,tir(MS),G)]:C[id(s,m,tir(M.OBJECTIFS))]),h=bloc?.25:.6;
    const g=c&&x<(bloc?.35:.5)?mute(s,c.g,h):au?mute(s,au.g,al()<.5?.6:.25):neuf(s,h);if(!D[m+g.i])continue;const a=noter(s,m,G,g);if(c&&a<=c.no)continue;const v=solide(s,m,G,g);
    if(!c||v>c.no+.01){if(c&&c.no>-5){gardes++;for(const z of Object.keys(g).filter(z=>g[z]!==c.g[z])){if(s===11&&z==='n')continue;const a=(ap[s]??={})[z]??={};a[g[z]]=(a[g[z]]||0)+1}if(v>0)jo.push([st,s,m,G,ar(c.no,2),ar(v,2),au?'c':c&&x<(bloc?.35:.5)?'m':'n'])}
     C[k]={g,no:v,ne:T0,ev:(c?.ev||0)+1,st:0,vu:T0}}}
@@ -36,7 +37,7 @@ parentPort.on('message',({C,ap,idees,min})=>{const T0=Date.now(),FIN=T0+min*6e4,
   const pts=Math.min(20,e.length),eq=Array.from({length:pts},(_,i)=>Math.round(e[Math.round(i/(pts-1||1)*(e.length-1))]));
   if(!non)for(const x of L){const a=pres(ann,x.t);if(a){nw[a.c][0]++;nw[a.c][1]+=x.R;nwS[s][0]++;nwS[s][1]+=x.R}else{nwS[s][2]++;nwS[s][3]+=x.R}}
   const r=non?'×':M.rang(t,p),o=L.ouvert;if(o&&'SAB'.includes(r))ouv.push([st,s,m,G,o.d,ar(o.e,5),ar(o.st,5),ar(o.ob,5),o.t]);
-  cx.push({st,s,m,G,r,n:t.n,w:ar(t.w),ev:ar(t.m),se:ar(t.e),p:ar(p,4),fin:Math.round(cap),cr:ar(creux),en:ar(en.m),nn:en.n,vn:vi.n,ve:ar(vi.m),dis:M.dis(s,c.g),eq,ne:c.ne,de:d.t[d.coupe],vs:c.ev,...(non?{non}:{})})}
+  cx.push({st,s,m,G,r,n:t.n,w:ar(t.w),to:ar(L.reduce((a,x)=>a+x.b,0)/(L.length||1)),ev:ar(t.m),se:ar(t.e),p:ar(p,4),fin:Math.round(cap),cr:ar(creux),en:ar(en.m),nn:en.n,vn:vi.n,ve:ar(vi.m),dis:M.dis(s,c.g),eq,ne:c.ne,de:d.t[d.coupe],vs:c.ev,...(non?{non}:{})})}
   for(const i of M.STYLES[st].i)if(D[m+i])D[m+i].fin1=D[m+i].fin2=undefined;purge(m)}
  /* Mouvement des marchés le jour d'une annonce, comparé aux autres jours de semaine */
  const eff=st!==1?null:[0,1,2].map(c=>M.MARCHES.map((_,m)=>{const d=D[m+'1h'];if(!d)return null;const js=new Set(ann.filter(a=>a.c===c).map(a=>M.ny(a.t).j)),A=[0,0],B=[0,0];let h=0,l=0,o=0,j=-1;const pose=()=>{const w=((j+4)%7+7)%7;if(j<0||w<1||w>5)return;const x=js.has(j)?A:B;x[0]++;x[1]+=(h-l)/o};for(let i=0;i<d.n;i++){if(d.t[i]<ann[0].t)continue;if(d.jour[i]!==j){pose();j=d.jour[i];h=-1/0;l=1/0;o=d.o[i]}h=Math.max(h,d.h[i]);l=Math.min(l,d.l[i])}return A[0]>2&&B[1]?ar(A[1]/A[0]/(B[1]/B[0]),2):null}));

@@ -58,7 +58,7 @@ jobs:
           node labo/ia.mjs avant.json neuves.json 4; kill $P; tail -2 ia.log
       - name: Enchaîner les cycles (16 minutes)
         env:
-          LABO_MIN: 4
+          LABO_MIN: 5.5
           LABO_TOTAL: 17
           PUBLIE: ${{ github.ref == 'refs/heads/main' && '1' || '' }}
         run: node labo/cycle.mjs avant.json labo.json cours neuves.json claude.json
