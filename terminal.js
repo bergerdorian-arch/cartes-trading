@@ -96,9 +96,10 @@ const TERMINAL=(()=>{
   $('tLimF').addEventListener('submit',e=>{e.preventDefault();const i=$('tLimI'),x=parseFloat(i.value.replace(/[\s$€]/g,'').replace(',','.'));if(i.value.trim()&&!(x>0)){$('tLimM').textContent='Écris un montant, par exemple 50.';return}store.set('limite',x>0?x:null);$('tLimM').textContent=x>0?'Limite enregistrée.':'Limite retirée.';i.blur();peinsJour()});
   const reprend=()=>{if(!actif||enPro||document.hidden)return;peinsJour();lireTend()};
   large.addEventListener('change',()=>{if(actif&&grand()!==enPro){this_.sort();this_.entre()}});document.addEventListener('visibilitychange',reprend);addEventListener('online',reprend);
-  const this_={rafraichis(){if(actif&&enPro)PO.panneaux()},
-   entre(){actif=true;jeton++;enPro=grand();document.documentElement.classList.toggle('pro',enPro);
-    if(enPro){PO??=POSTE.ecran({$,esc,store,plur,byId,vifs,clos,finJ,argent,net,hyper,feux,seance,duree,tendance,ecartDe,depeches,ouvrir,voirTV,...poste(),cadreCot:()=>({cot,place,ACTIFS,direct:cotE==='direct'}),gardeLimite:x=>store.set('limite',x)});PO.entre();lireCot();return}
+  const creePO=()=>PO??=POSTE.ecran({$,esc,store,plur,byId,vifs,clos,finJ,argent,net,hyper,feux,seance,duree,tendance,ecartDe,depeches,ouvrir,voirTV,...poste(),cadreCot:()=>({cot,place,ACTIFS,direct:cotE==='direct'}),gardeLimite:x=>store.set('limite',x)});
+  const this_={barre(){creePO().barre()},rafraichis(){if(actif&&enPro)PO.panneaux()},
+   entre(){actif=true;jeton++;enPro=grand();
+    if(enPro){creePO().entre();lireCot();return}
     const l=store.get('limite');$('tLimI').value=l>0?String(l).replace('.',','):'';$('tLimM').textContent='';$('tLimU').textContent=mon();peinsJour();peinsTend();peinsCot();clearInterval(tM);tM=setInterval(()=>{if(!document.hidden)peinsJour()},20000);lireTend();lireCot();depeches($('tFil'))},
    sort(){actif=false;if(enPro)PO.sort();clearInterval(tM);clearTimeout(tP);$('tFil').innerHTML=''}};
   return this_

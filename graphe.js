@@ -146,8 +146,10 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   delta:['Delta de volume','Achats moins ventes sur chaque bougie, estimé','#6fb1ff','','b'],
   vol:['Volume','Les échanges sur Hyperliquid seulement','#a08c81','aziz-volume','b'],rsi:['RSI 14','Un mouvement qui s’essouffle','#82b1ff','','b'],macd:['MACD','Divergences et filtre d’Elder','#c3a6ff','elder-divergence','b'],atr:['ATR 20','L’amplitude normale, pour placer le stop','#5fdcb8','faith-2n','b'],adx:['ADX 14','La force de la tendance. Il ne dit pas si elle monte ou si elle baisse','#ffd27a','faith-etats','b']};
  const GR=[['Mes repères',['fausse','orb','veille','news','carnet','vwap']],['Volume et gamma',['hvn','gamma','delta','vwap','carnet']],['Mes TradingView',['acc','fib','vwap','rsi','adx']],['Intraday',['fausse','orb','veille','news','carnet','vwap','e20','rsi'],'5m'],['Tendance',['news','d20','e50','atr'],'1d'],['Tortues',['d20','d10','atr'],'1d'],['Elder',['fausse','kang','e13','e26','macd'],'1d'],['Grand sens',['m25','m350'],'1d'],['Tout',Object.keys(IND)],['Aucun',[]]];
- const OR='#f2b632',FEU='#ff6a2e',DOUX='#c9ae9b',ACHAT='#6fb1ff',VENTE='#ff85a8',ENCRE='#fbeddb',FOND='#1c0f0c',TRAIT='#4a2f27';
- const CORPS={1:['#e9b13a','#a8731a','#ffe08d','#f3c868'],[-1]:['#e8541d','#9c2d08','#ff9a62','#f57a45']};
+ /* Deux habillages : brun sur téléphone, noir et bougies plates sur grand écran (classe pro) */
+ let OR,FEU,DOUX,ACHAT,VENTE,ENCRE,FOND,TRAIT,CORPS,PLAT,VU,VD,FT;
+ const teintes=()=>{PLAT=document.documentElement.classList.contains('pro');[OR,FEU,DOUX,ACHAT,VENTE,ENCRE,FOND,TRAIT,VU,VD,FT]=PLAT?['#35d6a0','#ff6b78','#949eaa','#6fb1ff','#ff85a8','#e6eaee','#000000','#323b45','#1f4d42','#5a2830','PlexC,"Arial Narrow",sans-serif']:['#f2b632','#ff6a2e','#c9ae9b','#6fb1ff','#ff85a8','#fbeddb','#1c0f0c','#4a2f27','#a8731a','#9c4a2a','Onest,system-ui,sans-serif'];
+  CORPS=PLAT?{1:[OR],[-1]:[FEU]}:{1:['#e9b13a','#a8731a','#ffe08d','#f3c868'],[-1]:['#e8541d','#9c2d08','#ff9a62','#f57a45']}};teintes();
  const Q={m:'nq',i:'5m',ind:[...GR[0][1]],p:4,tout:false,...store.get('graphe')};if(!Q.d||typeof Q.d!=='object')Q.d={};for(const k in Q.d)if(!Number.isFinite(Q.d[k]?.o)||!Number.isFinite(Q.d[k]?.t))delete Q.d[k];delete Q.g;if(!Object.hasOwn(MARCHES,Q.m))Q.m='nq';
  if(!DUREES.some(d=>d[0]===Q.i))Q.i='5m';Q.ind=Object.keys(IND).filter(k=>Array.isArray(Q.ind)&&Q.ind.includes(k));if(!NIV[Q.p])Q.p=4;
  /* Q.a[marché] : période de la carte {d début, f fin ou null pour maintenant}. Q.f : réglages de Fibonacci. Q.r : rangées de la carte. */
@@ -269,19 +271,19 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
  const rang=t=>{let a=0,b=B.length-1;if(b<0||t<B[0][0])return-1;while(a<b){const m=a+b+1>>1;B[m][0]<=t?a=m:b=m-1}return a};
 
  /* --- Dessin --- */
- const cv=$('gCv'),X=cv.getContext('2d'),boite=$('gBoite');let voit={},W=0,HT=0,HP=0,plot=0,geo=null;
+ const cv=$('gCv'),X=cv.getContext('2d'),rr=X.roundRect.bind(X),boite=$('gBoite');X.roundRect=(x,y,w,h,r)=>rr(x,y,w,h,PLAT?0:r);let voit={},W=0,HT=0,HP=0,plot=0,geo=null;
  const DR=58,BAS=24,SOUS=74,panneaux=()=>Object.keys(IND).filter(k=>IND[k][4]==='b'&&mis(k));
- function taille(){dim??=[boite.clientWidth,boite.clientHeight];W=dim[0];const pn=panneaux().length*SOUS+BAS;HP=plein?Math.max(130,dim[1]-pn):Math.max(300,Math.min(620,innerHeight-(innerWidth<900?390:260)-Math.min(60,pn-BAS)));HT=HP+pn;const r=Math.min(3,devicePixelRatio||1);cv.style.height=HT+'px';const w=Math.round(W*r),h=Math.round(HT*r);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}X.setTransform(r,0,0,r,0,0);plot=W-DR}
+ function taille(){dim??=[boite.clientWidth,boite.clientHeight];W=dim[0];const pn=panneaux().length*SOUS+BAS;HP=plein?Math.max(130,dim[1]-pn):Math.max(300,Math.min(PLAT?1200:620,innerHeight-(PLAT?200:innerWidth<900?390:260)-Math.min(60,pn-BAS)));HT=HP+pn;const r=Math.min(3,devicePixelRatio||1);cv.style.height=HT+'px';const w=Math.round(W*r),h=Math.round(HT*r);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}X.setTransform(r,0,0,r,0,0);plot=W-DR}
  const redessine=()=>{sale=true;if(!rafId&&actif)rafId=requestAnimationFrame(()=>{rafId=0;if(sale)peins()})};
  const borne=()=>{if(!Number.isFinite(V.off))V.off=0;const vis=plot/V.bw;V.off=Math.max(0,Math.min(V.off,Math.max(0,B.length-Math.min(vis*.6,B.length))))};
  function cylindre(x,w,a,h,s){ // corps en volume : dégradé en travers, chapeau et fond arrondis
-  const c=CORPS[s],R=w/2,ry=w>=6?Math.min(R*.34,h/2):0;X.save();X.translate(x,0);
+  if(PLAT){X.fillStyle=CORPS[s][0];X.fillRect(x,a,w,Math.max(1.2,h));return}const c=CORPS[s],R=w/2,ry=w>=6?Math.min(R*.34,h/2):0;X.save();X.translate(x,0);
   if(w>=3.5){const g=(CORPS['g'+s+w.toFixed(1)]??=(()=>{const g=X.createLinearGradient(0,0,w,0);[[0,1],[.1,0],[.27,2],[.42,0],[.78,1],[.94,3],[1,1]].forEach(([p,k])=>g.addColorStop(p,c[k]));return g})());X.fillStyle=g}else X.fillStyle=c[0];
   if(ry>.7){X.beginPath();X.moveTo(0,a+ry);X.lineTo(0,a+h-ry);X.ellipse(R,a+h-ry,R,ry,0,Math.PI,0,true);X.lineTo(w,a+ry);X.ellipse(R,a+ry,R,ry,0,0,Math.PI,true);X.fill();
    X.fillStyle=c[s>0?2:3];X.globalAlpha=.9;X.beginPath();X.ellipse(R,a+ry,R*.94,ry*.86,0,0,7);X.fill();X.globalAlpha=1}
   else X.fillRect(0,a,w,Math.max(1.2,h));X.restore()}
- const texte=(t,x,y,c=DOUX,al='left',f='500 12px')=>{X.font=f+' Onest,system-ui,sans-serif';X.textAlign=al;X.textBaseline='middle';X.lineWidth=4;X.lineJoin='round';X.strokeStyle=FOND;X.strokeText(t,x,y);X.fillStyle=c;X.fillText(t,x,y)};
- const etiquette=(t,y,f,c,s)=>{X.font='600 12px Onest,system-ui,sans-serif';const h=s?32:20;X.fillStyle=f;X.beginPath();X.roundRect(plot+2,y-10,DR-4,h,5);X.fill();X.fillStyle=c;X.textAlign='center';X.textBaseline='middle';X.fillText(t,plot+DR/2,y+.5);if(s){X.font='500 11px Onest,system-ui,sans-serif';X.fillText(s,plot+DR/2,y+13)}};
+ const texte=(t,x,y,c=DOUX,al='left',f='500 12px')=>{X.font=f+' '+FT;X.textAlign=al;X.textBaseline='middle';X.lineWidth=4;X.lineJoin='round';X.strokeStyle=FOND;X.strokeText(t,x,y);X.fillStyle=c;X.fillText(t,x,y)};
+ const etiquette=(t,y,f,c,s)=>{X.font='600 12px '+FT;const h=s?32:20;X.fillStyle=f;X.beginPath();X.roundRect(plot+2,y-10,DR-4,h,5);X.fill();X.fillStyle=c;X.textAlign='center';X.textBaseline='middle';X.fillText(t,plot+DR/2,y+.5);if(s){X.font='500 11px '+FT;X.fillText(s,plot+DR/2,y+13)}};
  const trait=(x1,y1,x2,y2,c,w=1,d=[])=>{X.strokeStyle=c;X.lineWidth=w;X.setLineDash(d);X.beginPath();X.moveTo(x1,y1);X.lineTo(x2,y2);X.stroke();X.setLineDash([])};
  const ronds=e=>{const m=10**Math.floor(Math.log10(e)),r=e/m;return m*(r<1.5?1:r<3.5?2:r<7.5?5:10)};
  function courbe(v,Y,c,w=1.8,d=[]){X.strokeStyle=c;X.lineWidth=w;X.lineJoin='round';X.setLineDash(d);X.beginPath();let on=false;for(let i=geo.a;i<=geo.z;i++){if(v[i]==null){on=false;continue}on?X.lineTo(geo.x(i),Y(v[i])):X.moveTo(geo.x(i),Y(v[i]));on=true}X.stroke();X.setLineDash([])}
@@ -314,13 +316,13 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   /* annonces */
   if(mis('news')){let px=-99;for(const q of K.ANNONCES){if(q.t<B[a][0]||q.t>B[fin][0]+pas()*MN*(marge+1))continue;const i=q.t>B[n-1][0]?n-1+(q.t-B[n-1][0])/(pas()*MN):rang(q.t),q1=x(i);trait(q1,70,q1,HP,IND.news[2],1,[2,4]);if(q1-px>66){texte(q.c,Math.max(26,Math.min(plot-26,q1)),50,IND.news[2],'center','600 12px');px=q1}else texte(q.c,Math.max(26,Math.min(plot-26,q1)),64,IND.news[2],'center','600 12px')}}
   /* clôtures de Wall Street */
-  if(mis('veille'))H.forEach((q,j)=>{const f=H[j+1]?.t??1/0;if(f<B[a][0]||q.t>B[fin][0]+pas()*MN)return;const x1=q.t<=B[a][0]?0:x(rang(q.t)),x2=f===1/0?plot:x(rang(f));if(x2-x1>4)voit.c=1,trait(x1,Y(q.p),x2,Y(q.p),'#fbeddbb0',1.2,[7,4])});
+  if(mis('veille'))H.forEach((q,j)=>{const f=H[j+1]?.t??1/0;if(f<B[a][0]||q.t>B[fin][0]+pas()*MN)return;const x1=q.t<=B[a][0]?0:x(rang(q.t)),x2=f===1/0?plot:x(rang(f));if(x2-x1>4)voit.c=1,trait(x1,Y(q.p),x2,Y(q.p),ENCRE+'b0',1.2,[7,4])});
   /* première fourchette */
   if(mis('orb'))for(const o of c.o){if(o.h<o.l)continue;const f=rang(o.fin-1),x1=x(o.i)-bw/2,x2=o.fin>B[n-1][0]+pas()*MN?plot:x(f)+bw/2;if(x2<0||x1>plot)continue;voit.o=1;X.fillStyle='#7fe3ff14';X.fillRect(x1,Y(o.h),x2-x1,Y(o.l)-Y(o.h));for(const p of[o.h,o.l])trait(x1,Y(p),x2,Y(p),IND.orb[2],1.2)}
   /* lignes sous les bougies pour les canaux, dessus pour les moyennes */
   for(const k of['d20','d10'])if(mis(k))for(const v of c.l[k])courbe(v,Y,IND[k][2],1.5,k==='d10'?[3,3]:[]);
   const w=Math.max(1,Math.min(bw*.76,bw-1)),wm=Math.max(1,w*.15);
-  for(let i=a;i<=fin;i++){const b=B[i],s=b[4]>=b[1]?1:-1,q=x(i),y1=Y(Math.max(b[1],b[4])),y2=Y(Math.min(b[1],b[4]));X.fillStyle=w<4?CORPS[s][0]:'#a08c81';X.fillRect(q-wm/2,Y(b[2]),wm,Y(b[3])-Y(b[2]));cylindre(q-w/2,w,y1,Math.max(1.5,y2-y1),s)}
+  for(let i=a;i<=fin;i++){const b=B[i],s=b[4]>=b[1]?1:-1,q=x(i),y1=Y(Math.max(b[1],b[4])),y2=Y(Math.min(b[1],b[4]));X.fillStyle=w<4||PLAT?CORPS[s][0]:'#a08c81';X.fillRect(q-wm/2,Y(b[2]),wm,Y(b[3])-Y(b[2]));cylindre(q-w/2,w,y1,Math.max(1.5,y2-y1),s)}
   for(const k of['vwap','e9','e13','e20','e26','e50','m25','m350'])if(mis(k))for(const v of c.l[k])courbe(v,Y,IND[k][2],k==='vwap'?2.4:1.8,k[0]==='m'?[8,3]:[]);
   /* Fibonacci */
   let fibE=[];if(c.fib){const k=IND.fib[2],f=c.fib,x1=Math.max(0,x(Q.f.m==='pivots'?f.i:f.B.i)),N=[...f.n].sort((a,b)=>b[1]-a[1]);
@@ -329,7 +331,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
     for(const [t,q] of[['A',f.A],['B',f.B],['C',f.C]])texte(t,x(q.i),Y(q.p)-q.s*11,k,'center','700 13px')}
    for(const [l,p] of N){const y=Y(p);if(y<0||y>HP)continue;trait(x1,y,plot,y,k+(l===1||l===0||l==='P'?'':'a0'),l===1||l===0||l==='P'?1.8:1.2);fibE.push([typeof l==='number'?nb(l,3).replace(/,?0+$/,'')||'0':l,p,y])}}
   /* repères */
-  const pris={};const marque=(i,s,t,k)=>{if(i<a||i>fin)return;const u=s>0?-1:1,j=pris[i+'/'+u]=(pris[i+'/'+u]||0)+1,y=Y(s>0?B[i][2]:B[i][3])+u*(15+(j-1)*21);X.fillStyle=k;X.beginPath();X.arc(x(i),y,9,0,7);X.fill();X.beginPath();X.moveTo(x(i)-4,y+(-u)*7.5);X.lineTo(x(i)+4,y-u*7.5);X.lineTo(x(i),y-u*13);X.fill();X.font='700 12px Onest,system-ui,sans-serif';X.textAlign='center';X.textBaseline='middle';X.fillStyle=FOND;X.fillText(t,x(i),y+.5)};
+  const pris={};const marque=(i,s,t,k)=>{if(i<a||i>fin)return;const u=s>0?-1:1,j=pris[i+'/'+u]=(pris[i+'/'+u]||0)+1,y=Y(s>0?B[i][2]:B[i][3])+u*(15+(j-1)*21);X.fillStyle=k;X.beginPath();X.arc(x(i),y,9,0,7);X.fill();X.beginPath();X.moveTo(x(i)-4,y+(-u)*7.5);X.lineTo(x(i)+4,y-u*7.5);X.lineTo(x(i),y-u*13);X.fill();X.font='700 12px '+FT;X.textAlign='center';X.textBaseline='middle';X.fillStyle=FOND;X.fillText(t,x(i),y+.5)};
   if(mis('fausse'))for(const f of c.f)if(f.i>=a&&f.i<=fin){trait(x(f.i)-bw*5,Y(f.p),x(f.i)+bw/2,Y(f.p),IND.fausse[2],1.4);marque(f.i,f.s,'F',IND.fausse[2])}
   if(mis('orb'))for(const o of c.o)if(o.k!=null)marque(o.k,-o.s,'O',IND.orb[2]);
   if(mis('kang'))for(const k of c.k)marque(k.i,k.s,'K',IND.kang[2]);
@@ -337,7 +339,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   let etq=[];const hors=[];for(const t of T){if(PL&&PL.id===t.id)continue;
    /* Trade en cours : ses trois niveaux sur toute la largeur, chacun avec son étiquette. Ceux qui sont hors de l'écran vont dans le bouton du bas. */
    if(t.ouv){const x1=t.x==null?0:Math.max(0,x(rang(t.x)));if(x1>plot)continue;const vus=[];for(const [nom,p,k,p0] of[['TP',t.tp,'#5fdcb8',t.tp0],['SL',t.st,'#ff8a82',t.st0],[t.s>0?'Achat':'Vente',t.e,ENCRE,t.e0]])if(p!=null){const y=Y(p);if(y<HAUTP-8||y>HP-12){hors.push([nom,p0,y<HAUTP]);continue}trait(x1,y,plot,y,k,1.8,k===ENCRE?[]:[6,4]);vus.push([nom,p0,k,y])}
-    vus.sort((a,b)=>a[3]-b[3]);let py=-99;for(const [nom,p,k,y] of vus){const c=Math.max(py+24,y),m=`${nom} ${fp(p)}`;py=c;X.font='600 13px Onest,system-ui';const l=X.measureText(m).width+18,g=Math.max(10,Math.min(plot-l-6,x1+10));X.fillStyle=FOND;X.strokeStyle=k;X.lineWidth=1.5;X.beginPath();X.roundRect(g,c-11,l,22,11);X.fill();X.stroke();texte(m,g+9,c,k,'left','600 13px')}continue}
+    vus.sort((a,b)=>a[3]-b[3]);let py=-99;for(const [nom,p,k,y] of vus){const c=Math.max(py+24,y),m=`${nom} ${fp(p)}`;py=c;X.font='600 13px '+FT;const l=X.measureText(m).width+18,g=Math.max(10,Math.min(plot-l-6,x1+10));X.fillStyle=FOND;X.strokeStyle=k;X.lineWidth=1.5;X.beginPath();X.roundRect(g,c-11,l,22,11);X.fill();X.stroke();texte(m,g+9,c,k,'left','600 13px')}continue}
 const der=B[n-1][0]+pas()*MN,ref=t.x??t.xf,i=rang(ref);if(i<0||ref>der)continue;
    const xs=t.xf!=null&&t.xf<=der?x(Math.max(0,rang(t.xf))):null,x1=t.x!=null?x(i):xs-Math.max(60,bw*6),x2=t.ouv?plot:xs!=null?Math.max(xs,x1):Math.min(plot,x1+Math.max(60,bw*8));if(x2<0||x1>plot)continue;
    const k=t.s>0?OR:FEU,gain=t.r!=null?t.r:t.sortie!=null?t.s*(t.sortie-t.e):0,kf=gain>0?'#5fdcb8':gain<0?'#ff8a82':DOUX,court=x2-x1<70;
@@ -358,7 +360,7 @@ const der=B[n-1][0]+pas()*MN,ref=t.x??t.xf,i=rang(ref);if(i<0||ref>der)continue;
   X.restore();
   sousPanneaux(c,a,fin,x,w);
   /* sélection */
-  if(sel){const i=rang(sel);if(B[i]?.[0]===sel&&i>=a&&i<=fin){trait(x(i),0,x(i),HT-BAS,'#fbeddb80',1,[3,3]);trait(0,Y(B[i][4]),plot,Y(B[i][4]),'#fbeddb80',1,[3,3]);if(Y(B[i][4])>8&&Y(B[i][4])<HP-8)etiquette(nb(B[i][4]),Y(B[i][4]),'#6b5c55',ENCRE)}}
+  if(sel){const i=rang(sel);if(B[i]?.[0]===sel&&i>=a&&i<=fin){trait(x(i),0,x(i),HT-BAS,ENCRE+'80',1,[3,3]);trait(0,Y(B[i][4]),plot,Y(B[i][4]),ENCRE+'80',1,[3,3]);if(Y(B[i][4])>8&&Y(B[i][4])<HP-8)etiquette(nb(B[i][4]),Y(B[i][4]),PLAT?'#323b45':'#6b5c55',ENCRE)}}
   const yc=Math.max(10,Math.min(HP-24,Y(B[n-1][4]))),pr=[[yc,yc+12]],loin=q=>{for(let k=0;k<8;k++){const z=pr.find(([a,b])=>q>a-21&&q<b+21);if(!z)break;q=q<(z[0]+z[1])/2&&z[0]-21.5>10?z[0]-21.5:z[1]+21.5}pr.push([q,q]);return q};for(const t of etq){if(Y(t.e)>14&&Y(t.e)<HP-6)etiquette(nb(t.e),loin(Y(t.e)),ENCRE,FOND);for(const [p,c] of[[t.st,'#ff8a82'],[t.tp,'#5fdcb8']])if(p!=null){const q=Y(p);etiquette((q<14?'↑ ':q>HP-14?'↓ ':'')+nb(p),loin(Math.max(14,Math.min(HP-14,q))),c,FOND)}}
   /* dernier prix, avec le temps qui reste à la bougie */
   const d=B[n-1],y=Math.max(10,Math.min(HP-24,Y(d[4]))),m=d[4]>=d[1]?OR:FEU;if(Y(d[4])>0&&Y(d[4])<HP)trait(0,Y(d[4]),plot,Y(d[4]),m+'90',1,[2,3]);
@@ -378,11 +380,11 @@ const der=B[n-1][0]+pas()*MN,ref=t.x??t.xf,i=rang(ref);if(i<0||ref>der)continue;
  function sousPanneaux(c,a,fin,x,w){
   panneaux().forEach((k,j)=>{const y0=HP+j*SOUS+8,h=SOUS-14;trait(0,HP+j*SOUS+1,W,HP+j*SOUS+1,TRAIT);X.save();X.beginPath();X.rect(0,y0-6,plot,h+12);X.clip();let der='';
    const ech=(l,u)=>v=>y0+(u-v)/((u-l)||1)*h,ext=(...v)=>{let l=1/0,u=-1/0;for(const s of v)for(let i=a;i<=fin;i++)if(s[i]!=null){l=Math.min(l,s[i]);u=Math.max(u,s[i])}return l>u?[0,1]:[l,u]};const i=sel?Math.max(0,rang(sel)):B.length-1;
-   if(k==='vol'){const v=B.map(b=>b[5]),[,u]=ext(v),Y=ech(0,u);for(let q=a;q<=fin;q++){X.fillStyle=B[q][4]>=B[q][1]?'#a8731a':'#9c4a2a';X.fillRect(x(q)-w/2,Y(v[q]),w,y0+h-Y(v[q]))}der=`Volume ${nb(v[i]*B[i][4]/1e6,2)} M$`}
+   if(k==='vol'){const v=B.map(b=>b[5]),[,u]=ext(v),Y=ech(0,u);for(let q=a;q<=fin;q++){X.fillStyle=B[q][4]>=B[q][1]?VU:VD;X.fillRect(x(q)-w/2,Y(v[q]),w,y0+h-Y(v[q]))}der=`Volume ${nb(v[i]*B[i][4]/1e6,2)} M$`}
    if(k==='delta'){const v=leDelta(),[l,u]=v?ext(v):[0,1],m=Math.max(-l,u,1e-9),Y=ech(-m,m);trait(0,Y(0),plot,Y(0),'#ffffff2e');if(v)for(let q=a;q<=fin;q++)if(v[q]!=null){const y=Y(v[q]);X.fillStyle=v[q]>=0?ACHAT:VENTE;X.fillRect(x(q)-w/2,Math.min(y,Y(0)),w,Math.max(1,Math.abs(y-Y(0))))}der=`Delta ${v?.[i]==null?'–':(v[i]>0?'+':v[i]<0?'−':'')+mont(Math.abs(v[i]*B[i][4]))}`}
    if(k==='rsi'){const Y=ech(0,100);for(const q of[30,70])trait(0,Y(q),plot,Y(q),'#ffffff2e',1,[3,4]);courbe(c.rsi,Y,IND.rsi[2]);der=`RSI ${c.rsi[i]==null?'–':nb(c.rsi[i],0)}`}
    if(k==='atr'){const [l,u]=ext(c.A);courbe(c.A,ech(l-(u-l)*.1,u+(u-l)*.1),IND.atr[2]);der=`ATR ${c.A[i]==null?'–':nb(c.A[i],dg()||(c.A[i]<20?1:0))+mc().u}`}
-   if(k==='macd'){const [l,u]=ext(...c.macd),Y=ech(Math.min(l,0),Math.max(u,0)),s=c.macd[2];for(let q=a;q<=fin;q++)if(s[q]!=null){X.fillStyle=s[q]>=0?'#a8731a':'#9c4a2a';X.fillRect(x(q)-w/2,Math.min(Y(0),Y(s[q])),w,Math.max(1,Math.abs(Y(s[q])-Y(0))))}courbe(c.macd[0],Y,IND.macd[2]);courbe(c.macd[1],Y,ENCRE,1.4,[4,3]);der=`MACD ${c.macd[0][i]==null?'–':nb(c.macd[0][i],dg()+1)}`}
+   if(k==='macd'){const [l,u]=ext(...c.macd),Y=ech(Math.min(l,0),Math.max(u,0)),s=c.macd[2];for(let q=a;q<=fin;q++)if(s[q]!=null){X.fillStyle=s[q]>=0?VU:VD;X.fillRect(x(q)-w/2,Math.min(Y(0),Y(s[q])),w,Math.max(1,Math.abs(Y(s[q])-Y(0))))}courbe(c.macd[0],Y,IND.macd[2]);courbe(c.macd[1],Y,ENCRE,1.4,[4,3]);der=`MACD ${c.macd[0][i]==null?'–':nb(c.macd[0][i],dg()+1)}`}
    if(k==='adx'){const [,u]=ext(...c.adx),Y=ech(0,Math.max(50,u));trait(0,Y(25),plot,Y(25),'#ffffff2e',1,[3,4]);courbe(c.adx[1],Y,'#5fdcb8',1.1);courbe(c.adx[2],Y,'#ff8a82',1.1);courbe(c.adx[0],Y,IND.adx[2],2);const v=c.adx[0][i];der=`ADX ${v==null?'–':nb(v,0)}`}
    X.restore();texte(der,8,y0+4,ENCRE,'left','600 12px')})}
  let legV='';function legende(c){const i=sel?Math.max(0,rang(sel)):B.length-1;let h='';
@@ -505,7 +507,7 @@ const der=B[n-1][0]+pas()*MN,ref=t.x??t.xf,i=rang(ref);if(i<0||ref>der)continue;
   const jusqua=(l,s)=>{let m=0;for(const [p,q] of l)if(Math.abs(p-cours)<=E)m=q;return m},ma=jusqua(A),mv=jusqua(Z),M=Math.max(ma,mv,1),x=p=>170+(p-cours)/E*170,y=q=>104-q/M*92;
   const aire=(l,s,c)=>{let h=`M170 104`,q0=0;for(const [p,q] of l){if(Math.abs(p-cours)>E)break;h+=`L${x(p).toFixed(1)} ${y(q0).toFixed(1)}V${y(q).toFixed(1)}`;q0=q}const f=s<0?0:340;return `<path d="${h}L${f} ${y(q0).toFixed(1)}V104Z" fill="${c}" fill-opacity=".3" stroke="${c}" stroke-width="1.500" stroke-linejoin="round"/>`};
   const t=(x,y,s,a,c)=>`<text x="${x}" y="${y}" text-anchor="${a}" fill="${c}">${esc(s)}</text>`;
-  $('gProf').innerHTML=`<svg viewBox="0 0 340 126" role="img" aria-label="${esc(`Ordres cumulés : ${mont(ma)} à l’achat jusqu’à ${nb(cours-E,d)}, ${mont(mv)} à la vente jusqu’à ${nb(cours+E,d)}`)}">${aire(A,-1,ACHAT)}${aire(Z,1,VENTE)}<path d="M170 8V104" stroke="#fbeddb" stroke-width="1" stroke-dasharray="2 3"/>${t(0,121,nb(cours-E,d),'start',DOUX)}${t(170,121,nb(cours),'middle',ENCRE)}${t(340,121,nb(cours+E,d),'end',DOUX)}</svg>`;
+  $('gProf').innerHTML=`<svg viewBox="0 0 340 126" role="img" aria-label="${esc(`Ordres cumulés : ${mont(ma)} à l’achat jusqu’à ${nb(cours-E,d)}, ${mont(mv)} à la vente jusqu’à ${nb(cours+E,d)}`)}">${aire(A,-1,ACHAT)}${aire(Z,1,VENTE)}<path d="M170 8V104" stroke="${ENCRE}" stroke-width="1" stroke-dasharray="2 3"/>${t(0,121,nb(cours-E,d),'start',DOUX)}${t(170,121,nb(cours),'middle',ENCRE)}${t(340,121,nb(cours+E,d),'end',DOUX)}</svg>`;
   const T=profil[4];$('gTot').textContent=T?(()=>{const S=l=>l.reduce((q,[p,s])=>q+p*s,0),f=(l,n)=>(l.length>=20?'au moins ':'')+mont(S(l))+` d’ordres ${n}, jusqu’à ${nb(l[l.length-1][0],dec(pal(4)))}`;return T.a.length&&T.v.length?`Carnet entier : ${f(T.a,'d’achat')} ; ${f(T.v,'de vente')}.`:''})():''}
 
  /* --- Ce qui se passe, avec la carte liée --- */
@@ -629,6 +631,7 @@ const der=B[n-1][0]+pas()*MN,ref=t.x??t.xf,i=rang(ref);if(i<0||ref>der)continue;
   suis,cle,caleSur:m=>{const k=cle(m);if(k){marcheA(k);caler()}},
   /* Prix du courtier estimé pour un marché : p maintenant, f à la fermeture s'il est fermé */
   prix(m){const k=cle(m);if(!k)return{non:'marche'};const o=ecartDe(k);if(o==null&&/ft$/i.test(m))return{non:'cale'};const q=SU.p[k];if(!q)return{non:'attente'};return{p:q.p+(o||0),t:q.t,cale:o!=null,ferme:ferme(k),f:ferme(k)&&SU.f[k]?SU.f[k]+(o||0):null,d:MARCHES[k].d}},
+  peau(){teintes();evV='';if(actif){peins();peinsCarnet(1)}},
   choix,voir,aller:marcheA,ecartDe,marches:MARCHES,ailleurs:AILLEURS,zonesDe:k=>Q.z[k]||[],peut:t=>!!cle(t.m)&&t.e!=null,
   /* Le même marché dans ce graphique, quand il existe */
   comme(s){const v=[...VANTAGE,...COMPTANT].find(q=>q[0]===s)?.[2],k=v&&Object.keys(MARCHES).find(k=>MARCHES[k].v===v);if(k&&k!==Q.m)bascule(k)},

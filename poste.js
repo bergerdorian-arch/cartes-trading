@@ -17,7 +17,7 @@ const POSTE=(()=>{
  const calculs={place,correl,forces,pireSerie};
 
  function ecran(D){
-  const {$,esc,store,plur,byId,cartes,norm,vifs,clos,finJ,argent,net,enRj,hyper,feux,seance,duree,tendance,cadreCot,marches:M,ailleurs,ecartDe,zonesDe,depeches,ouvrir,voirTV,trade,gardeLimite}=D;
+  const {$,esc,store,plur,byId,cartes,norm,vifs,clos,finJ,argent,net,enRj,hyper,feux,seance,duree,tendance,cadreCot,marches:M,ailleurs,ecartDe,zonesDe,depeches,ouvrir,voirTV,trade,gardeLimite,aller,ecran:ici}=D;
   const K=CALCULS,HAUT='#35d6a0',BAS='#ff6b78',GRIS='#949eaa',JAUNE='#ffd166',BLEU='#7cc4ff',ENCRE='#e6eaee';
   const DU=[['1m','1 min',1],['5m','5 min',5],['15m','15 min',15],['1h','1 h',60],['4h','4 h',240],['1d','1 jour',1440]],COR=[['nq','Nasdaq'],['es','S&P'],['or','Or'],['cl','WTI'],['eu','Euro'],['jy','USD/JPY'],['bt','Bitcoin']];
   const P={m:'nq',i:'5m',...store.get('poste')};if(!M[P.m])P.m='nq';if(!DU.some(d=>d[0]===P.i))P.i='5m';
@@ -27,10 +27,10 @@ const POSTE=(()=>{
   const co=x=>x>0?'ha':x<0?'ba':'',garde=()=>store.set('poste',P),o_=k=>ecartDe(k)||0,variation=k=>{const p=prix[k];return p&&p.h>0?(p.p/p.h-1)*100:null},pas=()=>DU.find(d=>d[0]===P.i)[2]*MN;
 
   /* --- Heure, séances, ruban --- */
-  function heures(){const t=Date.now(),d=new Date();$('pH').textContent=[d.getHours(),d.getMinutes(),d.getSeconds()].map(z).join(':');
+  function heures(){const t=Date.now(),d=new Date();if(!document.documentElement.classList.contains('pro'))return;$('pH').textContent=[d.getHours(),d.getMinutes(),d.getSeconds()].map(z).join(':');
    const ny=seance(t,K),l=[...['tk','ld'].map(k=>[PLACES[k][0],place(k,t)]),['New York',{o:ny.o,f:ny.f,ouvert:ny.ouvert}]];
    met('pPl',l.map(([n,s])=>s?`<span class="${s.ouvert?'':n==='New York'?'bl':'gr'}">${n} ${s.ouvert?`ouvert, ${duree(s.f-t)}`:`dans ${duree(s.o-t)}`}</span>`:'').join(''));
-   const a=new Date(ny.o);a.setHours(0,0,0,0);const z0=+a;a.setDate(a.getDate()+1);const z1=+a,X=x=>Math.max(0,Math.min(100,(x-z0)/(z1-z0)*100)),bar=(s,c)=>s&&s.f>z0&&s.o<z1?`<i class="${c}" style="left:${X(s.o).toFixed(2)}%;width:${(X(s.f)-X(s.o)).toFixed(2)}%"></i>`:'',ld=place('ld',z0+J/8),an=K.ANNONCES.filter(q=>q.t>=z0&&q.t<z1);
+   if(!on)return;const a=new Date(ny.o);a.setHours(0,0,0,0);const z0=+a;a.setDate(a.getDate()+1);const z1=+a,X=x=>Math.max(0,Math.min(100,(x-z0)/(z1-z0)*100)),bar=(s,c)=>s&&s.f>z0&&s.o<z1?`<i class="${c}" style="left:${X(s.o).toFixed(2)}%;width:${(X(s.f)-X(s.o)).toFixed(2)}%"></i>`:'',ld=place('ld',z0+J/8),an=K.ANNONCES.filter(q=>q.t>=z0&&q.t<z1);
    met('pRu',`<b>${esc(jr(z0,{weekday:'long',day:'numeric',month:'long'}))}</b><div class="pr" role="img" aria-label="${esc(`New York de ${hm(ny.o)} à ${hm(ny.f)}${an.map(q=>`, ${q.n} à ${hm(q.t)}`).join('')}`)}">${bar(ld,'l')}${bar(ny,'n')}${an.map(q=>`<i class="a" style="left:${X(q.t).toFixed(2)}%"></i>`).join('')}${t>=z0&&t<z1?`<i class="m" style="left:${X(t).toFixed(2)}%"></i>`:''}</div><span class="gr"><u class="l"></u>Londres${ld&&ld.o<z1?'':' fermé'}</span><span class="gr"><u class="n"></u>New York, ${hm(ny.o)} à ${hm(ny.f)}</span>${an.map(q=>`<span class="ja">${esc(q.n)}, ${hm(q.t)}</span>`).join('')}`)}
   /* --- Journal, agenda, voyants --- */
   function panneaux(){const t=Date.now(),f=feux(t);
@@ -106,14 +106,16 @@ const POSTE=(()=>{
   R.addEventListener('keydown',e=>{const k=e.key==='ArrowDown'?'nextElementSibling':e.key==='ArrowUp'?'previousElementSibling':'';if(k){e.preventDefault();(document.activeElement[k]||Q).focus()}if(e.key==='Escape')Q.focus()});
   document.addEventListener('click',e=>{if(!R.hidden&&!e.target.closest('.pq'))R.hidden=true});
   R.addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(()=>{Q.value='';R.hidden=true},0)});
+  R.addEventListener('click',e=>{const b=e.target.closest('[data-pm],[data-ptv]');if(!b)return;const {pm,ptv}=b.dataset;if(ptv)return voirTV('graphique',ptv);if(on)return choisis(pm);if(ici()==='graphe')return ouvrir(pm);P.m=pm;garde();jeton++;B=[];aller('terminal')});
   $('tPro').addEventListener('click',e=>{const b=e.target.closest('[data-pm],[data-pi],[data-ptv],[data-pt]');if(!b)return;const {pm,pi,ptv,pt}=b.dataset;if(pm)choisis(pm);if(pi){choisis(null,pi);$('pDu').querySelector(`[data-pi="${pi}"]`).focus({preventScroll:true})}if(ptv)voirTV('graphique',ptv);if(pt)trade(pt)});
   $('pPlein').onclick=()=>ouvrir(P.m);$('pAgT').onclick=()=>voirTV('agenda');$('pNoT').onclick=()=>voirTV('nouvelles');
   $('pLim').addEventListener('change',e=>{const v=e.target.value.trim(),x=parseFloat(v.replace(/[\s$€]/g,'').replace(',','.'));if(v&&!(x>0)){e.target.value='';}gardeLimite(x>0?x:null);panneaux()});$('pLim').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
 
   const demarre=()=>{lisPrix();lisJours();if(!B.length)lisB();else bougies(Date.now()-30*pas(),Date.now()+pas()).then(pose).catch(()=>{});ecoute()};
   const reveil=()=>{if(!on)return;if(document.hidden){coupe();clearTimeout(tR);clearTimeout(tC)}else{heures();panneaux();demarre()}};document.addEventListener('visibilitychange',reveil);addEventListener('online',reveil);
-  return{cot,panneaux(){if(on)panneaux()},
-   entre(){if(on)return;on=true;const l=store.get('limite');$('pLim').value=l>0?String(l).replace('.',','):'';boutons();heures();panneaux();tableau();forcesD();correls();cot();entete();etatP();let k=0;clearInterval(tH);tH=setInterval(()=>{if(document.hidden)return;heures();if(++k%20===0){panneaux();lisJours()}},1000);demarre();depeches($('pFil'),'000000','e6eaee',Math.max(300,$('pFil').clientHeight))},
+  let tB2=0;
+  return{barre(){if(!tB2){tB2=setInterval(()=>{if(!document.hidden)heures()},1000)}heures()},cot,panneaux(){if(on)panneaux()},
+   entre(){if(on)return;on=true;const l=store.get('limite');$('pLim').value=l>0?String(l).replace('.',','):'';boutons();heures();panneaux();tableau();forcesD();correls();cot();entete();etatP();let k=0;clearInterval(tH);tH=setInterval(()=>{if(document.hidden)return;if(++k%20===0){panneaux();lisJours()}},1000);demarre();depeches($('pFil'),'000000','e6eaee',Math.max(300,$('pFil').clientHeight))},
    sort(){on=false;clearInterval(tH);clearTimeout(tC);clearTimeout(tR);clearTimeout(tB);coupe();$('pFil').innerHTML='';R.hidden=true}}
  }
  return{calculs,ecran};
