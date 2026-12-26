@@ -1,9 +1,10 @@
 """Cours du labo, gardés dans le dossier donné, heure UTC.
 <marché>-1h.json et -1d.json : lignes [t, o, h, b, c, v]. <marché>-1m, -5m, -15m, -5s, -15s .bin : six colonnes de nombres à la suite.
-HistData.com (bougies d'une minute depuis 2010, et chaque prix acheteur et vendeur pour les bougies de 5 s), Yahoo Finance (contrats à terme, devises, et tout ce qui est récent), archives publiques de Binance (cryptos), Hyperliquid (cryptos, dernières heures)."""
-import sys,os,json,time,io,math,zipfile,datetime as dt,requests,numpy as np,pandas as pd
+HistData.com (bougies d'une minute depuis 2010, et chaque prix acheteur et vendeur pour les bougies de 5 s), Yahoo Finance (contrats à terme, devises, et tout ce qui est récent), archives publiques de Binance (cryptos), Hyperliquid (cryptos, dernières heures).
+S'il est là, mt5.xz (prix du courtier de Dorian, voir outils/mt5.py) remplace HistData sur sa période, à partir de 5 minutes."""
+import sys,os,json,time,io,math,zipfile,lzma,datetime as dt,requests,numpy as np,pandas as pd
 DOS=sys.argv[1];os.makedirs(DOS,exist_ok=True);NOW=time.time()*1000;H=3600000;J=24*H;U=dt.timezone.utc;AN=dt.datetime.now(U)
-YF=dict(nq='NQ=F',es='ES=F',jp='NKD=F',ag='SI=F',cu='HG=F',pt='PL=F',pd='PA=F',cl='CL=F',bz='BZ=F',ng='NG=F',ho='HO=F',eu='EURUSD=X',gb='GBPUSD=X',jy='JPY=X');YF['or']='GC=F'
+YF=dict(nq='NQ=F',es='ES=F',dj='YM=F',jp='NKD=F',ag='SI=F',cu='HG=F',pt='PL=F',pd='PA=F',cl='CL=F',bz='BZ=F',ng='NG=F',ho='HO=F',eu='EURUSD=X',gb='GBPUSD=X',jy='JPY=X');YF['or']='GC=F'
 HD=dict(nq='NSXUSD',es='SPXUSD',ag='XAGUSD',cl='WTIUSD',bz='BCOUSD',eu='EURUSD',gb='GBPUSD',jy='USDJPY');HD['or']='XAUUSD'
 BIN=dict(bt='BTCUSDT',et='ETHUSDT',so='SOLUSDT')
 MAXI={'5s':300000,'15s':150000,'1m':220000,'5m':300000,'15m':230000,'1h':10**7,'1d':10**7};PAS={'5s':5000,'15s':15000,'1m':60000,'5m':300000,'15m':900000,'1h':H,'1d':J}
@@ -84,6 +85,20 @@ for k,p in HD.items():
         ME['ecart']=ec;s=pose(k+'-5s',np.vstack(S),'5s');pose(k+'-15s',groupe(s,'15s'),'15s')
         print('HistData',k,{i:len(a) for i,a in B.items()},'5s',len(s),'écart réel',f"{ec.get(k,0)*100:.4f} %",f'{time.time()-deb:.0f} s',flush=True)
     hd[k]=B
+# --- Prix du courtier : ils remplacent HistData sur leur période ; avant et après, HistData est ramené à leur niveau
+def jonction(a,m,i):
+    if not len(a):return m
+    c,ia,im=np.intersect1d(a[:,0],m[:,0],return_indices=True);n=max(50,14*J//PAS[i]);X=[m]
+    for g,x in((0,a[a[:,0]<m[0,0]]),(1,a[a[:,0]>m[-1,0]])):
+        if not len(x):continue
+        z=slice(-n,None) if g else slice(0,n);x=x.copy();x[:,1:5]*=np.median(m[im[z],4]/a[ia[z],4]) if len(c)>50 else 1.;X.append(x) if g else X.insert(0,x)
+    return np.vstack(X)
+try:
+    for k,r in(np.load(io.BytesIO(lzma.open('mt5.xz').read())).items() if os.path.exists('mt5.xz') else ()):
+        t,o=np.cumsum(r[0],dtype='int64')*60000,np.cumsum(r[1],dtype='int64');m=np.column_stack([t,o/100,(o+r[2])/100,(o-r[3])/100,(o+r[4])/100,np.ones(len(t))]).astype(float);B=hd.setdefault(k,{})
+        for i in('5m','15m','1h'):x=groupe(m,i) if i!='5m' else m;x[:,5]=1;B[i]=jonction(B.get(i,VIDE),x,i)
+        print('MetaTrader',k,len(m),{i:len(a) for i,a in B.items()},flush=True)
+except Exception as e:print('MetaTrader illisible',repr(e)[:120]);panne.append('mt5')
 # --- Yahoo
 for k,s in YF.items():
     fx=s.endswith('=X');B=hd.get(k,{});R={};h0,d0=lis('yf-'+k+'-1h'),lis(k+'-1d');plein=len(h0)<3000 or len(d0)<1000 or h0[-1,0]<NOW-50*J
@@ -94,7 +109,7 @@ for k,s in YF.items():
     R['15m']=groupe(R['5m'],'15m');d=yahoo(s,'max' if plein else '6mo','1d',fx);d=np.vstack([d0,d]);d=pose(k+'-1d',d[d[:,0]>=dt.datetime(2008,1,1,tzinfo=U).timestamp()*1000],'1d',True)
     for i,y in R.items():
         b=B.get(i,VIDE)
-        if len(b) and len(y): # les deux sources n'ont pas le même niveau de prix (comptant et contrat à terme) : on aligne l'ancienne sur la récente
+        if len(b) and len(y) and len(B.get('1h',VIDE)): # les deux sources n'ont pas le même niveau de prix (comptant et contrat à terme) : on aligne l'ancienne sur la récente
             q=R['1h'];c,ia,ib=np.intersect1d(B['1h'][:,0],q[:,0],return_indices=True);r=np.median(q[ib[-300:],4]/B['1h'][ia[-300:],4]) if len(c)>50 else 1.;b=b.copy();b[:,1:5]*=r;y=y[y[:,0]>b[-1,0]].copy();y[:,5]=1;y=np.vstack([b,y])
         y=pose(f'{k}-{i}',y,i,i=='1h');R[i]=y
     print(k,*(f"{i} {len(a)} {dt.date.fromtimestamp(a[0,0]/1000) if len(a) else ''}" for i,a in R.items()),'1d',len(d),flush=True)

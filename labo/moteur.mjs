@@ -10,7 +10,7 @@ export const PAS={'5s':[5e3,720],'15s':[15e3,240],'1m':[6e4,120],'5m':[3e5,96],'
 /* Idées de l'IA en cours d'essai : identifiant → {nom, pq, c} */
 export const IDEES={};
 /* clé, nom, (source : voir cours.py), frais aller-retour supposés (part du prix, écart compris) */
-export const MARCHES=[['nq','Nasdaq','xyz:XYZ100',.0002],['es','S&P 500','xyz:SP500',.0002],['jp','Japon','xyz:JP225',.0003],['or','Or','xyz:GOLD',.0002],['ag','Argent','xyz:SILVER',.0006],['cu','Cuivre','xyz:COPPER',.0006],['pt','Platine','xyz:PLATINUM',.0012],['pd','Pallad.','xyz:PALLADIUM',.002],['cl','WTI','xyz:CL',.0006],['bz','Brent','xyz:BRENTOIL',.0006],['ng','Gaz','xyz:NATGAS',.002],['ho','Fioul','xyz:HO',.002],['eu','Euro','xyz:EUR',.00015],['gb','Livre','xyz:GBP',.0002],['jy','Yen','xyz:JPY',.00015],['bt','Bitcoin','BTC',.0008],['et','Ether','ETH',.001],['so','Solana','SOL',.0015]];
+export const MARCHES=[['nq','Nasdaq','xyz:XYZ100',.0002],['es','S&P 500','xyz:SP500',.0002],['dj','Dow Jones','xyz:DJI',.0002],['jp','Japon','xyz:JP225',.0003],['or','Or','xyz:GOLD',.0002],['ag','Argent','xyz:SILVER',.0009],['cu','Cuivre','xyz:COPPER',.0006],['pt','Platine','xyz:PLATINUM',.0012],['pd','Pallad.','xyz:PALLADIUM',.002],['cl','WTI','xyz:CL',.0008],['bz','Brent','xyz:BRENTOIL',.0008],['ng','Gaz','xyz:NATGAS',.002],['ho','Fioul','xyz:HO',.002],['eu','Euro','xyz:EUR',.00015],['gb','Livre','xyz:GBP',.0002],['jy','Yen','xyz:JPY',.00015],['bt','Bitcoin','BTC',.0008],['et','Ether','ETH',.001],['so','Solana','SOL',.0015]];
 export const PORTAGE=.0001; // coût supposé par jour de détention, part du prix
 export const MINI=40,PART=.7,LOURD=.34; // trades au moins sur la période de contrôle ; part d'entraînement ; frais au plus, en part du stop
 const J=864e5,H=36e5;

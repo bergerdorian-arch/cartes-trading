@@ -10,7 +10,7 @@ const liste=Object.entries(BRIQUES).map(([k,b])=>`${k}: ${b.p}`).join('\n'),dit=
 const schema={type:'object',properties:{idees:{type:'array',minItems:2,maxItems:2,items:{type:'object',properties:{nom:{type:'string',maxLength:40},pourquoi:{type:'string',maxLength:140},conditions:{type:'array',minItems:2,maxItems:3,items:{type:'object',properties:{brique:{enum:Object.keys(BRIQUES)},duree:{enum:DUREES},force:{enum:FORCES}},required:['brique','duree','force']}}},required:['nom','pourquoi','conditions']}}},required:['idees']};
 let n=Math.floor(Date.now()/36e5),appels=0,ms=0,jet=0,rates=0;
 while(Date.now()<FIN-25e3){n++;const s=[1,2,0,1,2,0,1,2,3][n%9],a=ANGLES[(n*7+appels)%ANGLES.length],nt=ID.filter(x=>x.no?.[s]!=null).sort((x,y)=>y.no[s]-x.no[s]),ex=nt.slice(0,5),mv=nt.slice(-5).filter(x=>!ex.includes(x));
- const q=`Tu inventes des règles d’entrée pour un laboratoire de trading. Un programme testera chaque idée sur 18 marchés (indices, or, métaux, pétrole, gaz, devises, cryptos), frais compris. Tu décris l’achat ; la vente est exactement l’inverse. Le stop et l’objectif sont gérés ailleurs.
+ const q=`Tu inventes des règles d’entrée pour un laboratoire de trading. Un programme testera chaque idée sur 19 marchés (indices, or, métaux, pétrole, gaz, devises, cryptos), frais compris. Tu décris l’achat ; la vente est exactement l’inverse. Le stop et l’objectif sont gérés ailleurs.
 
 Briques disponibles (n’utilise que ces noms) :
 ${liste}

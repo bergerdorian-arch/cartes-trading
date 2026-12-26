@@ -4,12 +4,12 @@ on:
     - cron: '7 * * * *'
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, labo-essai] # labo-essai : tout tourne, rien n'est publié
     paths: ['labo/**', '.github/workflows/labo.yml']
 permissions:
   contents: write
 concurrency:
-  group: labo
+  group: labo-${{ github.ref }}
 jobs:
   cycle:
     runs-on: ubuntu-latest
@@ -25,6 +25,10 @@ jobs:
           path: cours
           key: cours3-${{ github.run_id }}
           restore-keys: cours3-
+      - name: Prix du courtier (fichier chiffré, clé dans les secrets du dépôt)
+        env:
+          CLE: ${{ secrets.MT5_CLE }}
+        run: if [ -n "$CLE" ] && [ -f labo/mt5.enc ]; then openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 -pass env:CLE -in labo/mt5.enc -out mt5.xz || rm -f mt5.xz; fi
       - name: Cours
         run: |
           pip -q install yfinance histdata requests beautifulsoup4 && python3 labo/cours.py cours
@@ -54,5 +58,5 @@ jobs:
         env:
           LABO_MIN: 4
           LABO_TOTAL: 17
-          PUBLIE: 1
+          PUBLIE: ${{ github.ref == 'refs/heads/main' && '1' || '' }}
         run: node labo/cycle.mjs avant.json labo.json cours neuves.json
