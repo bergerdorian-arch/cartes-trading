@@ -118,14 +118,39 @@ button.cherche{width:100%;height:54px;margin:0 0 14px}.livre{width:136px;height:
 /* Barre du bas */
 #dock{position:fixed;z-index:10;left:0;right:0;bottom:calc(14px + var(--sb));display:flex;justify-content:center;gap:10px;pointer-events:none;padding:0 14px}
 #dock>*{pointer-events:auto;background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);box-shadow:0 10px 30px #0c162029}
-.tabs{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,92px));border-radius:99px;padding:5px}
+.tabs{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,92px));border-radius:99px;padding:5px}
 .tabs button{position:relative;height:54px;display:grid;justify-items:center;align-content:center;gap:1px;font-size:12px;letter-spacing:-.01em;font-weight:500;line-height:1.2;border-radius:99px}
 .tabs button[aria-current]{color:var(--bg)}.tabs button{transition:color .25s}
-#pil{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/4);border-radius:99px;background:var(--ink);transition:transform .5s var(--ease)}
+#pil{position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/5);border-radius:99px;background:var(--ink);transition:transform .5s var(--ease)}
 #rand{width:64px;height:64px;border-radius:50%;display:grid;place-items:center}
 #rand:active svg{transform:rotate(180deg)}#rand svg{transition:transform .5s var(--ease)}
 
-@media(max-width:374px){#rand{display:none}}
+/* Le bouton « au hasard » ne sert que dans les cartes : cinq écrans tiennent dans la barre d'un téléphone */
+@media(max-width:620px){#dock{padding:0 10px}#rand{display:none}html[data-v=accueil] #rand,html[data-v=explorer] #rand,html[data-v=favoris] #rand{display:grid;position:absolute;right:14px;bottom:76px;width:56px;height:56px}}
+
+/* Terminal */
+.tt p{color:var(--soft);font-size:15px}.tt p::first-letter{text-transform:uppercase}
+.tt h1{font-weight:600;font-size:18px;line-height:1.3;letter-spacing:-.01em;margin-top:2px}#tChiffre{display:block;font-size:clamp(58px,18vw,96px);font-weight:700;letter-spacing:-.05em;line-height:1.22;margin:-.08em 0 0 -.03em;color:#f2b632}
+#v-terminal h2{font-size:22px;margin:34px 0 12px}#v-terminal .note{margin-top:12px}#v-terminal .or{color:#f2b632}#v-terminal .feu{color:#ff8a5c}
+.rb{position:relative;height:44px;margin-top:22px;border-radius:12px;background:var(--panel)}.rb i{position:absolute;top:0;bottom:0}.rb .se{background:#a8731a;border-radius:6px}.rb .ou{width:4px;background:#ffe08d;border-radius:4px}.rb .an{width:4px;margin-left:-2px;top:-7px;bottom:-7px;border-radius:4px;background:#ff9ecb}.rb .mt{width:3px;margin-left:-1.5px;top:-7px;bottom:-7px;border-radius:3px;background:var(--ink)}
+.rh{display:flex;justify-content:space-between;margin-top:9px;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.rl{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px;font-size:15px}.rl span{display:flex;align-items:center;gap:8px}.rl i{width:12px;height:12px;border-radius:4px;background:#a8731a}.rl .an{background:#ff9ecb}.rl .non{background:none;box-shadow:inset 0 0 0 2px var(--soft)}
+#tFeux{margin-top:20px}#tFeux li{display:flex;align-items:center;gap:14px;padding:13px 0;border-top:1px solid var(--press)}#tFeux li:first-child{border:0}#tFeux i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--f)}#tFeux span{flex:1;font-size:15px;line-height:1.35;color:var(--soft)}#tFeux b{display:block;font-size:17px;font-weight:600;color:var(--ink)}#tFeux em{font-style:normal;font-weight:600;font-size:14px;color:var(--f)}
+#tFeux .v{--f:#8fdcab}#tFeux .a{--f:#f2b632}#tFeux .r{--f:#ff8a82}#tFeux .n{--f:#c9ae9b}
+.tc{width:100%;margin-top:10px;padding:16px 20px;border-radius:22px;text-align:left}.tc small{display:block;font-size:14px;font-weight:500}.tc b{display:block;font-size:20px;line-height:1.2;letter-spacing:-.02em;margin-top:2px}
+#tTend{display:grid;grid-template-columns:1fr 1fr;gap:10px}#tTend .vide{grid-column:1/-1}
+.ta{display:flex;flex-direction:column;align-items:center;padding:14px 12px 12px;border-radius:22px;background:var(--panel);text-align:center;transition:transform .35s var(--ease)}.ta:active{transform:scale(.965)}.ta svg{width:min(100%,132px);margin:10px 0 6px}.ta .ai{transform-origin:60px 58px;transition:transform .8s var(--ease)}
+.tn{width:100%;font-size:14px;line-height:1.35;color:var(--soft);font-variant-numeric:tabular-nums}.tn b{display:block;font-size:16px;font-weight:600;color:var(--ink)}.tn>span{display:block}.ta strong{font-size:18px;line-height:1.2;letter-spacing:-.02em}.ta small{font-size:14px;color:var(--soft);min-height:21px;font-variant-numeric:tabular-nums}
+.cs{display:flex;gap:12px;margin-top:4px;font-size:14px}.cs i{font-style:normal}
+.tg{display:grid;gap:0 40px}
+#tAnn li{display:flex;align-items:center;gap:16px;padding:12px 0;border-top:1px solid var(--press)}#tAnn li:first-child{border:0;padding-top:0}#tAnn b{flex:none;width:92px;font-size:20px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}#tAnn span{font-weight:600;line-height:1.3}#tAnn small{display:block;font-weight:400;font-size:14px;color:var(--soft)}#tAnn .pres b{color:#ff9ecb}
+.tl{padding:18px;border-radius:22px;background:var(--panel)}.lt{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.lt b{font-size:26px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.lb{height:12px;border-radius:9px;background:var(--bg);margin-top:12px;overflow:hidden}.lb i{display:block;height:100%;border-radius:9px;background:#ff8a5c}#v-terminal .tl .note{margin-top:8px}
+#tLimF label{display:block;margin:14px 0 6px;font-weight:600;font-size:15px}#tLimF div{display:flex;gap:8px}#tLimF input{flex:1;height:48px;padding:0 14px;border:2px solid transparent;border-radius:14px;background:var(--bg);font-size:17px}#tLimF input:focus{outline:0;border-color:var(--ink)}#tLimF button{height:48px;padding:0 18px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:600}#tLimM:not(:empty){margin-top:8px;font-size:14px}
+#tCot{display:grid;gap:10px}#tCot li{padding:16px 18px;border-radius:22px;background:var(--panel);font-variant-numeric:tabular-nums}.ch1{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.ch1 b{font-size:17px;font-weight:600}.ch1>span{font-size:15px;font-weight:600;text-align:right}.ch1 em{font-style:normal}.ch1 small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
+.cj{position:relative;height:12px;margin:14px 0 6px;border-radius:9px;background:linear-gradient(90deg,#e8541d,#6b4a3e 40%,#6b4a3e 60%,#e9b13a)}.cj i{position:absolute;top:-4px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 4px var(--panel)}.cl2{display:flex;justify-content:space-between;font-size:13px;color:var(--soft)}.bas{align-items:center;margin-top:10px}.bas svg{width:46%;max-width:190px}
+#tFil{border-radius:16px;overflow:hidden;background:var(--panel);min-height:60px}#tFil iframe{display:block;width:100%;height:440px;border:0;background:#2b1712}#tFil p{padding:0 16px 14px}
+@media(min-width:700px){#tTend{grid-template-columns:repeat(4,1fr)}#tCot,.tg{grid-template-columns:1fr 1fr}}
+@media(max-width:374px){.tabs button{font-size:11px}}
 
 /* Marché */
 .titre{display:flex;align-items:center;gap:10px}.titre h1{flex:1}.titre .star{background:var(--panel)}
@@ -143,7 +168,7 @@ button.cherche{width:100%;height:54px;margin:0 0 14px}.livre{width:136px;height:
 #tv .vide{padding:30px 20px}#v-marche .note{margin-top:14px}#fjA{display:block;margin-top:12px;padding:15px 20px;border-radius:16px;background:var(--panel);color:var(--ink);font-weight:600;text-align:center;text-decoration:none}#fjA[hidden]{display:none}.vide a.bouton{display:inline-block;margin-top:18px;padding:13px 22px;border-radius:99px;background:var(--ink);color:var(--bg);font-weight:600;text-decoration:none}
 
 /* Graphique : l'écran prend les couleurs du terminal */
-html[data-v=graphe]{color-scheme:dark;--bg:#1c0f0c;--ink:#fbeddb;--soft:#c9ae9b;--panel:#2b1712;--press:#4a2f27;--glass:#3a211ae6}
+html[data-v=graphe],html[data-v=terminal]{color-scheme:dark;--bg:#1c0f0c;--ink:#fbeddb;--soft:#c9ae9b;--panel:#2b1712;--press:#4a2f27;--glass:#3a211ae6}
 #v-graphe{max-width:1240px;padding-top:calc(14px + var(--st))}
 .gt{display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap}.gt h1{font-size:20px;letter-spacing:-.02em}#gMarche{display:flex;align-items:center;gap:6px;height:44px;margin:-8px 0 4px -14px;padding:0 10px 0 14px;border-radius:14px;background:var(--panel);font-weight:700}#gMarche .ic{width:20px;height:20px}
 #gPrix{font-size:42px;font-weight:700;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums;flex-basis:100%}
@@ -335,6 +360,17 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;font-size:15px;paddi
 <div class="gl"><label class="clair" id="gCap">Lire une capture<input type="file" id="gImg" accept="image/*" multiple></label><button type="button" id="gNote">Noter un trade</button><button type="button" data-gv="graphique" class="large">TradingView</button></div>
 <p class="note" style="margin-top:18px">Les cours viennent d’un contrat perpétuel d’Hyperliquid qui suit <span id="gSuit"></span>. Il cote jour et nuit, week-end compris, avec moins de monde quand le marché officiel est fermé. Son prix peut s’écarter de celui de ton courtier : place toujours tes stops avec le prix de ton courtier. Les repères sont calculés par l’application, ce ne sont pas des conseils d’achat ou de vente. Les annonces affichées sont l’emploi, l’inflation et la Fed, jusqu’à fin 2027. Hyperliquid voit ton adresse Internet, jamais ton journal.</p>
 </section>
+<section class="view" id="v-terminal" hidden>
+<div class="tt"><p id="tJour"></p><h1><span id="tChiffre">–</span> <span id="tQuoi"></span></h1></div>
+<div id="tRuban"></div>
+<ul id="tFeux" aria-label="Avant d’entrer"></ul>
+<div id="tCarte"></div>
+<h2>Tendance</h2><div id="tTend"></div><p class="note" id="tTendN"></p>
+<div class="tg"><div><h2>Annonces</h2><ul id="tAnn"></ul><div class="seg3"><button type="button" id="tAgenda">Agenda complet</button></div></div>
+<div><h2>Ma limite du jour</h2><div class="tl"><div id="tLim"></div><form id="tLimF" novalidate><label for="tLimI">Perte maximale par jour, en <span id="tLimU">€</span></label><div><input id="tLimI" inputmode="decimal" autocomplete="off" placeholder="50"><button type="submit">Garder</button></div><p id="tLimM" role="status"></p></form></div></div></div>
+<h2>Positions des fonds</h2><ul id="tCot"></ul><p class="note" id="tCotN"></p>
+<h2>Dépêches</h2><div id="tFil"></div><div class="seg3"><button type="button" id="tNouv">Toutes les nouvelles</button></div>
+</section>
 <section class="view accueil" id="v-accueil">
 <div class="head"><svg class="mark" viewBox="0 0 96 96" aria-hidden="true"><path class="w l" pathLength="1" d="M28 32V20M28 76V88"/><path class="p l" d="M14 32L42 39.7V79.7L14 72Z"/><path class="w r" pathLength="1" d="M68 20V8M68 62V76"/><path class="p r" d="M54 23.7L82 16V56L54 63.7Z"/></svg><h1>Cartes de trading</h1><span class="lus" id="lus"></span></div>
 <button class="cherche" type="button" id="versExplorer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.500 16.500L21 21"/></svg><span>Chercher dans les cartes</span></button>
@@ -392,6 +428,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;font-size:15px;paddi
 </main>
 <div id="dock"><nav class="tabs" aria-label="Écrans"><i id="pil"></i>
 <button type="button" data-tab="graphe"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5.500-6 4 3.500L21 6M15.500 6H21v5.500"/></svg>Graphique</button>
+<button type="button" data-tab="terminal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0M12 17l3.500-5.500"/><circle cx="12" cy="17" r="1"/></svg>Terminal</button>
 <button type="button" data-tab="accueil"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3.500" width="12" height="15" rx="2.500"/><path d="M4 7.500v11A2.500 2.500 0 0 0 6.500 21H15"/></svg>Cartes</button>
 <button type="button" data-tab="jeux"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v3M8 15v4M16 6v3M16 17v3"/><rect x="5.500" y="7" width="5" height="8" rx="1"/><rect x="13.500" y="9" width="5" height="8" rx="1"/></svg>Jeux</button>
 <button type="button" data-tab="journal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.500h12.500v17H6a1.500 1.500 0 0 1-1.500-1.500V5A1.500 1.500 0 0 1 6 3.500zM8.500 3.500v17M12 9h3.500M12 13h3.500"/></svg>Journal</button></nav>
@@ -473,6 +510,7 @@ setTimeout(()=>{const s=document.getElementById("splash");if(!s)return;s.removeA
 <script src="marche.js"></script>
 <script src="regles.js"></script>
 <script src="graphe.js"></script>
+<script src="terminal.js"></script>
 <script src="lecture.js"></script>
 <script>
 {
@@ -605,12 +643,12 @@ function explore(){
  $('list').innerHTML=l.map(c=>row(c,'explorer')).join('');$('empty').hidden=!!l.length;save();
 }
 function favourites(){const l=DECKS.favoris();$('favs').innerHTML=l.map(c=>row(c,'favoris')).join('');$('nofav').hidden=!!l.length}
-const draws={graphe:()=>graphe(),accueil:home,explorer:explore,jeux:()=>parties(),marche:()=>marche(),journal:()=>journal(),favoris:favourites},tops={},NAV=['graphe','accueil','jeux','journal'],rang=v=>({marche:.5,explorer:1.3,favoris:1.6})[v]??NAV.indexOf(v),PREMIER=APPLI?store.get('ecran')==='marche'?'marche':'graphe':'accueil';
+const draws={graphe:()=>graphe(),terminal:()=>tx().entre(),accueil:home,explorer:explore,jeux:()=>parties(),marche:()=>marche(),journal:()=>journal(),favoris:favourites},tops={},NAV=['graphe','terminal','accueil','jeux','journal'],rang=v=>({marche:.5,explorer:2.3,favoris:2.6})[v]??NAV.indexOf(v),PREMIER=APPLI?store.get('ecran')==='marche'?'marche':'graphe':'accueil';
 const teinte=()=>document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.body).backgroundColor;
 function tab(v,still){
  const names=Object.keys(draws),dir=Math.sign(rang(v)-rang(S.v)),nav=v==='favoris'||v==='explorer'?'accueil':v==='marche'?'graphe':v,same=v===S.v&&!still;
  if(same){scrollTo({top:0,behavior:calm()?'instant':'smooth'});return}
- if(!still)tops[S.v]=scrollY;if(S.v==='graphe'&&v!=='graphe')GX?.sort();S.v=v;if(v==='graphe')store.set('ecran',v);save();document.documentElement.dataset.v=v;if(!open&&!$('splash'))teinte();
+ if(!still)tops[S.v]=scrollY;if(S.v==='graphe'&&v!=='graphe')GX?.sort();if(S.v==='terminal'&&v!=='terminal')TX?.sort();S.v=v;if(v==='graphe')store.set('ecran',v);save();document.documentElement.dataset.v=v;if(!open&&!$('splash'))teinte();
  for(const n of names)$('v-'+n).hidden=n!==v;
  document.querySelectorAll('.tabs button').forEach(b=>b.dataset.tab===nav?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  $('pil').style.transform=`translateX(${NAV.indexOf(nav)*100}%)`;
@@ -922,12 +960,15 @@ function marche(){
 addEventListener('online',()=>{if(S.v==='marche')marche()});
 
 /* Graphique maison : tout est dans graphe.js. Une page Claude ne peut pas joindre Hyperliquid, seule l'application l'affiche. */
-let GX=null;
-const gx=()=>GX??=GRAPHE({$,esc,detype,store,plur,byId,trades:vifs,clos,calm,montrer:(id,b)=>show(id,byId[id].r,b),ouvrirTV:(v,s)=>{M.volet=v;if(s)M.s=s;if(S.v==='marche')marche();else tab('marche');const c=$('symboles').querySelector('[aria-pressed=true]');if(c)$('symboles').scrollLeft=c.offsetLeft-20},billet:s=>billet(s,GX.marche()),nouvelles:F=>{if(F.firstChild)return;if(!APPLI||!navigator.onLine){F.innerHTML=`<p class="note">${APPLI?'Les dépêches ont besoin d’Internet.':'Les dépêches s’affichent dans l’application installée.'}</p>`;return}F.innerHTML=`<iframe title="Dépêches de FinancialJuice" loading="lazy" src="https://feed.financialjuice.com/widgets/headlines.aspx?wtype=NEWS&mode=Dark&container=gFil&width=${F.clientWidth}px&height=440px&backC=2b1712&fontC=fbeddb&affurl="></iframe>`},noter:m=>{fiche(null);FF.m.value=m},ecart:(id,o)=>{trades=trades.map(t=>t.id===id?{...t,o}:t);store.set('journal',trades);ticC()},retour:()=>tab('graphe'),
+let GX=null,TX=null;
+const depeches=F=>{if(F.firstChild)return;if(!APPLI||!navigator.onLine){F.innerHTML=`<p class="note">${APPLI?'Les dépêches ont besoin d’Internet.':'Les dépêches s’affichent dans l’application installée.'}</p>`;return}F.innerHTML=`<iframe title="Dépêches de FinancialJuice" loading="lazy" src="https://feed.financialjuice.com/widgets/headlines.aspx?wtype=NEWS&mode=Dark&container=${F.id}&width=${F.clientWidth}px&height=440px&backC=2b1712&fontC=fbeddb&affurl="></iframe>`};
+const gx=()=>GX??=GRAPHE({$,esc,detype,store,plur,byId,trades:vifs,clos,calm,montrer:(id,b)=>show(id,byId[id].r,b),ouvrirTV:(v,s)=>{M.volet=v;if(s)M.s=s;if(S.v==='marche')marche();else tab('marche');const c=$('symboles').querySelector('[aria-pressed=true]');if(c)$('symboles').scrollLeft=c.offsetLeft-20},billet:s=>billet(s,GX.marche()),nouvelles:depeches,noter:m=>{fiche(null);FF.m.value=m},ecart:(id,o)=>{trades=trades.map(t=>t.id===id?{...t,o}:t);store.set('journal',trades);ticC()},retour:()=>tab('graphe'),
  /* SL et TP réglés sur le graphique. Le SL de départ reste, car le R se mesure avec lui. */
  regler:(id,st,tp)=>{trades=trades.map(t=>{if(t.id!==id)return t;const n={...t,u:Date.now()};if(tp!=null)n.tp=tp;if(st!=null&&st!==(t.sa??t.st)){if(t.st==null&&t.s*(t.e-st)>0)n.st=st;else n.sa=st}return n});gardeJ();GX.rafraichis();suisC()},
  montant:(pts,q,m)=>{const v=parPoint(m);if(!v)return'';const x=pts*q*v,b=bilanC()?.solde;return`environ ${argent(x)}${b>0?`, soit ${Math.round(Math.abs(x)/b*100)} % de ton solde`:''}`},
  part:(pts,q,m)=>{const v=parPoint(m),b=bilanC()?.solde;return v&&b>0?pts*q*v/b*100:0}});
+/* Terminal : l'écran d'avant séance, dans terminal.js */
+const tx=()=>TX??=TERMINAL.ecran({$,esc,store,plur,byId,vifs,clos,finJ,argent,mon,APPLI,net:t=>t.r??enRj(t),depeches,ecartDe:k=>APPLI?gx().ecartDe(k):0,ouvrir:k=>gx().aller(k),voirTV:v=>{M.volet=v;tab('marche')}});
 function graphe(){
  if(!APPLI){$('v-graphe').innerHTML='<h1>Graphique</h1><div class="vide"><p>Le graphique en direct s’ouvre dans l’application installée. Claude bloque les connexions extérieures sur cette page.</p><a class="bouton" href="https://bergerdorian-arch.github.io/cartes-trading/" target="_blank" rel="noopener">Ouvrir le graphique</a></div>';return}
  gx().entre();suisC();
@@ -1200,7 +1241,7 @@ addEventListener('keydown',e=>{if(P&&e.key==='Escape')quitter();if(!open||e.targ
 D.addEventListener('input',e=>{const b=e.target.closest('.sim');if(!b)return;const id=b.dataset.sim,i=+e.target.dataset.i;vals[id][i]=+e.target.value;const r=calc(id);b.querySelector('.res span').textContent=r[0];b.querySelector('.res small').textContent=r[1];e.target.previousElementSibling.textContent=fr(SIMS[id].c[i][5](vals[id][i]))});
 let tick;D.addEventListener('scroll',()=>{clearTimeout(tick);tick=setTimeout(()=>{const i=Math.min(shown.length-1,Math.round(D.scrollLeft/pageW()));if(open&&!moving&&i!==at&&shown[i]){at=i;mark()}},70)});
 let vw=innerWidth;addEventListener('resize',()=>{if(innerWidth!==vw){vw=innerWidth;if(open)go(at)}});
-const fromHash=()=>{const h=location.hash.slice(1);if(['graphe','accueil','favoris','marche','journal','jeux'].includes(h))return tab(h,true),true;if(FILTERS.some(x=>x[0]===h)){S.f=h;tab('explorer',true);return true}};
+const fromHash=()=>{const h=location.hash.slice(1);if(['graphe','terminal','accueil','favoris','marche','journal','jeux'].includes(h))return tab(h,true),true;if(FILTERS.some(x=>x[0]===h)){S.f=h;tab('explorer',true);return true}};
 addEventListener('hashchange',()=>{if(!open)fromHash()});
 
 /* Ouverture : la bougie de droite du logo s'envole et devient la carte du jour */
