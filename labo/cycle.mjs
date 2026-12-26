@@ -4,7 +4,7 @@ import fs from 'fs';import * as M from './moteur.mjs';
 const [,,AV='labo.json',AP='labo.json',DOS='cours']=process.argv,MIN=+process.env.LABO_MIN||4,H=36e5,J=864e5,T0=Date.now(),NS=M.STRATS.length,NM=M.MARCHES.length;
 const pause=ms=>new Promise(f=>setTimeout(f,ms)),ar=(x,d=3)=>+(+x).toFixed(d);
 let E={};try{E=JSON.parse(fs.readFileSync(AV,'utf8'))}catch{}
-if(E.v!==1)E={v:1,cyc:0,essais:0,gardes:0,C:{},h:[],ap:{},jo:[]};
+if(E.v!==2)E={v:2,cyc:0,essais:0,gardes:0,C:{},h:[],ap:{},jo:[]};
 fs.mkdirSync(DOS,{recursive:true});
 
 /* --- Cours : ceux déjà gardés, plus les nouvelles bougies finies --- */
@@ -20,15 +20,16 @@ if(!Object.keys(D).length)throw Error('aucun cours');
 const al=M.alea(T0%1e9),tir=l=>l[al()*l.length|0],dom=s=>({...M.GENES[s],...M.COMMUNS}),clef=g=>Object.values(g).join('|');
 const pese=(s,k,v)=>1+Math.min(12,E.ap[s]?.[k]?.[v]||0),tirP=(s,k,l)=>{let t=0;for(const v of l)t+=pese(s,k,v);let x=al()*t;for(const v of l)if((x-=pese(s,k,v))<=0)return v;return l[0]};
 const neuf=s=>{const g={},d=dom(s);for(const k in d)g[k]=al()<.6?tirP(s,k,d[k]):tir(d[k]);return g},mute=(s,g)=>{const d=dom(s),r={...g},K=Object.keys(d).filter(k=>d[k].length>1);for(let n=1+(al()*2|0);n--;){const k=tir(K);r[k]=al()<.5?tirP(s,k,d[k]):tir(d[k])}return r};
-const id=(s,m,G)=>`${s}.${m}.${G}`,N=new Map(),noter=(s,m,G,g)=>{const d=D[m+g.i];if(!d)return-9;const c=id(s,m,G)+clef(g);let x=N.get(c);if(x===undefined)N.set(c,x=M.note(d,s,g,G));return x};
+const id=(s,m,G)=>`${s}.${m}.${G}`,N=new Map(),noter=(s,m,G,g)=>{const d=D[m+g.i];if(!d)return-9;const c=id(s,m,G)+clef(g);let x=N.get(c);if(x===undefined)N.set(c,x=M.note(d,s,g,G));return x},solide=(s,m,G,g)=>{const a=noter(s,m,G,g);if(a<-5)return a;const v=M.voisins(s,g).map(q=>Math.max(-1,noter(s,m,G,q)));return a*.5+.5*(v.reduce((x,y)=>x+y,0)/v.length)};
 const cel=[];for(let s=0;s<NS;s++)for(let m=0;m<NM;m++)for(const G of[2,3])cel.push([s,m,G]);
 const jo=[];let essais=0,gardes=0;const FIN=Date.now()+MIN*6e4;
 /* Les cours ont avancé : on renote les versions en place avant de chercher mieux */
-for(const[s,m,G]of cel){const c=E.C[id(s,m,G)];if(c)c.no=noter(s,m,G,c.g)}
-for(let tour=0;Date.now()<FIN&&tour<4000;tour++){for(const[s,m,G]of cel){if(Date.now()>FIN)break;const k=id(s,m,G),c=E.C[k],x=al(),au=x>.75&&E.C[id(s,al()*NM|0,G)];const g=c&&x<.5?mute(s,c.g):au?{...au.g}:neuf(s);if(!D[m+g.i])continue;const v=noter(s,m,G,g);essais++;
-  if(!c||v>c.no+.01){if(c&&c.no>-9){gardes++;const q=Object.keys(g).filter(z=>g[z]!==c.g[z]);for(const z of q){const a=(E.ap[s]??={})[z]??={};a[g[z]]=(a[g[z]]||0)+1}if(v>0)jo.push([s,m,G,ar(c.no,2),ar(v,2),au?'c':x<.5?'m':'n'])}
+for(const[s,m,G]of cel){const c=E.C[id(s,m,G)];if(c)c.no=solide(s,m,G,c.g)}
+for(let tour=0;Date.now()<FIN&&tour<4000;tour++){for(const[s,m,G]of cel){if(Date.now()>FIN)break;const k=id(s,m,G),c=E.C[k],x=al(),au=x>.75&&E.C[id(s,al()*NM|0,G)];const g=c&&x<.5?mute(s,c.g):au?{...au.g}:neuf(s);if(!D[m+g.i])continue;const a=noter(s,m,G,g);if(c&&a<=c.no)continue;const v=solide(s,m,G,g);
+  if(!c||v>c.no+.01){if(c&&c.no>-5){gardes++;const q=Object.keys(g).filter(z=>g[z]!==c.g[z]);for(const z of q){const a=(E.ap[s]??={})[z]??={};a[g[z]]=(a[g[z]]||0)+1}if(v>0)jo.push([s,m,G,ar(c.no,2),ar(v,2),au?'c':x<.5?'m':'n'])}
    E.C[k]={g,no:v,ne:T0,ev:(c?.ev||0)+1}}}
  for(const d of Object.values(D))for(const k of d.m.keys())if(k[0]==='S'&&d.m.size>900)d.m.delete(k)}
+essais=N.size;
 /* L'oubli : les vieilles habitudes pèsent moins, pour continuer d'explorer */
 for(const s in E.ap)for(const k in E.ap[s])for(const v in E.ap[s][k])if((E.ap[s][k][v]*=.9)<.05)delete E.ap[s][k][v];
 

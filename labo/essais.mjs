@@ -15,6 +15,6 @@ assert.equal(pr(un([[100,105,97,100]],1,2)),-1);                                
 assert.equal(pr(un([[100,100.5,99.5,100],[96,97,95,96]],1,2)),-2);                     // ouverture au-delà du stop : perte réelle
 assert.equal(pr(un([[100,100.5,99.5,100],[100,100.2,93.5,94]],-1,3)),3);
 /* Sur des cours sans tendance, rien ne doit battre le hasard */
-let p=[];for(let z=0;z<60;z++){const s=z%9,g=gene(s),l=M.calculA(D,M.signaux(D,s,g),g,2,D.coupe);if(l.length>=30)p.push(M.hasard(D,g,2,l,al,200))}
-const f=p.filter(x=>x<=.05).length;assert(f/p.length<.2,'trop de faux gagnants '+f+'/'+p.length);
+let p=[];for(let z=0;z<400;z++){const s=z%9,g={...gene(s),d:0,f:0,h:0,a:0},l=M.calculA(D,M.signaux(D,s,g),g,2+z%2,D.coupe);if(l.length>=30)p.push(M.hasard(D,g,2+z%2,l,al,100))}
+const f=p.filter(x=>x<=.05).length;assert(p.length>100&&f/p.length<.15,'trop de faux gagnants '+f+'/'+p.length);
 console.log(`Moteur vérifié : ${nT} trades recalculés à l’identique, ${f} faux gagnants sur ${p.length}, heure de New York ${JSON.stringify(M.ny(Date.UTC(2026,11,4,13,30)).h)} et ${M.ny(Date.UTC(2026,6,2,12,30)).h}`);

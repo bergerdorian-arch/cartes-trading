@@ -85,8 +85,12 @@ export function calculB(D,S,g,G,de=0,a=D.n){const A=atr(D),liste=[];for(let i=de
   n++;somme+=R-e/q*D.frais-e/q*PORTAGE*(j-i)*(D.pas/J);libre=j}
  return{n,somme}}
 export const stats=l=>{const n=l.length;if(!n)return{n:0,m:0,e:0,w:0};let s=0,q=0,w=0;for(const x of l){s+=x.R;q+=x.R*x.R;if(x.R>0)w++}const m=s/n;return{n,m,e:n>1?Math.sqrt(Math.max(0,q/n-m*m)*n/(n-1)/n):9,w:w/n}};
-/* Note d'entraînement : gain moyen prudent de la plus faible des deux moitiés. Jamais la période de contrôle. */
-export function note(D,s,g,G){const l=calculA(D,signaux(D,s,g),g,G,0,D.coupe);if(l.length<40)return-9;const k=l.length>>1,a=stats(l.slice(0,k)),b=stats(l.slice(k)),t=stats(l);return Math.min(a.m,b.m)*.5+(t.m-t.e)*.5}
+/* Note d'entraînement, jamais sur la période de contrôle : gain moyen prudent, tiré vers la plus faible des trois tranches de temps.
+   Il faut assez de trades pour qu'il en reste une trentaine à contrôler. */
+export const ASSEZ=80;
+export function note(D,s,g,G){const l=calculA(D,signaux(D,s,g),g,G,0,D.coupe),n=l.length;if(n<ASSEZ)return-9+n/ASSEZ;const t=stats(l),b=[0,1,2].map(k=>stats(l.slice(k*n/3|0,(k+1)*n/3|0)).m);return Math.min(...b)*.5+(t.m-1.5*t.e)*.5}
+/* Réglages voisins : une bonne idée ne s'effondre pas quand on bouge un peu un curseur */
+export function voisins(s,g){const r=[],d={...GENES[s],s:COMMUNS.s};if(s===8)delete d.n;for(const k of['n','k','s']){const l=d[k];if(!l)continue;const i=l.indexOf(g[k]);for(const j of[i-1,i+1])if(l[j]!==undefined)r.push({...g,[k]:l[j]})}return r}
 /* Part de tirages au hasard (mêmes sens, même stop, mêmes frais, entrées à des heures quelconques) qui font au moins aussi bien */
 export function hasard(D,g,G,l,al,N=400){const A=atr(D),n=l.length,m=stats(l).m,c=new Map(),un=(i,d)=>{const k=i*2+(d>0);let x=c.get(k);if(x===undefined){const S={[i]:d},r=calculA(D,S,g,G,i,Math.min(D.n,i+MAXI+2));c.set(k,x=r.length?r[0].R:null)}return x},I=[];for(let i=D.coupe;i<D.n-1;i++)if(D.v[i]>0&&A[i]>0)I.push(i);
  let p=0;for(let k=0;k<N;k++){let s=0,q=0;for(const t of l){for(let z=0;z<5;z++){const x=un(I[al()*I.length|0],t.d);if(x!==null){s+=x;q++;break}}}if(q&&s/q>=m)p++}return(p+1)/(N+1)}
