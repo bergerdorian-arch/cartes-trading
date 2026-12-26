@@ -42,6 +42,27 @@ const CALCULS=(()=>{
   for(let j=20;j<n;j++){if(j<libre||A[j]==null)continue;let H=-1/0,k=0;for(let q=j-20;q<j;q++)if(E(b[q])>=H){H=E(b[q]);k=q}if(E(b[j])<=H||k>j-4)continue;
    let ex=0;for(let i=j;i<Math.min(n,j+4);i++){ex=Math.max(ex,E(b[i])-H);if(C(b[i])<H){if(ex>=A[j]/4){r.push({i,s,p:s*H,x:s*(H+ex)});libre=i+8}break}}}}
   return r.sort((a,z)=>a.i-z.i)};
+ /* Zones du marché : prix où des sommets et des creux se regroupent (trois bougies plus basses, ou plus hautes, de chaque côté), dans une bougie normale de hauteur.
+    Le plus haut et le plus bas de la période comptent aussi. b : bougies terminées seulement. Sortie : {b bas, h haut, n touches, nom}, sans chevauchement, du bas vers le haut. */
+ const milieu=v=>{const s=v.filter(x=>x!=null).sort((a,z)=>a-z);return s.length?s[s.length>>1]:0};
+ const zones=(b,A)=>{b=b.slice(-500);const n=b.length;if(n<30)return[];A??=normale(b);if(!(A>0))return[];const P=[];let ih=0,il=0;
+  for(let i=0;i<n;i++){if(b[i][2]>=b[ih][2])ih=i;if(b[i][3]<=b[il][3])il=i;if(i<3||i>n-4)continue;let h=1,l=1;for(let q=i-3;q<=i+3;q++){if(b[q][2]>b[i][2])h=0;if(b[q][3]<b[i][3])l=0}if(h)P.push([b[i][2],i]);if(l)P.push([b[i][3],i])}
+  P.sort((a,z)=>a[0]-z[0]);const G=[];for(let i=0;i<P.length;i++){const g=[];for(let q=i;q<P.length&&P[q][0]-P[i][0]<=A*.8;q++)g.push(P[q]);let k=0,der=-99;for(const j of g.map(x=>x[1]).sort((a,z)=>a-z))if(j-der>=5){k++;der=j}
+   if(k>=3)G.push({b:g[0][0],h:g[g.length-1][0],n:k,v:k+2*der/n})}
+  G.push({b:b[ih][2]-A*.3,h:b[ih][2],n:1,v:99,nom:'haut'},{b:b[il][3],h:b[il][3]+A*.3,n:1,v:98,nom:'bas'});
+  const R=[];for(const g of G.sort((a,z)=>z.v-a.v)){const m=(g.b+g.h)/2,d=Math.max(g.h-g.b,A*.3)/2,q={b:m-d,h:m+d,n:g.n,nom:g.nom||''};if(!R.some(x=>q.b<x.h+A*2&&q.h>x.b-A*2))R.push(q)}
+  return R.sort((a,z)=>a.b-z.b)};
+ const normale=b=>{const a=atr(b);return Math.max(a[a.length-1]||0,milieu(a.slice(-200)))};
+ /* Niveaux tirés des zones pour un sens s. e : entrée ; p : prix de référence (l'entrée, ou le cours d'un trade en cours). SL derrière la zone d'appui, TP juste avant la zone suivante. */
+ const niveaux=(s,p,Z,A)=>{const z=Z.map(q=>({q,a:s>0?q.b:-q.h,h:s>0?q.h:-q.b})).sort((x,y)=>x.a-y.a),x=s*p,ap=z.filter(q=>q.a<x&&x-q.a<A*8).pop(),ci=z.find(q=>q.a>x+A*.5);
+  let st=ap?ap.a-A*.25:null;for(const q of[...z].reverse())if(st!=null&&st>=q.a&&st<=q.h+A*.1)st=q.a-A*.25; // tombé dans la zone suivante : on passe derrière elle aussi
+  return{st:st==null?null:s*st,appui:ap?.q||null,tp:ci?s*(ci.a-A*.1):null,cible:ci?.q||null}};
+ /* Scénario : attendre le retour sur la première zone, et viser la suivante */
+ const scenario=(s,p,Z,A)=>{const z=Z.filter(q=>s>0?q.h<p:q.b>p).sort((x,y)=>s*(y.b-x.b))[0];if(!z)return null;const e=s>0?z.h:z.b,n=niveaux(s,e,Z,A);if(n.st==null||n.tp==null)return null;return{s,e,st:n.st,tp:n.tp,zone:z,cible:n.cible,r:Math.abs(n.tp-e)/Math.abs(e-n.st)}};
+ /* La même règle rejouée sur les bougies passées, sans regarder devant : zones refaites toutes les dix bougies, SL compté d'abord en cas de doute, au moins 1R visé */
+ const rejoue=b=>{const o={1:{n:0,g:0,r:0},[-1]:{n:0,g:0,r:0}};for(const s of[1,-1]){let Z=[],A=0;for(let j=150;j<b.length;j++){if((j-150)%10===0||!Z.length){const v=b.slice(Math.max(0,j-400),j);A=normale(v);Z=zones(v,A)}
+   const c=scenario(s,b[j-1][4],Z,A);if(!c||c.r<1||s*((s>0?b[j][3]:b[j][2])-c.e)>0)continue;let k=j,f=0;for(;k<b.length&&!f;k++){if(s*((s>0?b[k][3]:b[k][2])-c.st)<=0)f=-1;else if(k>j&&s*((s>0?b[k][2]:b[k][3])-c.tp)>=0)f=1}
+   if(!f)break;o[s].n++;if(f>0)o[s].g++;o[s].r+=f>0?c.r:-1;j=k;Z=[]}}return o};
  /* Queue de kangourou (Elder) : bougie au moins deux fois plus longue que les dix d'avant et 1,6 fois ses voisines, qui dépasse et revient dans son premier tiers */
  const kangourous=b=>{const r=[],L=b.map(x=>x[2]-x[3]);for(let i=10;i<b.length-2;i++){let m=0;for(let q=i-10;q<i;q++)m+=L[q]/10;const l=L[i],x=b[i];if(!m||l<2*m||l<1.6*L[i-1]||l<1.6*L[i+1])continue;
   const v=b.slice(i-5,i).concat([b[i+1]]),h=Math.max(...v.map(q=>q[2])),z=Math.min(...v.map(q=>q[3]));
@@ -55,10 +76,10 @@ const CALCULS=(()=>{
  const cloturesCME=h=>{const r=[];for(const x of h){const {d,m}=ny(x[0]);if(jcme(d)&&m===(COURTES.has(iso(d))?780:960))r.push({t:x[0]+36e5,p:x[4]})}return r};
  /* Semaines du lundi au dimanche, faites avec les bougies d'un jour : celles d'Hyperliquid commencent le jeudi */
  const semaines=b=>{const r=[];for(const x of b){const t=x[0]-((Math.floor(x[0]/J)+3)%7)*J,s=r[r.length-1];if(s&&s[0]===t){s[2]=Math.max(s[2],x[2]);s[3]=Math.min(s[3],x[3]);s[4]=x[4];s[5]+=x[5]}else r.push([t,...x.slice(1)])}return r};
- return{etatCME,cloturesCME,semaines,ny,utc,jourDe,etat,ANNONCES,FIN,mme,mms,canal,atr,rsi,macd,vwap,ouverture,fausses,kangourous,clotures,iso}
+ return{etatCME,cloturesCME,semaines,ny,utc,jourDe,etat,ANNONCES,FIN,mme,mms,canal,atr,rsi,macd,vwap,ouverture,fausses,kangourous,clotures,iso,zones,normale,niveaux,scenario,rejoue}
 })();
 
-function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,noter,billet,ecart,retour}){
+function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,noter,billet,ecart,retour,preparer,regler,montant,part}){
  const K=CALCULS;
  /* clé → n nom, co contrat, g groupe, d décimales, u unité, h horaires (ws Wall Street, cme, crypto), suit ce que le contrat suit, re noms possibles dans le journal */
  const MARCHES={
@@ -111,6 +132,9 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
  const leJour=t=>{const d=new Date(t);return `${JR[d.getDay()]} ${d.getDate()} ${MO[d.getMonth()]}`},quand=t=>new Date(t).toDateString()===new Date().toDateString()?'à '+heure(t):`${leJour(t)} à ${heure(t)}`;
 
  let brut=[],B=[],H=[],C=null,carnet=null,profil={},okC='',cours=0,vu=0,recu=0,etatR='attente',plusVieux=false,charge=false,jeton=0,sel=null,actif=false;
+ /* Zones tracées : Q.z[marché]=[{id,b,h}]. Q.zm : zones du marché affichées. PL : plan affiché {s,e,st,tp,id,q}. EZ : zone en cours de tracé.
+    Tout est gardé en prix bruts d'Hyperliquid, pour rester au même endroit des bougies si le calage change. gel : échelle figée pendant un glissement. */
+ let PL=null,EZ=null,gel=null;if(!Q.z||typeof Q.z!=='object')Q.z={};for(const k in Q.z)Q.z[k]=(Array.isArray(Q.z[k])?Q.z[k]:[]).filter(q=>q&&Number.isFinite(q.b)&&Number.isFinite(q.h)&&q.h>q.b);Q.zm??=true;
  const V={bw:10.5,off:0,ech:null}; // ech : échelle des prix choisie au doigt, sinon automatique
  /* D : écart ajouté à tous les prix d'Hyperliquid pour afficher ceux du courtier. Q.d le garde pour chaque marché, avec l'heure du calage. */
  const calage=()=>Q.d[Q.m]?.o||0;let D=calage();let ws=null,essais=0,tRe,tPing,tSec,tPoll,tPro,sale=true,rafId=0;
@@ -170,7 +194,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   for(const k of['m25','m350'])if(mis(k))L[k]=[K.mms(c,+k.slice(1))];
   for(const k of['d20','d10'])if(mis(k))L[k]=K.canal(B,+k.slice(1));
   if(mis('rsi'))C.rsi=K.rsi(c);if(mis('macd'))C.macd=K.macd(c);
-  if(bon('orb'))C.o=K.ouverture(B,pas());C.f=K.fausses(B,A);if(mis('kang'))C.k=K.kangourous(B);return C}
+  {const t=B.slice(0,-1);C.N=t.length>30?K.normale(t):0;C.z=C.N?K.zones(t,C.N):[]}if(bon('orb'))C.o=K.ouverture(B,pas());C.f=K.fausses(B,A);if(mis('kang'))C.k=K.kangourous(B);return C}
  const cle=m=>Object.keys(MARCHES).find(k=>MARCHES[k].re.test(m)),quandT=(d,h)=>new Date(`${d}T${h}`).getTime();
  /* o : écart entre le prix du courtier et celui de ce graphique. Sans lui, un contrat à échéance serait dessiné au mauvais endroit. */
  const mesTrades=()=>trades().filter(t=>mc().re.test(t.m)&&t.e!=null).map(t=>{const xf=t.f?quandT(...t.f.split('T')):null;if(!t.h&&!xf&&!long()||rates.has(t.id)||t.o==null&&!D&&/ft$/i.test(t.m))return null;
@@ -215,11 +239,14 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   let hi=-1/0,lo=1/0;for(let i=a;i<=fin;i++){hi=Math.max(hi,B[i][2]);lo=Math.min(lo,B[i][3])}
   const T=mesTrades(),et=hi-lo||hi*.001,HI=hi,LO=lo;for(const t of T)if(t.ouv&&V.off<=0)for(const p of[t.e,t.st,t.tp])if(p!=null&&p<HI+2*et&&p>LO-2*et){hi=Math.max(hi,p);lo=Math.min(lo,p)}
   {const t=vise?.fait&&T.find(t=>t.id===vise.id);if(t&&vise.z>=B[a][0]&&vise.a<=B[fin][0]+pas()*MN)for(const p of[t.e,t.st,t.tp,t.sortie])if(p!=null){hi=Math.max(hi,p);lo=Math.min(lo,p)}}
-  const pad=(hi-lo||hi*.001)*.1;hi+=pad;lo-=pad;if(V.ech)({hi,lo}=V.ech);const HAUTP=26,BASP=52,Y=p=>HAUTP+(hi-p)/(hi-lo)*(HP-HAUTP-BASP);geo.Y=Y;geo.hi=hi;geo.lo=lo;$('gEch').style.height=HP+'px';$('gAuto').style.top=HP-50+'px';$('gAuto').hidden=!V.ech;cv.style.touchAction=V.ech?'none':'';geo.prix=y=>hi-(y-HAUTP)/(HP-HAUTP-BASP)*(hi-lo);
+  for(const p of PL?[PL.e,PL.st,PL.tp]:EZ?[EZ.b,EZ.h]:[])if(p!=null){hi=Math.max(hi,p+D);lo=Math.min(lo,p+D)}
+  const pad=(hi-lo||hi*.001)*.1;hi+=pad;lo-=pad;if(V.ech)({hi,lo}=V.ech);if(gel)({hi,lo}=gel);const HAUTP=26,BASP=52,Y=p=>HAUTP+(hi-p)/(hi-lo)*(HP-HAUTP-BASP);geo.Y=Y;geo.hi=hi;geo.lo=lo;$('gEch').style.height=HP+'px';$('gAuto').style.top=HP-50+'px';$('gAuto').hidden=!V.ech;cv.style.touchAction=V.ech?'none':'';geo.prix=y=>hi-(y-HAUTP)/(HP-HAUTP-BASP)*(hi-lo);
   /* échelles */
   const e=ronds((hi-lo)/5);for(let p=Math.ceil(lo/e)*e;p<hi;p+=e){trait(0,Y(p),plot,Y(p),'#ffffff10');texte(nb(p,dec(e)),plot+DR-7,Y(p),DOUX,'right')}
   temps(a,fin,x);
   X.save();X.beginPath();X.rect(0,0,plot,HP);X.clip();
+  /* zones : les siennes en bleu, celles du marché en beige */
+  for(const q of toutesZ()){const y1=Y(q.h),y2=Y(q.b);if(y2<0||y1>HP)continue;const k=q.id?'#82b1ff':DOUX;X.fillStyle=k;X.globalAlpha=q.id?.2:.11;X.fillRect(0,y1,plot,Math.max(2,y2-y1));X.globalAlpha=1;trait(0,y1,plot,y1,k+(q.id?'':'70'),1,q.id?[]:[2,4]);trait(0,y2,plot,y2,k+(q.id?'':'70'),1,q.id?[]:[2,4]);if(q!==EZ&&!PL)texte(nomZ(q),8,Math.max(8,Math.min(HP-60,y1-9)),k,'left','600 12px')}
   /* carnet, au bord droit */
   if(mis('carnet')&&V.off<=0){const L=[0,1,2,3,4].map(k=>[pal(k),k===Q.p&&carnet||profil[k]]).filter(q=>q[1]),px=s=>Math.abs(Y(0)-Y(s)),[s,cc]=L.find(q=>px(q[0])>=4)||L[L.length-1]||[];if(cc){const dans=cc.a.concat(cc.v).filter(q=>q[0]>lo&&q[0]<hi),m=Math.max(...dans.map(q=>q[1]),1e-9),h=Math.max(1.5,Math.min(14,px(s)*.8));for(const [l,k] of[[cc.a,OR],[cc.v,FEU]])for(const [p,s] of l){const w=s/m*64;X.fillStyle=k;X.globalAlpha=.34;X.fillRect(plot-w,Y(p)-h/2,w,h)}X.globalAlpha=1}}
   /* annonces */
@@ -239,7 +266,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   if(mis('orb'))for(const o of c.o)if(o.k!=null)marque(o.k,-o.s,'O',IND.orb[2]);
   if(mis('kang'))for(const k of c.k)marque(k.i,k.s,'K',IND.kang[2]);
   /* mes trades */
-  let etq=[];for(const t of T){const der=B[n-1][0]+pas()*MN,ref=t.x??t.xf,i=rang(ref);if(i<0||ref>der)continue;
+  let etq=[];for(const t of T){if(PL&&PL.id===t.id)continue;const der=B[n-1][0]+pas()*MN,ref=t.x??t.xf,i=rang(ref);if(i<0||ref>der)continue;
    const xs=t.xf!=null&&t.xf<=der?x(Math.max(0,rang(t.xf))):null,x1=t.x!=null?x(i):xs-Math.max(60,bw*6),x2=t.ouv?plot:xs!=null?Math.max(xs,x1):Math.min(plot,x1+Math.max(60,bw*8));if(x2<0||x1>plot)continue;
    const k=t.s>0?OR:FEU,gain=t.r!=null?t.r:t.sortie!=null?t.s*(t.sortie-t.e):0,kf=gain>0?'#5fdcb8':gain<0?'#ff8a82':DOUX,court=x2-x1<70;
    trait(x1,Y(t.e),x2,Y(t.e),ENCRE,1.6,t.x==null?[3,4]:[]);if(t.st!=null)trait(x1,Y(t.st),x2,Y(t.st),'#ff8a82',1.6,[5,4]);if(t.tp!=null)trait(x1,Y(t.tp),x2,Y(t.tp),'#5fdcb8',1.6,[5,4]);
@@ -250,6 +277,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
    else texte(t.s>0?'Achat':'Vente',Math.max(4,x1),Y(t.e)+(t.sortie<t.e?-9:9),ENCRE,'left','600 12px');
    const colle=p=>!t.ouv&&t.sortie!=null&&Math.abs(Y(p)-Y(t.sortie))<22;if(t.st!=null&&!colle(t.st))texte('SL',Math.max(4,Math.min(plot-34,x1+10)),Y(t.st)+(t.s>0?10:-10),'#ff8a82','left','600 12px');if(t.tp!=null&&!colle(t.tp))texte('TP',Math.max(4,Math.min(plot-34,x1+10)),Y(t.tp)+(t.s>0?-10:10),'#5fdcb8','left','600 12px');
    if(t.ouv)etq.push(t)}
+  if(PL){const e=Y(PL.e+D);for(const [p,k] of[[PL.tp,'#5fdcb8'],[PL.st,'#ff8a82']])if(p!=null){const y=Y(p+D);X.fillStyle=k;X.globalAlpha=.1;X.fillRect(0,Math.min(e,y),plot,Math.abs(e-y));X.globalAlpha=1;trait(0,y,plot,y,k,2)}trait(0,e,plot,e,ENCRE,2)}
   X.restore();
   sousPanneaux(c,a,fin,x,w);
   /* sélection */
@@ -258,7 +286,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   /* dernier prix, avec le temps qui reste à la bougie */
   const d=B[n-1],y=Math.max(10,Math.min(HP-24,Y(d[4]))),m=d[4]>=d[1]?OR:FEU;if(Y(d[4])>0&&Y(d[4])<HP)trait(0,Y(d[4]),plot,Y(d[4]),m+'90',1,[2,3]);
   const reste=Math.max(0,d[0]+pas()*MN-Date.now());etiquette(nb(d[4]),y,m,FOND,etatR==='direct'&&!long()&&reste<pas()*MN?reste>=36e5?`${Math.floor(reste/36e5)}h${z(Math.floor(reste/MN)%60)}`:`${Math.floor(reste/MN)}:${z(Math.floor(reste/1000)%60)}`:'');
-  $('gFin').hidden=V.off<=0;legende(c);
+  $('gFin').hidden=V.off<=0;legende(c);poignees(Y);peinsPlan()
  }
  function temps(a,fin,x){
   const P=pas(),y=HT-BAS/2,p=[5,15,30,60,120,240,480].find(s=>s/P*V.bw>=62&&s>=P);let px=-99;
@@ -281,6 +309,77 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   for(const k of['d20','d10'])if(mis(k)&&c.l[k][0][i]!=null)h+=`<span><i style="background:${IND[k][2]}"></i>Canal ${k.slice(1)} ${nb(c.l[k][1][i])} à ${nb(c.l[k][0][i])}</span>`;
   if(voit.o)h+=`<span><i style="background:${IND.orb[2]}"></i>Première fourchette</span>`;if(voit.c)h+=`<span><i class="tiret"></i>${mc().h==='ws'?'Clôture de Wall Street':'Clôture de la veille'}</span>`;
   if(h!==legV)$('gLeg').innerHTML=legV=h}
+
+ /* --- Zones et plan --- */
+ /* Une décimale de plus pour les devises, où une zone est très étroite */
+ const dp=()=>dg()>=4?dg()+1:dg();
+ const mesZ=()=>(Q.z[Q.m]||[]).filter(q=>q.id!==EZ?.id).concat(EZ||[]).map(q=>({id:q.id,b:q.b+D,h:q.h+D})),fp=(x,q)=>nb(x,q??dp()),entre=q=>`${fp(q.b)} à ${fp(q.h)}`;
+ /* Zones retenues : les siennes d'abord, puis deux zones du marché de chaque côté du prix si elles ne les recouvrent pas */
+ function toutesZ(tout){const m=mesZ();if(!Q.zm||!B.length)return m;const a=calc().z.filter(q=>!m.some(z=>q.b<z.h&&q.h>z.b)),p=B[B.length-1][4];if(tout)return m.concat(a);const i=a.findIndex(q=>q.h>p),k=i<0?a.length:i;return m.concat(a.slice(Math.max(0,k-2),k+2))}
+ const nomZ=q=>q.id?'Ma zone':q.nom==='haut'?'Ancien plus haut':q.nom==='bas'?'Ancien plus bas':`Zone, ${q.n} touches`,laZ=q=>(q.id?'ta zone':q.nom==='haut'?'l’ancien plus haut':q.nom==='bas'?'l’ancien plus bas':'la zone')+` de ${entre(q)}`,deZ=q=>laZ(q).replace(/^la /,'de la ').replace(/^ta /,'de ta ').replace(/^l’/,'de l’');
+ const monT=()=>PL?.id&&trades().find(t=>t.id===PL.id&&!clos(t)),ouvT=()=>trades().find(t=>!clos(t)&&t.e!=null&&mc().re.test(t.m)&&(D||t.o===0||!/ft$/i.test(t.m)));
+ /* Repères tirés des zones pour le plan affiché. Pour un trade en cours, un SL ne peut que se rapprocher : jamais plus de perte que prévu. */
+ function reperes(){if(!PL||B.length<31)return{};const c=calc(),A=c.N,Z=toutesZ(1),s=PL.s,e=PL.e+D,ref=PL.id&&cours?cours:e,n=K.niveaux(s,ref,Z,A);if(PL.id&&n.st!=null&&(PL.st!=null&&s*(n.st-PL.st-D)<=0||s*(cours-n.st)<=0))n.st=null;if(n.tp!=null&&s*(n.tp-e)<=0)n.tp=null;return{...n,A,Z,ref}}
+ const auR=x=>nb(Math.abs(x),1);
+ function avis(){const n=reperes();if(!n.Z)return[];const {s}=PL,e=PL.e+D,st=PL.st==null?null:PL.st+D,tp=PL.tp==null?null:PL.tp+D,A=n.A,R=[],x=q=>s*q,Z=n.Z.map(q=>({q,a:s>0?q.b:-q.h,h:s>0?q.h:-q.b})),add=(k,t,d,b,c)=>R.push({k,t,d,b,c}),dans=p=>Z.find(z=>x(p)>=z.a&&x(p)<=z.h)?.q,q=PL.q||.1,mt=p=>montant(s*(p-e),q,mc().v||mc().n);
+  if(!PL.id){const z=dans(e),d=Z.filter(z=>z.a>x(e)).sort((a,b)=>a.a-b.a)[0];if(z)add('i','Ton entrée est dans une zone',`Elle est au bord ${deZ(z)}. C’est l’endroit où le prix a déjà hésité.`,null,'brooks-range');else if(d&&d.a-x(e)<A)add('a','Une zone juste devant ton entrée',`Le prix doit d’abord traverser ${laZ(d.q)}, à ${fp(d.a-x(e))+mc().u}.`,null,'lefevre-ligne');else add('i','Ton entrée est entre deux zones','Aucune zone ne la soutient tout de suite.',null,'brooks-range')}
+  if(st==null)add('a','Aucun SL','Sans lui, la perte n’a pas de limite.',n.st,'tharp-sortie');
+  else{const z=dans(st),gain=x(st)>=x(e),ap=Z.filter(z=>z.a<x(e)).sort((a,b)=>b.a-a.a)[0];
+   if(gain)add('i',x(st)===x(e)?'Ton SL est à ton entrée':'Ton SL est déjà côté gain',`S’il est touché à son prix, tu gardes ${fp(Math.abs(st-e))+mc().u}.${n.st!=null?` La zone la plus proche derrière le prix est ${laZ(n.appui)}.`:''}`,n.st,'tharp-suiveur');
+   else if(z)add('a','Ton SL est à l’intérieur d’une zone',`Le prix va et vient dans ${laZ(z)}. Il peut te sortir sans que la zone ait cédé.`,n.st,'tharp-bruit');
+   else if(ap&&x(st)>ap.h)add('a','Ton SL est devant la zone',`Un simple retour sur ${laZ(ap.q)} suffit à le toucher.`,n.st,'tharp-bruit');
+   else if(Math.abs(e-st)<A)add('a','Ton SL est très près',`Il est à ${fp(Math.abs(e-st))+mc().u} de l’entrée. Une seule bougie bouge d’environ ${fp(A)}.`,n.st,'faith-2n');
+   else if(ap)add('b','Ton SL est derrière la zone',`Il faut que ${laZ(ap.q)} cède pour le toucher.`,null,'butler-stop');else add('i','Ton SL ne s’appuie sur aucune zone','Je n’en vois pas derrière ton entrée.',null,'tharp-sortie');
+   if(PL.o!=null&&s*(PL.st-PL.o)<-1e-6)add('a','Tu éloignes ton SL',`Il était à ${fp(PL.o+D)}. ${gain?'Tu garderas moins si le prix revient.':'La perte possible devient plus grande que prévu.'}`,null,gain?null:'tharp-suiveur')}
+  if(tp==null)add('i','Aucun TP',n.tp!=null?`La première zone sur la route est ${laZ(n.cible)}.`:'Je ne vois pas de zone devant le prix.',n.tp,'harper-lakecopper');
+  else{const z=dans(tp),dv=Z.filter(z=>z.a>x(n.ref)+A*.5&&z.h<x(tp)).length;if(dv)add('a',dv>1?`${dv} zones avant ton TP`:'Une zone avant ton TP',`Le prix doit traverser ${laZ(n.cible)}${dv>1?', puis la suite':''}.`,n.tp);else if(z)add('i','Ton TP est dans une zone',`Le prix peut hésiter dès le bord ${deZ(z)}.`,n.tp);else add('b','La route est libre jusqu’à ton TP','Je ne vois pas de zone entre les deux.',null,'lefevre-assis')}
+  if(st!=null&&tp!=null&&x(st)<x(e)){const k=Math.abs(tp-e)/Math.abs(e-st);add(k<2?'a':'i',`Tu vises ${auR(k)} fois ton risque`,`À ce rapport, il faut gagner plus de ${Math.ceil(100/(1+k))} trades sur 100 pour ne pas perdre, sans compter les frais.`,null,k<2?'brooks-equation':'tharp-taux')}
+  {const a=st!=null&&mt(st),b=tp!=null&&mt(tp);if(a||b)add('i',`Avec ${nb(q,2).replace(/,?0+$/,'')} lot`,[a?`au SL : ${a}`:'',b?`au TP : ${b}`:''].filter(Boolean).join(', ').replace(/^a/,'A')+'. C’est une estimation, hors frais.',null,'tharp-taille');
+   const pc=st!=null&&x(st)<x(e)?part(Math.abs(st-e),q,mc().v||mc().n):0,mx=pc?Math.floor(q*2/pc*100+1e-9)/100:0;if(pc>2)add('a','Ta perte possible dépasse 2 % de ton solde',mx>=.01?`Avec ce SL, il faudrait descendre à ${nb(mx,2)} lot pour rester sous ce plafond.`:'Avec ce SL, même 0,01 lot dépasse ce plafond.',null,'elder-2')}
+  return R.map((q,i)=>({...q,niv:/SL/.test(q.t)?'st':'tp'}))}
+ /* Poignées : des boutons posés sur le graphique, à glisser au doigt ou avec les flèches */
+ const PO=$('gPoi'),lisP=k=>k==='zh'?EZ.h:k==='zb'?EZ.b:k==='zm'?(EZ.b+EZ.h)/2:PL[k];
+ function ecrisP(k,v){const g=1e-6;if(k[0]==='z'){const h=EZ.h-EZ.b,m=v;if(k==='zm'){EZ.b=m-h/2;EZ.h=m+h/2}else if(k==='zh')EZ.h=Math.max(v,EZ.b+calc().N*.1);else EZ.b=Math.min(v,EZ.h-calc().N*.1);return}
+  const s=PL.s,p=cours-D,mi=(a,b)=>s>0?Math.min(a,b):Math.max(a,b),ma=(a,b)=>s>0?Math.max(a,b):Math.min(a,b);v=+(v+D).toFixed(dp())-D;
+  if(k==='e'){if(PL.st!=null)v=ma(v,PL.st+s*g);if(PL.tp!=null)v=mi(v,PL.tp-s*g)}if(k==='st')v=mi(v,PL.id?p:PL.e);if(k==='tp')v=ma(v,PL.id?ma(p,PL.e):PL.e);PL[k]=v;PL.change=1}
+ let poV='';function poignees(Y){const L=[];if(EZ)L.push(['zh','Haut',EZ.h],['zm','Ma zone',(EZ.b+EZ.h)/2],['zb','Bas',EZ.b]);else if(PL){const n=reperes(),R=PL.st!=null&&PL.s*(PL.e-PL.st)>0?Math.abs(PL.e-PL.st):0;if(PL.tp!=null)L.push(['tp','TP',PL.tp,R?`${auR((PL.tp-PL.e)/R)}R`:'']);L.push(['e',PL.s>0?'Achat':'Vente',PL.e]);if(PL.st!=null)L.push(['st','SL',PL.st]);
+   for(const k of['tp','st'])if(n[k]!=null&&!gel&&(PL[k]==null||Math.abs(Y(n[k])-Y(PL[k]+D))>14))L.push(['r'+k,'Repère '+(k==='tp'?'TP':'SL'),n[k]-D])}
+  const yR={},rp=L.filter(q=>q[0][0]==='r').map(q=>[q[0],Math.max(16,Math.min(HP-70,Y(q[2]+D)))]);if(rp.length>1&&Math.abs(rp[0][1]-rp[1][1])<34){const m=(rp[0][1]+rp[1][1])/2,u=rp[0][1]<=rp[1][1]?-17:17;yR[rp[0][0]]=m+u;yR[rp[1][0]]=m-u} // deux repères voisins : on les écarte
+  const cl=L.map(q=>q[0]+(q[0]==='e'&&PL.id?'x':'')).join();if(cl!==poV){poV=cl;PO.innerHTML=L.map(([k])=>k[0]==='r'?`<button type="button" class="po rp" data-rep="${k.slice(1)}"></button>`:`<button type="button" class="po ${k}" data-po="${k}"${k==='e'&&PL.id?' disabled':` role="slider" aria-orientation="vertical"`}></button>`).join('')}
+  L.forEach(([k,t,p,x],i)=>{const e=PO.children[i],y=Y(p+D),c=Math.max(16,Math.min(HP-70,y)),h=`${t} <b>${c!==y?y<c?'↑ ':'↓ ':''}${fp(p+D)}</b>${x?` <small>${x}</small>`:''}`;e.style.transform=`translateY(${((yR[k]??c)-22).toFixed(1)}px)`;e.y=c;if(e.h!==h){e.h=h;e.innerHTML=`<span>${h}</span>`;if(k[0]!=='r'){e.setAttribute('aria-label',t);e.setAttribute('aria-valuenow',+(p+D).toFixed(dp()));e.setAttribute('aria-valuetext',fp(p+D))}else e.setAttribute('aria-label',`Mettre le ${k==='rtp'?'TP':'SL'} au repère, ${fp(p+D)}`)}})}
+ let gp=null;PO.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-po]');if(!b||gp||!geo||b.disabled)return;e.preventDefault();b.focus({preventScroll:true});gp={id:e.pointerId,k:b.dataset.po,d:e.clientY-b.y,b};gel={hi:geo.hi,lo:geo.lo};b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch{}});
+ PO.addEventListener('pointermove',e=>{if(!gp||e.pointerId!==gp.id||!geo)return;ecrisP(gp.k,geo.prix(Math.max(8,Math.min(HP-40,e.clientY-gp.d)))-D);redessine()});
+ const finP=e=>{if(!gp||e.pointerId!==gp.id)return;gp.b.classList.remove('on');gp=gel=null;redessine()};PO.addEventListener('pointerup',finP);PO.addEventListener('pointercancel',finP);
+ PO.addEventListener('keydown',e=>{const b=e.target.closest('[data-po]'),d=e.key==='ArrowUp'?1:e.key==='ArrowDown'?-1:0;if(!b||!d||b.disabled)return;e.preventDefault();ecrisP(b.dataset.po,lisP(b.dataset.po)+d*Math.max(calc().N/(e.shiftKey?2:10),10**-dp()));redessine()});
+ const applique=k=>{const n=reperes()[k];if(n==null)return;PL[k]=+n.toFixed(dp())-D;PL.change=1;redessine()};PO.addEventListener('click',e=>{const b=e.target.closest('[data-rep]');if(b)applique(b.dataset.rep)});
+ /* Règle rejouée, refaite seulement quand une bougie se ferme */
+ let rjK='',rjV=null;const passe=()=>{const k=[Q.m,Q.i,B.length,B[B.length-1][0],D].join();if(k!==rjK){rjK=k;rjV=K.rejoue(B.slice(0,-1))}return rjV};
+ function plan(s,v){V.off=0;V.ech=null;EZ=null;const c=calc(),e=v?v.e:cours||B[B.length-1][4],n=K.niveaux(s,e,toutesZ(1),c.N),ar=x=>+x.toFixed(dp())-D;PL={s,e:ar(e),st:ar(v?v.st:n.st??e-s*c.N*1.5),tp:ar(v?v.tp:n.tp??e+s*c.N*3)};redessine();monte()}
+ function planT(t){V.off=0;V.ech=null;EZ=null;vise=null;const sl=t.sa??t.st;PL={id:t.id,s:t.s,q:t.q,e:t.e-D,st:sl==null?null:sl-D,tp:t.tp==null?null:t.tp-D};PL.o=PL.st;redessine();monte()}
+ const monte=()=>{const y=boite.getBoundingClientRect().top;if(y<0||y>innerHeight*.45)scrollTo({top:scrollY+y-70,behavior:calm()?'instant':'smooth'})};
+ /* Chaque remarque renvoie à la carte dont elle vient */
+ const lecon=id=>byId[id]?`<button type="button" class="lc" data-lc="${id}">${byId[id].b==='faits'?'Carte':'D’après '+esc(BOOKS[byId[id].b][1])} : <u>${esc(byId[id].t)}</u></button>`:'';
+ function scen(s){const p=cours||B[B.length-1][4],c=K.scenario(s,p,toutesZ(1),calc().N),h=passe()[s],n=s>0?'Achat':'Vente';
+  const pa=h.n?`Rejouée sur les ${B.length} bougies chargées, cette règle aurait pris ${h.n} ${h.n>1?'trades':'trade'} : ${h.g} ${h.g>1?'gagnants':'gagnant'}, total ${sg(h.r,1)}R hors frais.${h.n<30?' C’est trop peu pour conclure.':''}`:'Cette règle n’a pris aucun trade terminé sur les bougies chargées.';
+  if(!c)return`<li><b>${n} sur zone</b><small>Il manque une zone ${s>0?'sous':'au-dessus du'} ${s>0?'le prix':'prix'}, ou une zone à viser.</small></li>`;
+  return`<li><b>${n} sur zone${c.r<1?', peu de place':''}</b><small>Si le prix revient sur ${esc(laZ(c.zone))} : entrée ${fp(c.e)}, SL ${fp(c.st)} derrière la zone, TP ${fp(c.tp)} avant ${esc(laZ(c.cible))}. Le TP vise ${auR(c.r)} fois le risque.</small><small>${pa}</small>${lecon(h.n<30?'quant-preuve':h.r<=0?'tharp-esperance':'orb-refait')}<button type="button" data-sc="${s}">Essayer sur le graphique</button></li>`}
+ const plV={};const met=(id,h)=>{if(plV[id]!==h){plV[id]=h;$(id).innerHTML=h}};
+ function peinsPlan(){const n=B.length>30,t=n&&ouvT(),bt=(k,x,c='')=>`<button type="button" data-pl="${k}"${c}>${x}</button>`;
+  met('gPlB',!n?'':EZ?bt('zok','Garder cette zone',' class="fort"')+bt('zx',(Q.z[Q.m]||[]).some(q=>q.id===EZ.id)?'Supprimer':'Annuler'):PL?(PL.id?bt('tok','Noter dans mon journal',PL.change?' class="fort"':' disabled'):bt('pok','Préparer cet ordre',' class="fort"'))+bt('px','Fermer'):bt('z','Tracer une zone')+bt('zm','Zones du marché',` aria-pressed="${Q.zm}"`)+(t?bt('t','Comparer mon trade en cours'):'')+bt('a','Essayer un achat')+bt('v','Essayer une vente'));
+  if(gp)return;
+  met('gPlT',!n?'':EZ?'<p class="note">Glisse « Haut » et « Bas » pour régler la zone, ou « Ma zone » pour la déplacer.</p>':PL?`<p class="note">Glisse les étiquettes sur le graphique. ${PL.id?'L’entrée est celle de ton trade. ':''}Les repères bleus viennent des zones : touche-les pour les reprendre. Ils changent avec la durée des bougies, ici ${DUREES.find(d=>d[0]===Q.i)[1]}.${PL.id?' Rien ne change dans Vantage : modifie aussi l’ordre là-bas.':''}</p><ul>${avis().map(q=>`<li class="${q.k}"><b>${esc(q.t)}</b><small>${esc(q.d)}</small>${q.b!=null&&Math.abs(q.b-(PL[q.niv]??1/0)-D)>10**-dp()/2?`<button type="button" data-rep="${q.niv}">Mettre le ${q.niv==='st'?'SL':'TP'} à ${fp(q.b)}</button>`:''}${lecon(q.c)}</li>`).join('')}</ul>`
+   :mesZ().map(q=>`<button type="button" class="zl" data-ze="${esc(q.id)}"><span>Ma zone</span><b>${entre(q)}</b><em>Modifier</em></button>`).join(''));
+  $('gSc').hidden=!n||!!EZ||!!PL;if(!$('gSc').hidden&&$('gSc').open&&!(Date.now()-scT<4000&&scQ===Q.m+Q.i)){scT=Date.now();scQ=Q.m+Q.i;met('gScL',scen(1)+scen(-1))}}
+ let scT=0,scQ='';$('gSc').addEventListener('toggle',()=>{scT=0;if(B.length>30)peinsPlan()});
+ $('gPl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const {pl:k,ze,rep,sc,lc}=b.dataset;if(lc)return montrer(lc,b);if(rep)return applique(rep);if(sc){const c=K.scenario(+sc,cours||B[B.length-1][4],toutesZ(1),calc().N);if(c)plan(+sc,c);return}
+  if(ze){EZ={...Q.z[Q.m].find(q=>q.id===ze)};V.off=0;V.ech=null}
+  if(k==='z'){const A=calc().N,p=(geo.hi+geo.lo)/2-D;PL=null;V.ech=null;EZ={id:Date.now().toString(36),b:p-A/2,h:p+A/2}}
+  if(k==='zok'){Q.z[Q.m]=(Q.z[Q.m]||[]).filter(q=>q.id!==EZ.id).concat({id:EZ.id,b:+EZ.b.toFixed(6),h:+EZ.h.toFixed(6)}).slice(-12);EZ=null;garde();evenements()}
+  if(k==='zx'){Q.z[Q.m]=(Q.z[Q.m]||[]).filter(q=>q.id!==EZ.id);EZ=null;garde();evenements()}
+  if(k==='zm'){Q.zm=!Q.zm;scT=0;garde()}if(k==='a'||k==='v')return plan(k==='a'?1:-1);if(k==='t'){const t=ouvT();if(t)planT(t);return}if(k==='px')PL=null;
+  if(k==='tok'){const t=monT(),f=v=>v==null?null:+(v+D).toFixed(6);if(t)regler(t.id,f(PL.st),f(PL.tp));PL=null;evenements()}
+  if(k==='pok'){const f=v=>+(v+D).toFixed(dp()),e=f(PL.e),d=Math.abs(e-f(PL.st));preparer(PL.s,infoM(),{e,ds:+d.toFixed(dp()),o:+(Math.abs(f(PL.tp)-e)/d).toFixed(2)});return}
+  redessine()});
 
  /* --- Prix, état, carnet --- */
  let prixV='';
@@ -316,6 +415,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   if(n>30){const c=calc(),i=n-1,P=pas()*MN,frais=k=>t-(B[k][0]+P)<Math.max(12*P,30*MN)&&n-1-k<=12;
    if(vise&&rates.has(vise.id))add('t','Je n’arrive pas à placer ce trade','À cette date, le cours est loin de son prix, ou manque. Vérifie le prix, la date et l’heure dans ton journal.','elder-journal',0);
    for(const q of mesTrades().filter(q=>q.ouv&&q.x<=t)){const pt=q.s*(cours-(D===calage()?q.e0:q.e)),r=q.sr!=null&&q.e!==q.sr?pt/Math.abs(q.e-q.sr):null;add('t',`Ton ${q.s>0?'achat':'vente'} à ${nb(q.e0)}`.replace('Ton vente','Ta vente'),q.st==null?`Environ ${sg(pt)+mc().u}. Aucun SL n’est noté.${q.tp0!=null?` TP à ${nb(q.tp0)}.`:''}`:`Environ ${sg(pt)+mc().u}${r==null?'':`, soit ${sg(r,1)}R`}. SL à ${nb(q.st0)}${q.tp0!=null?`, TP à ${nb(q.tp0)}`:''}.`,q.st==null?'tharp-sortie':'elder-stop',0)}
+   for(const q of mesZ())if(!EZ&&cours>=q.b&&cours<=q.h)add('z','Le prix est dans ta zone',`Elle va de ${entre(q)}.`,'elder-fausse',1);
    const f=c.f[c.f.length-1];if(f&&frais(f.i))add('f',`Fausse cassure ${f.s>0?'par le haut':'par le bas'}, bougie ${Q.i==='1w'?'de la semaine du '+leJour(B[f.i][0]):Q.i==='1d'?'du '+leJour(B[f.i][0]):'de '+heure(B[f.i][0])}`,`Le prix a dépassé ${nb(f.p)}, puis a refermé ${f.s>0?'dessous':'dessus'}. L’excès est allé à ${nb(f.x)}.`,'elder-fausse',2+(n-f.i)/20);
    const o=c.o[c.o.length-1];if(o&&t<o.fin&&o.h>o.l){if(t<o.pret)add('o','La première fourchette se forme',`Wall Street vient d’ouvrir. Elle sera complète à ${heure(o.pret)}.`,'aziz-ouverture',1);else if(o.k!=null&&frais(o.k))add('o',`Cassure de l’ouverture ${o.s>0?'par le haut':'par le bas'}, bougie de ${heure(B[o.k][0])}`,`Première clôture hors de la fourchette ${nb(o.l)} à ${nb(o.h)}.`,'aziz-ouverture',1.5+(n-o.k)/20);else if(o.k==null)add('o','Le prix reste dans la première fourchette',`Entre ${nb(o.l)} et ${nb(o.h)}, aucune clôture dehors pour l’instant.`,'aziz-ouverture',4)}
    const g=c.k[c.k.length-1];if(g&&frais(g.i))add('k','Queue de kangourou '+(g.s>0?'vers le haut':'vers le bas'),`Le marché a essayé ${nb(g.x)}, puis l’a refusé.`,'elder-kangourou',2.5);
@@ -338,7 +438,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
  function vide(){vise=null;V.ech=null;D=calage();brut=[];B=[];C=null;sel=null;V.off=0;etatR='attente';plusVieux=false}
  const montreD=()=>{const b=$('gDur').querySelector('[aria-pressed=true]');if(b)$('gDur').scrollLeft=b.offsetLeft-$('gDur').clientWidth/2+b.offsetWidth/2};
  function duree(i){if(i===Q.i)return;abo(aCours(),'unsubscribe');Q.i=i;vide();garde();const x=$('gDur').scrollLeft;reglages();$('gDur').scrollLeft=x;abo(aCours());peinsEtat();redessine();lire()}
- function bascule(m,i){if(actif){abo(aCours(),'unsubscribe');abo(aCarnet(),'unsubscribe')}Q.m=m;if(i)Q.i=i;jeton++;charge=false;vide();H=[];carnet=null;profil={};cours=0;okC='';prixV='';garde();apprends();if(!actif)return;reglages();montreD();abo(aCours());abo(aCarnet());peinsEtat();peinsCarnet(1);evenements();redessine();lire();lireHeures();lireProfil()}
+ function bascule(m,i){if(m!==Q.m){PL=EZ=gel=null}if(actif){abo(aCours(),'unsubscribe');abo(aCarnet(),'unsubscribe')}Q.m=m;if(i)Q.i=i;jeton++;charge=false;vide();H=[];carnet=null;profil={};cours=0;okC='';prixV='';garde();apprends();if(!actif)return;reglages();montreD();abo(aCours());abo(aCarnet());peinsEtat();peinsCarnet(1);evenements();redessine();lire();lireHeures();lireProfil()}
  function marcheA(m){if(m!==Q.m)bascule(m);if(!actif)retour()}
  const aMoi=v=>Object.keys(MARCHES).find(k=>MARCHES[k].v===v),leur=()=>[...VANTAGE,...COMPTANT].find(q=>q[2]===mc().v)?.[0];
  /* Calage sur le prix du courtier */
@@ -411,6 +511,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
  new ResizeObserver(()=>{if(actif)redessine()}).observe(boite);
  {const g=store.get('graphe-vu');if(g?.i===Q.i&&g.m===Q.m&&Array.isArray(g.b)&&g.b.every(x=>Array.isArray(x)&&x.length===6&&x.every(Number.isFinite))&&g.b.length){const k=D-(g.o||0);brut=g.b.map(b=>[b[0],b[1]+k,b[2]+k,b[3]+k,b[4]+k,b[5]]);refait();vu=g.t;cours=B[B.length-1][4];etatR='coupe'}}
  reglages();
+ function infoM(){const A=B.length>21?calc().A:[],a=A[A.length-1];return{n:mc().n,v:mc().v||mc().n,cours:cours?cours-D:0,atr:a>0?a:null,d:dg(),duree:DUREES.find(d=>d[0]===Q.i)[1]}}
  return{
   entre(){actif=true;apprends();reglages();montreD();peinsEtat();peinsCarnet(1);evenements();peins();marche()},
   sort(){actif=false;arret();if(F.open)F.close();if(FM.open)FM.close();if(FC.open)FC.close()},
@@ -420,7 +521,7 @@ function GRAPHE({$,esc,detype,store,plur,byId,trades,clos,calm,montrer,ouvrirTV,
   choix,voir,peut:t=>!!cle(t.m)&&t.e!=null,
   /* Le même marché dans ce graphique, quand il existe */
   comme(s){const v=[...VANTAGE,...COMPTANT].find(q=>q[0]===s)?.[2],k=v&&Object.keys(MARCHES).find(k=>MARCHES[k].v===v);if(k&&k!==Q.m)bascule(k)},
-  marche(){const A=B.length>21?calc().A:[],a=A[A.length-1];return{n:mc().n,v:mc().v||mc().n,cours:cours?cours-D:0,atr:a>0?a:null,d:dg(),duree:DUREES.find(d=>d[0]===Q.i)[1]}},
+  marche:infoM,
   rafraichis(){rates.clear();vusT.clear();apprends();if(actif){aligne();redessine();evenements()}},
   cible(){if(!B.length||!geo)return null;const i=geo.z,b=B[i],r=cv.getBoundingClientRect(),y=geo.Y(Math.max(b[1],b[4])),w=V.bw*.76;return{x:r.left+geo.x(i)-w/2,y:r.top+y,w,h:Math.max(3,Math.abs(geo.Y(b[1])-geo.Y(b[4]))),c:b[4]>=b[1]?OR:'#e8541d'}}
  }

@@ -1,5 +1,5 @@
 /* Garde l'application sur l'appareil : elle s'ouvre sans Internet */
-const V='cartes-13066e64b4',F=["./", "cards.js", "bougies.js", "marche.js", "regles.js", "graphe.js", "lecture.js", "manifest.webmanifest", "onest.woff2", "icone-180.png", "icone-192.png", "icone-512.png"];
+const V='cartes-d7e123fa4b',F=["./", "cards.js", "bougies.js", "marche.js", "regles.js", "graphe.js", "lecture.js", "manifest.webmanifest", "onest.woff2", "icone-180.png", "icone-192.png", "icone-512.png"];
 addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('cartes-')&&x!==V).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{if(e.request.url.startsWith(new URL('ocr/',registration.scope))){e.respondWith(caches.open('ocr-7').then(c=>c.match(e.request).then(r=>r||fetch(e.request).then(r=>{if(r.ok)c.put(e.request,r.clone());return r}))));return}if(e.request.method==='GET'&&new URL(e.request.url).origin===location.origin)e.respondWith(caches.match(e.request.mode==='navigate'?'./':e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request)))});
