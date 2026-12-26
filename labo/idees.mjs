@@ -1,4 +1,4 @@
-/* Le carnet d'idées : ce qui entre, ce qui sort, et la comparaison entre Qwen (chaque heure) et Claude (une fois par jour).
+/* Le carnet d'idées : ce qui entre, ce qui sort, et la comparaison entre Qwen (toutes les 2 heures) et Claude (une fois par jour).
    x.o vaut 'c' pour une idée de Claude ; sans origine, l'idée vient de Qwen. */
 import{cle}from'./briques.mjs';
 const mieux=x=>{const v=x.no.filter(y=>y!=null);return v.length?Math.max(...v):null},qui=x=>x.o==='c'?'c':'q';
