@@ -54,7 +54,7 @@ const chg=[];if(avant)for(const G of[2,3])for(let i=0;i<NS*NM;i++){const a=avant
 /* Combien de rangs S, A ou B le hasard donnerait à lui seul : au plus 15 % des couples testés, 5 % pour A, 2 % pour S */
 /* Une étape par heure dans la frise, la plus récente remplaçant les précédentes */
 if(avant&&Math.floor(avant.t/H)===Math.floor(T0/H)){h.es+=avant.es;h.ga+=avant.ga;E.h.pop()}E.h=[...E.h,h].slice(-72);E.jo=[...jo.sort((a,b)=>b[4]-b[3]-a[4]+a[3]).slice(0,12).map(x=>[...x,T0]),...E.jo].slice(0,40);
-E.t=T0;E.strats=M.STRATS;E.marches=M.MARCHES.map(x=>x[1]);E.frais=M.MARCHES.map(x=>x[3]);E.R=cx;E.ct={faux,futur,val:val.length,tot:cx.length,p05:val.filter(x=>x.p<=.05).length,panne};
+E.t=Date.now();E.strats=M.STRATS;E.marches=M.MARCHES.map(x=>x[1]);E.frais=M.MARCHES.map(x=>x[3]);E.R=cx;E.ct={faux,futur,val:val.length,tot:cx.length,p05:val.filter(x=>x.p<=.05).length,panne};
 E.nw={eff,parA:nw.map(x=>[x[0],ar(x[1]/(x[0]||1))]),parS:nwS.map(x=>[x[0],ar(x[1]/(x[0]||1)),x[2],ar(x[3]/(x[2]||1))]),suite:M.ANNONCES.filter(a=>a.t>T0-2*H).slice(0,5).map(a=>[a.t,a.n]),passe:ann.length};
 E.prof=M.MARCHES.map((_,m)=>['1h','1d'].map(i=>D[m+i]?.t[0]||0));E.ouv=ouv;E.chg=chg;E.bg=Object.values(D).reduce((a,d)=>a+d.n,0);
 fs.writeFileSync(AP,JSON.stringify(E));
