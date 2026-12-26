@@ -130,6 +130,9 @@ const phi=x=>{const t=1/(1+.2316419*Math.abs(x)),p=.3989422804*Math.exp(-x*x/2)*
 export function hasard(D,g,G,l,al,N=400,vite=l.length>250){const A=atr(D),n=l.length,m=stats(l).m,c=new Map(),un=(i,d)=>{const k=i*2+(d>0);let x=c.get(k);if(x===undefined){const S={[i]:d},r=calculA(D,S,g,G,i,Math.min(D.n,i+D.maxi+2));c.set(k,x=r.length?r[0].R:null)}return x},I=[];for(let i=D.coupe;i<D.n-1;i++)if(D.v[i]>0&&A[i]>0&&!D.trou[i]&&D.frais*D.c[i]<=LOURD*g.s*A[i])I.push(i);if(!I.length)return 1;
  if(vite){let mu=0,va=0;for(const d of[1,-1]){const q=l.filter(x=>x.d===d).length/n;if(!q)continue;const x=[];for(let z=0;z<4000;z++){const y=un(I[al()*I.length|0],d);if(y!==null)x.push({R:y})}const t=stats(x),v=t.e*t.e*x.length;mu+=q*t.m;va+=q*v}return Math.max(1/(N+1),phi((m-mu)/Math.sqrt(va/n+va/4000)))}
  let p=0;for(let k=0;k<N;k++){let s=0,q=0;for(const t of l){for(let z=0;z<5;z++){const x=un(I[al()*I.length|0],t.d);if(x!==null){s+=x;q++;break}}}if(q&&s/q>=m)p++}return(p+1)/(N+1)}
+/* Gain moyen d'une entrée à une date quelconque de la période jamais vue, par sens : ce que donne la pente du marché, sans aucune stratégie. de : première date admise */
+export function derive(D,g,G,al,de=0,N=2000){const A=atr(D),I=[],r={};for(let i=D.coupe;i<D.n-1;i++)if(D.t[i]>=de&&D.v[i]>0&&A[i]>0&&!D.trou[i]&&D.frais*D.c[i]<=LOURD*g.s*A[i])I.push(i);
+ for(const d of[1,-1]){let s=0,n=0;for(let z=0;z<N&&I.length;z++){const i=I[al()*I.length|0],l=calculA(D,{[i]:d},g,G,i,Math.min(D.n,i+D.maxi+2));if(l.length){s+=l[0].R;n++}}r[d]=n?s/n:0}return r}
 export const alea=n=>{let s=(n*7919+13)%2147483647||1;return()=>(s=s*48271%2147483647)/2147483647};
 /* Rang : gain moyen moins une erreur type, et nécessité de battre le hasard */
 export const RANGS=[['S',.2,.02],['A',.1,.05],['B',.03,.15],['C',-.05,1],['D',-.2,1],['E',-99,1]];
