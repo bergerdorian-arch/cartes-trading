@@ -33,6 +33,25 @@ for(const[st,pas,ma]of[[2,6e4,120],[3,5e3,720]]){const K=M.serie(cours(9000,pas)
  let p=0;for(let z=0;z<60;z++)if(equipe(eq(0),al,nul,300).p<=.05)p++;assert(p<=9,'trop de fausses équipes gagnantes '+p);
  const u=(m,ev,fev)=>({m,r:'C',p:.5,ev,fev}),V=[.1,.12,.09,.11,.1,.13];assert.equal(bilan(V.map((v,m)=>u(m,v,0))).oui,1);assert.equal(bilan(V.map((v,m)=>u(m,v-.5,-.5))).oui,0);assert.equal(bilan(V.map((v,m)=>u(m%2,v,0))).oui,0);assert.equal(bilan([]).oui,0)}
 for(const[st,pas,ma]of[[2,6e4,120],[3,5e3,720]]){const K=M.serie(cours(9000,pas),pas,.00004,ma);for(let s=0;s<M.STRATS.length;s++)for(let z=0;z<8;z++){const g=gene(s,st),S=M.signaux(K,s,g),A=M.calculA(K,S,g,2+z),B=M.calculB(K,S,g,2+z);nT+=A.length;assert.equal(A.length,B.n);assert(Math.abs(A.reduce((a,x)=>a+x.R,0)-B.somme)<1e-6);assert(A.every(x=>x.j-x.i<=ma));const n=6100+(al()*900|0),S2=M.signaux(M.cache(K,n),s,g);for(let i=0;i<n;i++)assert.equal(S2[i],S[i],`futur visible ${s}`)}}
+/* L'ultra-rapide, en euros : deux calculs d'accord, pas de futur, frais bien comptés, limites respectées, et le hasard ne passe pas pour du talent */
+{const T0=Date.UTC(2026,10,2),mc=(n,pas,ec,z=0)=>M.enEuros(M.serie(cours(n,pas,0,T0).map(x=>{const q=y=>100+(y-100)*.05;return[x[0],...x.slice(1,5).map(q),x[5]*(1+2*(Math.floor(x[0]/18e5)%5===z))]}),pas,.00004,3.6e6/pas),'eu',ec&&Float64Array.from({length:n},()=>ec*(.5+al())));
+ const K={5e3:mc(40000,5e3,.00003),15e3:mc(20000,15e3,.00003)};let mx=0;
+ for(const pas in K){const D=K[pas];for(let s=0;s<M.STRATS.length;s++)for(let z=0;z<10;z++){const g={...gene(s,3),r:z%5===4?1:0},G=M.EUROS[z%5],S=M.signaux(D,s,g),A=M.calculA(D,S,g,G),B=M.calculB(D,S,g,G);nT+=A.length;assert.equal(A.length,B.n,`${s} ${JSON.stringify(g)}`);assert(Math.abs(A.reduce((a,x)=>a+x.R,0)-B.somme)<1e-6);
+   assert(M.dis(s,g,13).every(x=>x&&!/undefined|NaN/.test(x)));assert(A.every(x=>x.R<=1+1e-9||!x.b));assert(A.every(x=>D.t[x.j]-x.t<=g.u*6e4+pas*1));
+   for(const x of A)mx=Math.max(mx,A.filter(y=>y.i<x.i&&y.j>x.i).length+1-M.ordres(g));
+   if(z<3){const n=30000*5e3/pas|0,S2=M.signaux(M.cache(D,Math.min(n,D.n-500)),s,g);for(let i=0;i<S2.length;i++)assert.equal(S2[i],S[i],`futur visible, ultra-rapide ${s}`)}}}
+ assert(mx<=0,'trop d’ordres ouverts');for(const t of M.RAPIDE.t)for(const s of M.STYLES[3].s)assert(M.ordres({t,s})*s<=M.PLAFOND&&M.ordres({t,s})*t<=1);
+ /* À la main : 1 € visé, 3 € de perte au plus, ordre de 6 000 € sur l'euro, écart de 0,002 % et commission de 0,006 % : 0,48 € de frais */
+ const main=(l,ec=.00002)=>{const p=100,x=[...Array(20)].map((_,i)=>[T0+i*5e3,p,p,p,p,1]),D=M.enEuros(M.serie([...x,...l.map((y,i)=>[T0+(20+i)*5e3,...y.map(v=>p*(1+v/1e4)),1])],5e3,0,720),'eu',new Float64Array(20+l.length).fill(ec)),S=new Int8Array(D.n);S[19]=1;const g={t:.2,s:3,u:2};return M.calculA(D,S,g,1)[0]?.R};
+ assert.equal(main([[0,.1,-.1,0],[0,3,0,2]]),1);assert.equal(main([[0,.1,-.1,0],[0,2.4,0,2]]),undefined); // il faut 1,48 € de mouvement, soit 0,0247 %
+ {const r=main([[0,.1,-.1,0],[0,0,-5,-5]]);assert(r<-3&&r>-3.1)}{const r=main([[0,.1,-.1,0],[-20,-20,-21,-20]]);assert(r<-12&&r>-13,'un prix qui saute coûte plus que le stop')}{const r=main([[0,3,-5,0]]);assert(r<-3,'dans le doute, la perte')}
+ {const r=main([...Array(25)].map(()=>[0,0,0,0]));assert(Math.abs(r+.48)<1e-3,'sans mouvement, on perd les frais '+r)}
+ /* Journée perdante : plus d'ordre après 30 € de perte */
+ {const n=400,b=[...Array(n)].map((_,i)=>{const p=100*(1-i*.0003);return[T0+i*5e3,p,p*1.00001,p*.9997,p*.9997,1]}),D=M.enEuros(M.serie(b,5e3,0,720),'eu',new Float64Array(n)),S=new Int8Array(n).fill(1),l=M.calculA(D,S,{t:1,s:5,u:60},1);assert(l.length<9&&l.reduce((a,x)=>a+x.R,0)<-30);assert.equal(M.calculB(D,S,{t:1,s:5,u:60},1).n,l.length)}
+ /* Sans frais et sans tendance, une entrée au hasard ne gagne rien ; avec les frais, elle les perd */
+ {const D=mc(60000,5e3,0),nul=M.enEuros(D,'bt');nul.eu={levier:30,com:0};nul.e.fill(0);const a=M.terrain(nul,al)[1][3];assert(a<.05&&a>-.4,'simulation trop belle ou trop dure '+a);const b=M.terrain(mc(60000,5e3,.00003),al)[1][3];assert(b<a-.4,'frais oubliés '+b)}
+ /* Des entrées au hasard, groupées par paquets : la part de chance doit rester honnête */
+ {const D=K[5e3],g={t:.1,s:3,u:10,v:0};let p=0,n=0;for(let z=0;z<150;z++){const S=new Int8Array(D.n);for(let k=0;k<60;k++){const i=D.coupe+al()*(D.n-D.coupe-900)|0,d=al()<.5?1:-1;for(let j=0;j<6;j++)S[i+j*3]=d}const l=M.calculA(D,S,g,1,D.coupe);if(l.length<100)continue;n++;if(M.hasard(D,g,1,l,al)<=.05)p++}assert(n>100&&p/n<.13,`trop de faux gagnants en ultra-rapide ${p}/${n}`);console.log(`Ultra-rapide vérifié : ${p} faux gagnants sur ${n}`)}}
 /* La dérive : positive à l'achat et négative à la vente dans un marché qui monte */
 {const K=M.serie(cours(6000,36e5,.0004),36e5,0),r=M.derive(K,{s:2},2,al);assert(r[1]>.1&&r[-1]<-.1)}
 /* Trou dans les cours : rien ne le traverse */
