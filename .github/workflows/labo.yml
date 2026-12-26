@@ -1,0 +1,37 @@
+name: Labo de stratégies
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main, labo-essai]
+    paths: ['labo/**', '.github/workflows/labo.yml']
+permissions:
+  contents: write
+concurrency:
+  group: labo
+jobs:
+  cycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: node labo/essais.mjs
+      - uses: actions/cache/restore@v4
+        with:
+          path: cours
+          key: cours-${{ github.run_id }}
+          restore-keys: cours-
+      - name: Reprendre où le cycle précédent s'est arrêté
+        run: git fetch --depth 1 origin labo-donnees && git show FETCH_HEAD:labo.json > avant.json || echo '{}' > avant.json
+      - run: node labo/cycle.mjs avant.json labo.json cours
+      - uses: actions/cache/save@v4
+        with:
+          path: cours
+          key: cours-${{ github.run_id }}
+      - name: Ranger les résultats (branche à part, un seul enregistrement)
+        run: |
+          mkdir sortie && cp labo.json sortie/ && cd sortie && git init -q -b labo-donnees
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add labo.json && git commit -qm "Cycle du labo"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" labo-donnees
