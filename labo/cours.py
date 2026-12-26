@@ -65,7 +65,8 @@ def dec(y,m,n):q=y*12+m-1+n;return q//12,q%12+1
 hd={}
 for k,p in HD.items():
     B={i:lis(f'hd-{k}-{i}') for i in('1m','5m','15m','1h')};deb=time.time();vu=ME.get('hd-'+k)
-    if not vu or NOW-vu['t']>22*H:
+    fe=f'{DOS}/ec-{k}.bin';sans=not os.path.exists(fe) # écarts de chaque bougie de 5 s : [heure, écart]
+    if not vu or sans or NOW-vu['t']>22*H:
         L=[]if vu else[(y,None) for y in range(2010,AN.year)]
         y,m=(AN.year,1) if not vu else dec(AN.year,AN.month,-2)
         while(y,m)<=(AN.year,AN.month):L.append((y,m) if y==AN.year else(y,None));y,m=dec(y,m,1)
@@ -77,12 +78,16 @@ for k,p in HD.items():
                 g=x if i=='1m' else groupe(x,i);g=np.array(g);g[:,5]=1;B[i]=np.vstack([B[i],g])[-MAXI[i]-400000:] if i!='1h' else np.vstack([B[i],g])
         B={i:pose(f'hd-{k}-{i}',a,i) for i,a in B.items()};ME['hd-'+k]={'t':NOW}
         # chaque prix : bougies de 5 s au prix milieu, volume = nombre de changements de prix, et l'écart réel
-        S=[lis(k+'-5s')];ec=ME.get('ecart',{})
-        for n in((-2,-1,0) if not vu else(-1,0)):
+        S=[lis(k+'-5s')];ec=ME.get('ecart',{});EC=[] if sans else [np.fromfile(fe).reshape(-1,2)]
+        for n in((-2,-1,0) if not vu or sans else(-1,0)):
             y,m=dec(AN.year,AN.month,n);x=histdata(p,y,m,True)
             if x is None:continue
-            t,b,a=x;ok=(b>0)&(a>=b);t,b,a=t[ok],b[ok],a[ok];mi=(a+b)/2;ec[k]=float(np.median((a-b)/mi));S.append(groupe(np.column_stack([t,mi,mi,mi,mi,np.ones(len(t))]),'5s'))
-        ME['ecart']=ec;s=pose(k+'-5s',np.vstack(S),'5s');pose(k+'-15s',groupe(s,'15s'),'15s')
+            t,b,a=x;ok=(b>0)&(a>=b);t,b,a=t[ok],b[ok],a[ok];mi=(a+b)/2;r=(a-b)/mi;ec[k]=float(np.median(r));g=t//5000*5000;q=np.argsort(g,kind='stable');g,r=g[q],r[q];c=np.flatnonzero(np.append(True,g[1:]!=g[:-1]));EC.append(np.column_stack([g[c],np.add.reduceat(r,c)/np.diff(np.append(c,len(g)))]).astype(float));S.append(groupe(np.column_stack([t,mi,mi,mi,mi,np.ones(len(t))]),'5s'))
+        ME['ecart']=ec;s=pose(k+'-5s',np.vstack(S),'5s');s15=pose(k+'-15s',groupe(s,'15s'),'15s')
+        if EC:
+            e=np.vstack(EC);e=e[np.argsort(e[:,0],kind='stable')];e=e[np.append(e[1:,0]!=e[:-1,0],True)][-MAXI['5s']-50000:];e.tofile(fe)
+            for i,y in(('5s',s),('15s',s15)): # moyenne des écarts dans chaque bougie, 0 si inconnu
+                g=e[:,0]//PAS[i]*PAS[i];c=np.flatnonzero(np.append(True,g[1:]!=g[:-1]));m=np.add.reduceat(e[:,1],c)/np.diff(np.append(c,len(g)));z=np.searchsorted(g[c],y[:,0]).clip(0,len(c)-1);np.where(g[c][z]==y[:,0],m[z],0.).astype(float).tofile(f'{DOS}/{k}-{i}-e.bin')
         print('HistData',k,{i:len(a) for i,a in B.items()},'5s',len(s),'écart réel',f"{ec.get(k,0)*100:.4f} %",f'{time.time()-deb:.0f} s',flush=True)
     hd[k]=B
 # --- Prix du courtier : ils remplacent HistData sur leur période ; avant et après, HistData est ramené à leur niveau
