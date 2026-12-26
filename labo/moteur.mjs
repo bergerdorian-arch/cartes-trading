@@ -171,8 +171,8 @@ export const stats=l=>{const n=l.length;if(!n)return{n:0,m:0,e:0,w:0};let s=0,q=
 export const ASSEZ=100,ASSEZ_EU=300,MINI_EU=100; // en ultra-rapide, un vrai grand nombre d'ordres est exigé
 export const note=(D,s,g,G)=>noteT(calculA(D,signaux(D,s,g),g,G,0,D.coupe),D.eu?ASSEZ_EU:ASSEZ);
 export function noteT(l,assez=ASSEZ){const n=l.length;if(n<assez)return-9+n/assez;const t=stats(l),b=[0,1,2].map(k=>stats(l.slice(k*n/3|0,(k+1)*n/3|0)).m);const r=Math.min(...b)*.5+(t.m-1.5*t.e)*.5;if(l[0].q===undefined)return r;
- /* Ultra-rapide : à gain égal, plus il y a d'ordres, mieux c'est */
- return r>0?r*Math.min(2,1+Math.log2(n/assez)/6):Math.max(-4.9,r)}
+ /* Ultra-rapide : l'ordre doit vraiment encaisser son gain, plus d'une fois sur deux, et non finir au chronomètre. À gain égal, plus il y a d'ordres, mieux c'est. */
+ const v=l.reduce((a,x)=>a+x.b,0)/n;if(v<.5)return Math.max(-4.9,Math.min(r,0)-(.5-v));return r>0?r*Math.min(2,1+Math.log2(n/assez)/6):Math.max(-4.9,r)}
 /* Réglages voisins : une bonne idée ne s'effondre pas quand on bouge un peu un curseur */
 export function voisins(s,g){const r=[],st=STYLES.findIndex(x=>x.i.includes(g.i)),d=genes(s,st)||{};if(s===8||s===11)delete d.n;for(const k of['n','k','s','t','u']){const l=d[k];if(!l)continue;const i=l.indexOf(g[k]);for(const j of[i-1,i+1])if(l[j]!==undefined)r.push({...g,[k]:l[j]})}return r}
 /* Part de tirages au hasard (mêmes sens, même stop, mêmes frais, entrées à des heures quelconques) qui font au moins aussi bien.
