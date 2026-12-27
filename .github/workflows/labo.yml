@@ -8,10 +8,10 @@ on:
     paths: ['labo/**', '.github/workflows/labo.yml']
 permissions:
   contents: write
-concurrency:
-  group: labo-${{ github.ref }}
 jobs:
   cycle:
+    concurrency:
+      group: labo-${{ github.ref }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -62,3 +62,23 @@ jobs:
           LABO_TOTAL: 17
           PUBLIE: ${{ github.ref == 'refs/heads/main' && '1' || '' }}
         run: node labo/cycle.mjs avant.json labo.json cours neuves.json claude.json
+  suite: # GitHub ne déclenche pas l'horaire ci-dessus : chaque passage lance donc le suivant
+    if: github.ref == 'refs/heads/labo-essai' && github.event_name == 'push' # essai : un seul maillon
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Lancer le passage suivant
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MINI: 0 # minutes d'attente exigées, contre un emballement si le minuteur manque
+        run: |
+          R=repos/$GITHUB_REPOSITORY/actions
+          d=$(gh api $R/runs/$GITHUB_RUN_ID --jq .created_at)
+          age=$(( ($(date +%s) - $(date -d "$d" +%s)) / 60 ))
+          n=$(gh api -X GET $R/workflows/labo.yml/runs -f branch=$GITHUB_REF_NAME -f per_page=1 --jq '.workflow_runs[0].id')
+          echo "passage lancé il y a $age min, dernier passage : $n"
+          if [ $age -lt $MINI ]; then echo "::error::minuteur absent, rien n'est lancé"; exit 1; fi
+          if [ $n -gt $GITHUB_RUN_ID ]; then echo "un passage plus récent prend la suite"; exit 0; fi
+          gh api -X POST $R/workflows/labo.yml/dispatches -f ref=$GITHUB_REF_NAME
