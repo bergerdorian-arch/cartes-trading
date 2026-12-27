@@ -1,0 +1,35 @@
+name: Machine learning
+on:
+  schedule: # une fois par jour ; le labo le relance aussi, la garde évite les doublons
+    - cron: '37 3 * * *'
+  workflow_dispatch:
+  push:
+    branches: [claude/hft] # essai : rien n'est publié
+    paths: ['labo/apprend*.py', '.github/workflows/apprentissage.yml']
+permissions:
+  contents: write
+concurrency: {group: 'ml-${{ github.ref }}'}
+jobs:
+  modele:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env: {GH_TOKEN: '${{ github.token }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Garde
+        id: garde
+        run: |
+          git fetch -q --depth 1 origin apprentissage-donnees && git show FETCH_HEAD:ml.json > ml.json || echo '{}' > ml.json
+          age=$(( ($(date +%s) - $(jq '(.t // 0)/1000|floor' ml.json)) / 3600 )); echo "dernier modèle il y a $age h"
+          if [ "${{ github.event_name }}" = push ] || [ $age -ge 20 ]; then echo oui=1 >> $GITHUB_OUTPUT; fi
+      - uses: actions/cache/restore@v4
+        if: steps.garde.outputs.oui
+        with: {path: cours, key: 'cours3-lecture-${{ github.run_id }}', restore-keys: cours3-}
+      - if: steps.garde.outputs.oui
+        run: pip -q install lightgbm numba && python3 labo/apprend_essais.py
+      - if: steps.garde.outputs.oui
+        run: ls cours | head -80; python3 labo/apprend.py cours ml.json ml.json
+      - if: steps.garde.outputs.oui && github.ref == 'refs/heads/main'
+        run: bash hft/publie.sh ml.json
+      - if: github.event_name == 'push'
+        run: gzip -9 -c ml.json | base64 -w 3000 | sed 's/^/RES /'
