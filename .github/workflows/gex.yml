@@ -1,0 +1,39 @@
+name: Relevé du gamma
+on:
+  schedule: # avant l'ouverture de New York, pendant la séance, après la clôture. Le labo le relance aussi toutes les 2 heures ; un relevé déjà gardé n'est pas répété
+    - cron: '17 13,14,16,18,20,22 * * 1-5'
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-8lop1f] # essai : rien n'est publié
+    paths: ['gex/**', '.github/workflows/gex.yml']
+permissions:
+  contents: write
+concurrency: {group: 'gex-${{ github.ref }}'}
+jobs:
+  releve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: '${{ github.token }}'
+      CLE: '${{ secrets.MT5_CLE }}' # le dépôt est public et ces chiffres ne sont pas à nous : on les garde chiffrés
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 gex/essais.py
+      - name: Reprendre l'historique (une erreur arrête tout, pour ne jamais l'écraser)
+        run: |
+          test -n "$CLE"
+          git fetch -q --depth 1 origin apprentissage-donnees
+          if git cat-file -e FETCH_HEAD:gex.enc 2>/dev/null; then
+            git show FETCH_HEAD:gex.enc > avant.enc
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 -pass env:CLE -in avant.enc -out gex.xz && xz -dc gex.xz > gex.jsonl
+          else : > gex.jsonl; fi
+          wc -l gex.jsonl; cp gex.jsonl avant.jsonl
+      - run: python3 gex/enregistre.py gex.jsonl
+      - name: Chiffrer et relire
+        run: |
+          xz -9c gex.jsonl > gex.xz
+          openssl enc -aes-256-cbc -pbkdf2 -iter 300000 -salt -pass env:CLE -in gex.xz -out gex.enc
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 -pass env:CLE -in gex.enc | xz -dc | cmp - gex.jsonl && ls -l gex.enc
+      - name: Publier
+        if: github.ref == 'refs/heads/main'
+        run: cmp -s gex.jsonl avant.jsonl || bash hft/publie.sh gex.enc
