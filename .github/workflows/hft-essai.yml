@@ -1,0 +1,21 @@
+name: Banc HFT (essai)
+on:
+  push:
+    branches: [claude/hft]
+    paths: ['hft/lance.py', 'hft/banc.py', 'hft/convertit.py', '.github/workflows/hft-essai.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  banc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env: {GH_TOKEN: '${{ github.token }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip -q install hftbacktest && python3 hft/essais.py
+      - run: |
+          for r in $(gh run list -w hft.yml -b claude/hft -s success -L 10 --json databaseId -q '.[].databaseId'); do gh run download $r -D brut/$r || true; done
+          ls -la brut/*/*; python3 -c "import json,glob;[print('FICHE',f,json.dumps({k:v for k,v in json.load(open(f)).items()})[:5000]) for f in glob.glob('brut/**/fiche.json',recursive=True)]"
+      - run: python3 hft/lance.py brut hft.json
+      - run: gzip -9 -c hft.json | base64 -w 3000 | sed 's/^/RES /'
