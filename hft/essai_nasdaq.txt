@@ -1,27 +1,4 @@
-Traceback (most recent call last):
-  File "/home/runner/work/cartes-trading/cartes-trading/hft/essai_nasdaq.py", line 171, in <module>
-    if __name__=='__main__':main()
-                            ~~~~^^
-  File "/home/runner/work/cartes-trading/cartes-trading/hft/essai_nasdaq.py", line 168, in main
-    verifie(P);app,jug,o=seances(S,R,P)
-    ~~~~~~~^^^
-  File "/home/runner/work/cartes-trading/cartes-trading/hft/essai_nasdaq.py", line 159, in verifie
-    R=(1.,.001,.00003,.00009);o=[seances([invente(f'/tmp/en/inv{a}',a,7)],R,P)[2] for a in(2000,0)]
-                                 ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/cartes-trading/cartes-trading/hft/essai_nasdaq.py", line 156, in seances
-    return app,jug,etudie(app,jug,R,P)
-                   ~~~~~~^^^^^^^^^^^^^
-  File "/home/runner/work/cartes-trading/cartes-trading/hft/essai_nasdaq.py", line 117, in etudie
-    w=apprend(LA,col,h);s=signal(J,col,w,False);y=futur(J[2],h);k=np.isfinite(y);s1=s[k];y=y[k];q=np.quantile(np.abs(s1),.99);f=np.abs(s1)>=q
-  File "/home/runner/work/cartes-trading/cartes-trading/hft/essai_nasdaq.py", line 39, in apprend
-    X=np.concatenate([x[:,col] for _,x,_ in L]);y=np.concatenate([futur(m,h) for *_,m in L]);k=np.isfinite(y);X=X[k];y=y[k];e=X.std(0);e[e==0]=1.;Z=X/e;w=np.linalg.solve(Z.T@Z+.01*len(Z)*np.eye(len(col)),Z.T@y);return w/e
-                                                                  ~~~~~^^^^^
-  File "/home/runner/work/cartes-trading/cartes-trading/hft/essai_nasdaq.py", line 36, in futur
-    n=len(m);i=np.minimum(np.arange(n)+2,n-1);j=np.minimum(i+h*10,n-1);y=np.log(m[j]/m[i])*1e4;y[max(0,n-h*10-2):]=np.nan;return y
-                                                                                     ~^^^
-IndexError: index 53998 is out of bounds for axis 0 with size 53998
-3.14.4 2.2.6 0.68.1 	: INTEL(R) XEON(R) PLATINUM 8573C
-erreurs 0 sur 6000 0.6 s
-hftbacktest               2.4.4
-numba                     0.68.1
-numpy                     2.2.6
+PYTHON 3.14.4 numpy 2.2.6 calcul simple juste : False
+PYTHON 3.13.18 numpy 2.2.6 calcul simple juste : True
+lignes différentes : 0 sur 14
+ -1.06, "brut_pb": -0.16, "frais_pb": 0.9, "capte_pb": -0.282, "a5s_pb": -0.088, "a30s_pb": -0.119, "n": 75, "net": -0.798, "err_pb": 0.175}, "200": {"net_pb": -1.06, "brut_pb": -0.16, "frais_pb": 0.9, "capte_pb": -0.227, "a5s_pb": -0.084, "a30s_pb": -0.12, "n": 75, "net": -0.798, "err_pb": 0.179}, "500": {"net_pb": -1.065, "brut_pb": -0.165, "frais_pb": 0.9, "capte_pb": -0.215, "a5s_pb": -0.084, "a30s_pb": -0.11, "n": 75, "net": -0.802, "err_pb": 0.183}}, "hasard": {"net_pb": -1.094, "brut_pb": -0.194, "frais_pb": 0.9, "capte_pb": -0.18, "a5s_pb": -0.161, "a30s_pb": -0.165, "n": 605, "net": -6.647, "err_pb": 0.072}}, "accord patient": {"reglage": ["accord", 5, 0.5, 0.05290888287968934, "patient", 60], "appris": {"net_pb": -0.36, "brut_pb": -0.06, "frais_pb": 0.3, "capte_pb": 0.09, "a5s_pb": -0.358, "a30s_pb": -0.194, "n": 12, "net": -0.043, "err_pb": 0.157}, "juge": {"50": {"net_pb": -0.809, "brut_pb": -0.359, "frais_pb": 0.45, "capte_pb": 0.045, "a5s_pb": -0.179, "a30s_pb": -0.179, "n": 4, "net": -0.032, "err_pb": 0.476}, "200": {"net_pb": -0.809, "brut_pb": -0.359, "frais_pb": 0.45, "capte_pb": 0.0, "a5s_pb": -0.179, "a30s_pb": -0.179, "n": 4, "net": -0.032, "err_pb": 0.476}, "500": {"net_pb": -0.3, "brut_pb": 0.0, "frais_pb": 0.3, "capte_pb": -0.179, "a5s_pb": -0.179, "a30s_pb": 0.0, "n": 2, "net": -0.006, "err_pb": 0.3}}, "hasard": {"net_pb": -0.741, "brut_pb": -0.291, "frais_pb": 0.45, "capte_pb": 0.09, "a5s_pb": -0.213, "a30s_pb": -0.246, "n": 32, "net": -0.238, "err_pb": 0.208}}, "accord presse": {"reglage": ["accord", 30, 0.95, 0.47870011953410896, "presse", 30], "appris": {"net_pb": -0.771, "brut_pb": 0.129, "frais_pb": 0.9, "capte_pb": -0.201, "a5s_pb": -0.068, "a30s_pb": 0.0, "n": 50, "net": -0.387, "err_pb": 0.208}, "juge": {"50": {"net_pb": -1.033, "brut_pb": -0.133, "frais_pb": 0.9, "capte_pb": -0.187, "a5s_pb": -0.023, "a30s_pb": 0.039, "n": 23, "net": -0.238, "err_pb": 0.298}, "200": {"net_pb": -1.033, "brut_pb": -0.133, "frais_pb": 0.9, "capte_pb": -0.203, "a5s_pb": -0.023, "a30s_pb": 0.039, "n": 23, "net": -0.238, "err_pb": 0.302}, "500": {"net_pb": -1.033, "brut_pb": -0.133, "frais_pb": 0.9, "capte_pb": -0.187, "a5s_pb": -0.008, "a30s_pb": 0.039, "n": 23, "net": -0.238, "err_pb": 0.297}}, "hasard": {"net_pb": -1.092, "brut_pb": -0.192, "frais_pb": 0.9, "capte_pb": -0.182, "a5s_pb": -0.178, "a30s_pb": -0.222, "n": 192, "net": -2.106, "err_pb": 0.116}}}, "essais": 160, "robot_actuel": [{"reglage": [0.0, 0.1, 1.0, 2.0, 0.3], "juge": {"net_pb": -0.665, "brut_pb": -0.365, "frais_pb": 0.3, "capte_pb": 0.151, "a5s_pb": -0.289, "a30s_pb": -0.365, "n": 129, "net": -0.862, "err_pb": 0.126}}, {"reglage": [1.0, 0.1, 4.0, 0.8, 2.0], "juge": {"net_pb": -0.917, "brut_pb": -0.617, "frais_pb": 0.3, "capte_pb": 0.757, "a5s_pb": -0.737, "a30s_pb": -0.438, "n": 9, "net": -0.083, "err_pb": 1.306}}], "seances": 2, "frais_pb": [0.3, 0.9], "heures_apprises": 3.22, "heures_jugees": 1.87, "debut_jugement": 1798389660493, "fin_jugement": 1798396378593}
