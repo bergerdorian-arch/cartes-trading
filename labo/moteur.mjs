@@ -66,13 +66,18 @@ export const GENES=[
  {n:[1,2,3],k:[2,3,8,9,10]},{n:[20,30,40,55,80,120],k:[0,.25,.5]},{n:[10,20,30,50,80],k:[0,.2,.5]},{n:[1],k:[1.5,2,2.5,3]},{n:[10,20,30,50],k:[2,3,4]},{n:[2,3,7,14],k:[5,10,15,20,25,30]},{n:[14,20,30,50],k:[.1,.2,.3]},{n:[1,2,3,5],k:[0,.2,.5]},{n:[0,1,2,3,4,5,6,7,8,9,10,11],k:[1,2,3],c2:[0,1,2,3,4,5,6,7,8,9,10,11]},{n:[0,20,50,100],k:[.1,.15,.2,.25,.3]},{n:[...Array(24).keys()],k:[0,1,2,3,4]},{n:[],k:[-1,0,1]}];
 const NON=[[0,3,10],[],[],[]]; // stratégies horaires : sans objet en swing
 /* Réglages possibles d'une stratégie dans un style ; null si elle n'a pas de sens dans ce style */
-export function genes(s,st){if(NON[st].includes(s))return null;const g={i:STYLES[st].i,...GENES[s],...COMMUNS,s:STYLES[st].s,...(st===VITE?RAPIDE:{})};if(s===0&&st>1)g.n=[.25,.5,1];if(s===11)g.n=Object.keys(IDEES);return g.n.length?g:null}
+export function genes(s,st){if(NON[st].includes(s))return null;const g={i:STYLES[st].i,...GENES[s],...COMMUNS,s:STYLES[st].s,...(st===VITE?RAPIDE:{})};if(st>1)g.c=COMMUNS.c.slice(0,12);if(s===0&&st>1)g.n=[.25,.5,1];if(s===11)g.n=Object.keys(IDEES);return g.n.length?g:null}
 /* Réglages propres à l'ultra-rapide. t : part de la marge par ordre ; u : durée au plus, en minutes ; v : volume demandé (0 peu importe, 1 beaucoup, 2 peu) */
 export const RAPIDE={t:[.1,.2,.5,1],u:[2,10,30,60],v:[0,1,2]};
-export const COMMUNS={d:[0,1,-1],f:[0,1,-1],h:[0,1,2],c:[0,1,2,3,4,5,6,7,8,9,10,11]};
+export const COMMUNS={d:[0,1,-1],f:[0,1,-1],h:[0,1,2],c:[0,1,2,3,4,5,6,7,8,9,10,11,12,13]};
 /* Confirmation demandée en plus du signal : pour chaque bougie, les sens permis (1 achat, 2 vente) */
-const CONF=['','Volume plus fort que d’habitude','Volume plus calme que d’habitude','Marché agité','Marché calme','Élan des 20 dernières bougies dans le même sens','Élan des 20 dernières bougies en sens contraire','Prix du bon côté du milieu de la veille','RSI 14 pas déjà tendu','Moyenne 20 qui penche dans le même sens','Mardi, mercredi ou jeudi','Prix à moins de 2 ATR de la moyenne 50'];
-const confirme=(D,c)=>memo(D,'c'+c,()=>{const r=new Uint8Array(D.n),A=atr(D),les=(a,b)=>(a?1:0)|(b?2:0),moy=(x,n)=>{const y=V(D.n);let q=0;for(let i=0;i<D.n;i++){q+=x[i]||0;if(i>=n)q-=x[i-n]||0;if(i>=n)y[i]=q/n}return y},rel=c===3||c===4?Float64Array.from(A,(x,i)=>x/D.c[i]||0):null,
+const CONF=['','Volume plus fort que d’habitude','Volume plus calme que d’habitude','Marché agité','Marché calme','Élan des 20 dernières bougies dans le même sens','Élan des 20 dernières bougies en sens contraire','Prix du bon côté du milieu de la veille','RSI 14 pas déjà tendu','Moyenne 20 qui penche dans le même sens','Mardi, mercredi ou jeudi','Prix à moins de 2 ATR de la moyenne 50','GEX de la veille pas trop haut (hors du cinquième le plus haut sur un an)','GEX de la veille très haut (cinquième le plus haut sur un an)'];
+/* GEX du S&P 500 : j, jours (numéros croissants) ; r, place du jour parmi les 252 derniers, de 0 à 1. Rempli par atelier.mjs. Il paraît après la clôture : une bougie n'utilise que les jours d'avant le sien. */
+export const GEX={j:[],r:[]};
+/* Ces deux confirmations n'ont de sens que pour les indices américains, en swing et dans la journée */
+export const permis=(g,m,st)=>!(g.c>11)||st<2&&GEX.j.length>0&&['nq','es','dj'].includes(MARCHES[m][0]);
+const gexVu=(D,haut)=>{const r=new Uint8Array(D.n),{j,r:v}=GEX;let k=-1;for(let i=0;i<D.n;i++){while(k+1<j.length&&j[k+1]<D.jour[i])k++;if(k>=0&&D.jour[i]-j[k]<=6&&v[k]>.8===haut)r[i]=3}return r};
+const confirme=(D,c)=>memo(D,'c'+c,()=>{if(c>11)return gexVu(D,c===13);const r=new Uint8Array(D.n),A=atr(D),les=(a,b)=>(a?1:0)|(b?2:0),moy=(x,n)=>{const y=V(D.n);let q=0;for(let i=0;i<D.n;i++){q+=x[i]||0;if(i>=n)q-=x[i-n]||0;if(i>=n)y[i]=q/n}return y},rel=c===3||c===4?Float64Array.from(A,(x,i)=>x/D.c[i]||0):null,
   mv=c<3?moy(D.v,20):null,ma=rel?moy(rel,100):null,e=c===9?ema(D,20):c===11?ema(D,50):null,v=c===7?veille(D,1):null,q=c===8?rsi(D,14):null;
  for(let i=101;i<D.n;i++)r[i]=c===1?(D.v[i]===1||D.v[i]>1.2*mv[i]?3:0):c===2?(D.v[i]<=mv[i]?3:0):c===3?(rel[i]>ma[i]?3:0):c===4?(rel[i]<=ma[i]?3:0):c===5?les(D.c[i]>D.c[i-20],D.c[i]<D.c[i-20]):c===6?les(D.c[i]<D.c[i-20],D.c[i]>D.c[i-20]):c===7?les(D.c[i]>(v.h[i]+v.l[i])/2,D.c[i]<(v.h[i]+v.l[i])/2):c===8?les(q[i]<60,q[i]>40):c===9?les(e[i]>e[i-3],e[i]<e[i-3]):c===10?([2,3,4].includes((D.jour[i]+4)%7)?3:0):Math.abs(D.c[i]-e[i])<2*A[i]?3:0;return r});
 const nb=(x,d=0)=>x.toFixed(d).replace('.',',');

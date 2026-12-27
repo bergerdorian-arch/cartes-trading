@@ -4,6 +4,7 @@ const{st,DOS,sem}=workerData,H=36e5,J=864e5,NM=M.MARCHES.length,NS=M.STRATS.leng
 const json=f=>{try{return JSON.parse(fs.readFileSync(`${DOS}/${f}.json`,'utf8'))}catch{return[]}},bin=f=>{try{const b=fs.readFileSync(`${DOS}/${f}.bin`),n=b.length/48|0,a=new Float64Array(b.buffer.slice(b.byteOffset,b.byteOffset+n*48));return{length:n,col:[0,1,2,3,4,5].map(k=>a.slice(k*n,k*n+n))}}catch{return[]}};
 /* Écart réel de chaque bougie, s'il est connu */
 const ecarts=(f,n)=>{try{const b=fs.readFileSync(`${DOS}/${f}.bin`);return b.length===n*8?new Float64Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length)):null}catch{return null}};
+{const x=json('gex');M.GEX.j=x.map(y=>y[0]);M.GEX.r=x.map(y=>y[1])}
 const D={},cle=(m,i)=>m+' '+i,VI=st===M.VITE,OBJ=M.vises(st),BAS=VI?-4.9:-1,MINI=VI?M.MINI_EU:M.MINI,JOURS=5; // ultra-rapide : pas de bon rang sur moins de 5 journées différentes
 for(let m=0;m<NM;m++){const[k,,,fr]=M.MARCHES[m];for(const i of M.STYLES[st].i){const[p,mx]=M.PAS[i],b=i==='1h'||i==='1d'?json(`${k}-${i}`):i==='4h'?M.groupe(json(k+'-1h'),p).filter(x=>x[0]+p<=Date.now()):bin(`${k}-${i}`);if(b.length>1200){D[cle(m,i)]=M.serie(b,p,fr,mx);if(st===M.VITE)M.enEuros(D[cle(m,i)],k,ecarts(`${k}-${i}-e`,b.length))}}}
 const id=(s,m,G)=>`${st}.${s}.${m}.${G}`,al=M.alea(sem),tir=l=>l[al()*l.length|0],clef=g=>Object.values(g).join('|'),N=new Map(),prix=new Map(); // prix : identifiant d'idée → meilleure note d'entraînement par marché
@@ -23,7 +24,7 @@ parentPort.on('message',({C,ap,idees,min})=>{const T0=Date.now(),FIN=T0+min*6e4,
  for(const tour of[0,1])for(let q=0;q<MS.length;q++){const m=MS[q],fin=Date.now()+(FIN-Date.now())/((1-tour)*MS.length+MS.length-q);
   if(!tour)for(const[s,G]of cel){const c=C[id(s,m,G)];if(c&&c.vu!==T0){c.vu=T0;c.no=solide(s,m,G,c.g);c.st=(c.st||0)+1}}
   while(Date.now()<fin)for(const[s,G]of cel){if(Date.now()>fin)break;const k=id(s,m,G),c=C[k],bloc=c?.st>4,x=al(),au=x>(bloc?.6:.75)&&(al()<.6?C[id(s,tir(MS),G)]:C[id(s,m,tir(OBJ))]),h=bloc?.25:.6;
-   const g=c&&x<(bloc?.35:.5)?mute(s,c.g,h):au?mute(s,au.g,al()<.5?.6:.25):neuf(s,h);if(!D[cle(m,g.i)])continue;const a=noter(s,m,G,g);if(c&&a<=c.no)continue;const v=solide(s,m,G,g);
+   const g=c&&x<(bloc?.35:.5)?mute(s,c.g,h):au?mute(s,au.g,al()<.5?.6:.25):neuf(s,h);if(!D[cle(m,g.i)]||!M.permis(g,m,st))continue;const a=noter(s,m,G,g);if(c&&a<=c.no)continue;const v=solide(s,m,G,g);
    if(!c||v>c.no+.01){if(c&&c.no>-5){gardes++;for(const z of Object.keys(g).filter(z=>g[z]!==c.g[z])){if(s===11&&z==='n')continue;const a=(ap[s]??={})[z]??={};a[g[z]]=(a[g[z]]||0)+1}if(v>0)jo.push([st,s,m,G,ar(c.no,2),ar(v,2),au?'c':c&&x<(bloc?.35:.5)?'m':'n'])}
     C[k]={g,no:v,ne:T0,ev:(c?.ev||0)+1,st:0,vu:T0}}}
   purge(m)}
