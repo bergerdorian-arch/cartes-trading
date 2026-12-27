@@ -18,14 +18,18 @@ jobs:
           for a in $(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=60&name=carnet" --jq '[.artifacts[]|select(.expired==false and .workflow_run.head_branch=="main")][:10][]|"\(.workflow_run.id):\(.id)"'); do
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${a#*:}/zip" > a.zip && mkdir -p "brut/${a%%:*}" && unzip -qo a.zip -d "brut/${a%%:*}"; rm -f a.zip
           done; find brut -name fiche.json
+      - name: Robot en ligne, avec le Python de GitHub
+        run: pip -q install hftbacktest && python3 hft/compare_python.py brut > a.txt
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'} # hftbacktest impose numpy 2.2, qui calcule faux sous Python 3.14
+      - name: Robot en ligne, avec Python 3.13
+        run: pip -q install hftbacktest && python3 hft/compare_python.py brut > b.txt
       - name: Mesurer et juger
-        run: |
-          pip -q install hftbacktest; python3 hft/diag.py 2>&1 | tee diag.txt; pip list | grep -iE 'numpy|numba|hftb' | tee -a diag.txt
-          time python3 -X faulthandler hft/essai_nasdaq.py brut hft/essai_nasdaq.json 2>&1 | tee sortie.txt; r=${PIPESTATUS[0]}; cat diag.txt >> sortie.txt; exit $r
+        run: python3 hft/essai_nasdaq.py brut hft/essai_nasdaq.json 2>&1 | tee sortie.txt; exit ${PIPESTATUS[0]}
       - name: Garder le résultat dans cette branche
         if: always()
         run: |
-          tail -c 3000 sortie.txt > hft/essai_nasdaq.txt || true
+          { head -1 a.txt; head -1 b.txt; echo "lignes différentes : $(diff <(tail -n +2 a.txt) <(tail -n +2 b.txt) | grep -c '^<') sur $(tail -n +2 a.txt | wc -l)"; diff <(tail -n +2 a.txt) <(tail -n +2 b.txt) | head -c 1500; tail -c 3000 sortie.txt; } > hft/essai_nasdaq.txt || true
           git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add hft/essai_nasdaq.txt; [ -f hft/essai_nasdaq.json ] && git add hft/essai_nasdaq.json
           git commit -qm "Résultat de l'essai Nasdaq" && git push -q
