@@ -20,3 +20,8 @@ Traceback (most recent call last):
     n=len(m);i=np.minimum(np.arange(n)+2,n-1);j=np.minimum(i+h*10,n-1);y=np.log(m[j]/m[i])*1e4;y[max(0,n-h*10-2):]=np.nan;return y
                                                                                      ~^^^
 IndexError: index 53998 is out of bounds for axis 0 with size 53998
+3.14.4 2.2.6 0.68.1 	: INTEL(R) XEON(R) PLATINUM 8573C
+erreurs 0 sur 6000 0.6 s
+hftbacktest               2.4.4
+numba                     0.68.1
+numpy                     2.2.6
