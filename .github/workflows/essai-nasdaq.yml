@@ -19,7 +19,9 @@ jobs:
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${a#*:}/zip" > a.zip && mkdir -p "brut/${a%%:*}" && unzip -qo a.zip -d "brut/${a%%:*}"; rm -f a.zip
           done; find brut -name fiche.json
       - name: Mesurer et juger
-        run: pip -q install hftbacktest && python3 hft/essai_nasdaq.py brut hft/essai_nasdaq.json 2>&1 | tee sortie.txt; exit ${PIPESTATUS[0]}
+        run: |
+          pip -q install hftbacktest; python3 hft/diag.py 2>&1 | tee diag.txt; pip list | grep -iE 'numpy|numba|hftb' | tee -a diag.txt
+          time python3 -X faulthandler hft/essai_nasdaq.py brut hft/essai_nasdaq.json 2>&1 | tee sortie.txt; r=${PIPESTATUS[0]}; cat diag.txt >> sortie.txt; exit $r
       - name: Garder le résultat dans cette branche
         if: always()
         run: |
