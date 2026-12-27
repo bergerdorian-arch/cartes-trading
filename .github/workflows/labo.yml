@@ -83,3 +83,4 @@ jobs:
           if [ $age -lt $MINI ]; then echo "::error::minuteur absent, rien n'est lancé"; exit 1; fi
           if [ $n -gt $GITHUB_RUN_ID ]; then echo "un passage plus récent prend la suite"; exit 0; fi
           gh api -X POST $R/workflows/labo.yml/dispatches -f ref=$GITHUB_REF_NAME
+          for w in hft apprentissage; do gh api -X POST $R/workflows/$w.yml/dispatches -f ref=$GITHUB_REF_NAME || true; done # leurs gardes évitent les doublons
