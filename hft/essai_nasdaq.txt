@@ -1,0 +1,22 @@
+Traceback (most recent call last):
+  File "/home/runner/work/cartes-trading/cartes-trading/hft/essai_nasdaq.py", line 171, in <module>
+    if __name__=='__main__':main()
+                            ~~~~^^
+  File "/home/runner/work/cartes-trading/cartes-trading/hft/essai_nasdaq.py", line 168, in main
+    verifie(P);app,jug,o=seances(S,R,P)
+    ~~~~~~~^^^
+  File "/home/runner/work/cartes-trading/cartes-trading/hft/essai_nasdaq.py", line 159, in verifie
+    R=(1.,.001,.00003,.00009);o=[seances([invente(f'/tmp/en/inv{a}',a,7)],R,P)[2] for a in(2000,0)]
+                                 ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/cartes-trading/cartes-trading/hft/essai_nasdaq.py", line 156, in seances
+    return app,jug,etudie(app,jug,R,P)
+                   ~~~~~~^^^^^^^^^^^^^
+  File "/home/runner/work/cartes-trading/cartes-trading/hft/essai_nasdaq.py", line 117, in etudie
+    w=apprend(LA,col,h);s=signal(J,col,w,False);y=futur(J[2],h);k=np.isfinite(y);s1=s[k];y=y[k];q=np.quantile(np.abs(s1),.99);f=np.abs(s1)>=q
+  File "/home/runner/work/cartes-trading/cartes-trading/hft/essai_nasdaq.py", line 39, in apprend
+    X=np.concatenate([x[:,col] for _,x,_ in L]);y=np.concatenate([futur(m,h) for *_,m in L]);k=np.isfinite(y);X=X[k];y=y[k];e=X.std(0);e[e==0]=1.;Z=X/e;w=np.linalg.solve(Z.T@Z+.01*len(Z)*np.eye(len(col)),Z.T@y);return w/e
+                                                                  ~~~~~^^^^^
+  File "/home/runner/work/cartes-trading/cartes-trading/hft/essai_nasdaq.py", line 36, in futur
+    n=len(m);i=np.minimum(np.arange(n)+2,n-1);j=np.minimum(i+h*10,n-1);y=np.log(m[j]/m[i])*1e4;y[max(0,n-h*10-2):]=np.nan;return y
+                                                                                     ~^^^
+IndexError: index 53998 is out of bounds for axis 0 with size 53998
