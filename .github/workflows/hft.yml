@@ -1,18 +1,51 @@
-name: Carnet d'ordres
+name: Carnet d'ordres et apprentissage HFT
 on:
+  schedule: # deux séances par jour : l'ouverture de New York, puis la soirée. GitHub oublie parfois : le labo relance ce programme, et la garde évite les doublons
+    - cron: '23 13 * * *'
+    - cron: '23 18 * * *'
+  workflow_dispatch:
+    inputs:
+      minutes: {description: 'Durée (vide : automatique)', default: ''}
   push:
-    branches: [claude/hft]
-    paths: ['hft/enregistre.py']
+    branches: [claude/hft] # essai : tout tourne en court, rien n'est publié
+    paths: ['hft/**', '.github/workflows/hft.yml']
 permissions:
-  contents: read
+  contents: write
+  actions: read
+concurrency: {group: 'hft-${{ github.ref }}'}
 jobs:
-  carnet:
+  seance:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 355
+    env: {GH_TOKEN: '${{ github.token }}'}
     steps:
       - uses: actions/checkout@v4
-      - run: pip -q install websockets && python3 hft/enregistre.py carnet 40
+      - name: Garde
+        id: garde
+        run: |
+          m="${{ inputs.minutes }}"
+          if [ "${{ github.event_name }}" = push ]; then m=6; fi
+          if [ -z "$m" ]; then # au plus 2 séances par jour, à partir de 13 h UTC, 280 minutes
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=50&name=carnet" --jq "[.artifacts[]|select(.workflow_run.head_branch==\"main\" and (.created_at|startswith(\"$(date -u +%F)\")))]|length")
+            h=$(date -u +%-H); if [ "$n" -lt 2 ] && [ $h -ge 13 ]; then m=280; if [ $h -ge 19 ]; then m=$(( (24-h)*60-15 )); fi; else m=0; fi
+          fi
+          echo "minutes=$m" | tee -a $GITHUB_OUTPUT
+      - name: Écouter le carnet
+        if: steps.garde.outputs.minutes != '0'
+        run: pip -q install websockets && python3 hft/enregistre.py "brut/$GITHUB_RUN_ID" ${{ steps.garde.outputs.minutes }}
       - uses: actions/upload-artifact@v4
-        with: {name: carnet, path: carnet, retention-days: 30}
-      - run: |
-          for m in BTC xyz_XYZ100; do for c in l b t; do echo "EX $m $c $(zcat carnet/$m.jsonl.gz | grep "\"$c\"" | sed -n 3p | cut -c1-500)"; done; done
+        if: steps.garde.outputs.minutes != '0'
+        with: {name: carnet, path: brut, retention-days: 90}
+      - name: Reprendre l'état et les séances passées
+        if: steps.garde.outputs.minutes != '0'
+        run: |
+          git fetch -q --depth 1 origin apprentissage-donnees && git show FETCH_HEAD:hft.json > hft.json || echo '{}' > hft.json
+          for a in $(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=60&name=carnet" --jq "[.artifacts[]|select(.expired==false and .workflow_run.id!=$GITHUB_RUN_ID and (.workflow_run.head_branch==\"main\" or \"$GITHUB_REF_NAME\"!=\"main\"))][:9][]|\"\(.workflow_run.id):\(.id)\""); do
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${a#*:}/zip" > a.zip && mkdir -p t && unzip -qo a.zip -d t && { [ -f t/fiche.json ] && mv t "brut/${a%%:*}" || mv t/* brut/ 2>/dev/null; rm -rf t a.zip; }
+          done; ls brut
+      - name: Juger, puis apprendre
+        if: steps.garde.outputs.minutes != '0'
+        run: pip -q install hftbacktest && python3 hft/essais.py && python3 hft/lance.py brut hft.json
+      - name: Publier
+        if: steps.garde.outputs.minutes != '0' && github.ref == 'refs/heads/main'
+        run: bash hft/publie.sh hft.json

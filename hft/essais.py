@@ -34,7 +34,7 @@ d,_=fabrique(E);b=banc.bilan(banc.joue(d,1.,.001,0.,0.,20,banc.teneur,0.,0.,3.,2
 E=[]
 for i in range(600):
     x=livre(T0+i*500,50000);x[2][1]=[[p,str(9+i%2),n] for p,q,n in x[2][1]];E.append(x)
-d,_=fabrique(E);b=banc.bilan(banc.joue(d,1.,.001,.00015,.00045,20,banc.suiveur,.5,5.,100.));assert b['n']>40 and abs(b['net_pb']+4.7)<.02,b
+d,_=fabrique(E);b=banc.bilan(banc.joue(d,1.,.001,.00015,.00045,20,banc.suiveur,.5,5.,1.,100.));assert b['n']>40 and abs(b['net_pb']+4.7)<.02,b
 # 6. Conversion : le meilleur prix rejoué par l'outil est celui de l'enregistrement, même quand le prix saute et après une coupure
 al=np.random.default_rng(3);E=[];m=50000
 for i in range(3000):

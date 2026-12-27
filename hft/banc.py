@@ -32,8 +32,8 @@ def teneur(h,rec,mi_pb,biais,maxi,deseq,montant,garde):
         rec.record(h)
     return True
 @njit
-def suiveur(h,rec,seuil,tenue,montant):
-    """Preneur : quand le carnet penche fort d'un côté, achète ou vend tout de suite, puis sort après `tenue` secondes."""
+def suiveur(h,rec,seuil,tenue,sens,montant):
+    """Preneur : quand le carnet penche fort d'un côté, le suit (sens 1) ou parie contre lui (sens -1) tout de suite, puis sort après `tenue` secondes."""
     tk=h.depth(0).tick_size;lot=h.depth(0).lot_size;n=0;sortie=0;attente=0
     while h.elapse(100*MS)==0:
         h.clear_inactive_orders(0);d=h.depth(0);b=d.best_bid_tick;a=d.best_ask_tick;t=h.current_timestamp
@@ -50,7 +50,7 @@ def suiveur(h,rec,seuil,tenue,montant):
             im=(sb-sa)/(sb+sa) if sb+sa>0 else 0.
             if abs(im)>seuil:
                 n+=1;attente=t+1500*MS;sortie=t+int(tenue*1000)*MS
-                if im>0:h.submit_buy_order(0,np.uint64(n),(a+x)*tk,q,GTC,LIMIT,False)
+                if im*sens>0:h.submit_buy_order(0,np.uint64(n),(a+x)*tk,q,GTC,LIMIT,False)
                 else:h.submit_sell_order(0,np.uint64(n),(b-x)*tk,q,GTC,LIMIT,False)
         rec.record(h)
     return True
