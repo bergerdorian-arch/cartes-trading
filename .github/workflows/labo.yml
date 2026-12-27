@@ -1,7 +1,7 @@
 name: Labo de stratégies
 on:
   schedule:
-    - cron: '7 */2 * * *' # toutes les 2 heures, pour rester léger sur les machines de GitHub
+    - cron: '7 */2 * * *' # GitHub en oublie beaucoup : voir le job « suite », que cet horaire relance si la chaîne casse
   workflow_dispatch:
   push:
     branches: [main, labo-essai] # labo-essai : tout tourne, rien n'est publié
@@ -62,8 +62,9 @@ jobs:
           LABO_TOTAL: 17
           PUBLIE: ${{ github.ref == 'refs/heads/main' && '1' || '' }}
         run: node labo/cycle.mjs avant.json labo.json cours neuves.json claude.json
-  suite: # GitHub ne déclenche pas l'horaire ci-dessus : chaque passage lance donc le suivant
-    if: github.ref == 'refs/heads/labo-essai' && github.event_name == 'push' # essai : un seul maillon
+  suite: # chaque passage lance le suivant, 2 heures après son propre départ
+    if: github.ref == 'refs/heads/main'
+    environment: pause # minuteur de 120 minutes, réglé dans Settings > Environments (aucune machine occupée)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -72,7 +73,7 @@ jobs:
       - name: Lancer le passage suivant
         env:
           GH_TOKEN: ${{ github.token }}
-          MINI: 0 # minutes d'attente exigées, contre un emballement si le minuteur manque
+          MINI: 100 # minutes d'attente exigées, contre un emballement si le minuteur manque
         run: |
           R=repos/$GITHUB_REPOSITORY/actions
           d=$(gh api $R/runs/$GITHUB_RUN_ID --jq .created_at)
