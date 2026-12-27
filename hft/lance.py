@@ -60,7 +60,7 @@ def main():
     try:E=json.load(open(etat))
     except Exception:pass
     if E.get('v')!=2:E=dict(v=2,vus=[],marches={},essais=0)
-    al=random.Random(len(E['vus'])*7919+1);S=sorted({os.path.dirname(f) for f in glob.glob(dos+'/**/fiche.json',recursive=True)},key=lambda x:json.load(open(x+'/fiche.json')).get('debut',0) or os.path.basename(x));S=[(x,prepare(x)) for x in S];S=[(os.path.basename(x),o) for x,o in S if o]
+    al=random.Random(len(E['vus'])*7919+1);S=sorted({os.path.dirname(f) for f in glob.glob(dos+'/**/fiche.json',recursive=True)},key=lambda x:json.load(open(x+'/fiche.json')).get('debut',0.));S=[(x,prepare(x)) for x in S];S=[(os.path.basename(x),o) for x,o in S if o]
     with Pool(os.cpu_count()) as P:
         def lot(T):
             T=list(dict.fromkeys(T));E['essais']+=len(T);return dict(P.imap_unordered(tache,T,chunksize=4))
