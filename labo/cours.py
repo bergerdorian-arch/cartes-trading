@@ -144,5 +144,11 @@ for k,s in BIN.items():
         j=AN+dt.timedelta(days=n)
         if j.replace(hour=23,minute=0).timestamp()*1000>der+J*.9:x=bina(s,'1s',f'{j:%Y-%m-%d}');X.append(groupe(x,'5s'))
     a=pose(k+'-5s',np.vstack(X),'5s');pose(k+'-15s',groupe(a,'15s'),'15s');print(k,{i:len(x) for i,x in B.items()},'5s',len(a),flush=True)
+# --- GEX du S&P 500 : un chiffre par jour depuis 2011 (SqueezeMetrics). gex.json : [numéro du jour, place parmi les 252 derniers, de 0 à 1]. En cas de panne, l'ancien fichier reste.
+try:
+    x=pd.read_csv(io.BytesIO(telecharge('https://squeezemetrics.com/monitor/static/DIX.csv')),parse_dates=['date']).dropna(subset=['gex']).drop_duplicates('date',keep='last').sort_values('date');x['r']=x.gex.rolling(252).rank(pct=True);x=x.dropna(subset=['r'])
+    if len(x)<3000:raise ValueError(f'{len(x)} jours seulement')
+    json.dump([[int(d.value//(J*10**6)),round(float(r),4)] for d,r in zip(x.date,x.r)],open(f'{DOS}/gex.json','w'),separators=(',',':'));print('GEX',len(x),'jours, dernier',x.date.iloc[-1].date())
+except Exception as e:print('GEX illisible, ancien fichier gardé',repr(e)[:120])
 json.dump(sorted(set(panne)),open(f'{DOS}/panne.json','w'));json.dump(ME,open(f'{DOS}/meta.json','w'))
 print('écarts réels',{k:f'{v*100:.4f}%' for k,v in ME.get('ecart',{}).items()},'dossier',sum(os.path.getsize(f'{DOS}/{f}') for f in os.listdir(DOS))>>20,'Mo')

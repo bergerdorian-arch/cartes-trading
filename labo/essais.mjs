@@ -13,6 +13,12 @@ const al=M.alea(42),no=()=>{let s=0;for(let i=0;i<12;i++)s+=al();return s-6};
 const cours=(n,pas=36e5,der=0,t0=Date.UTC(2026,4,1))=>{let p=100;const b=[];for(let i=0;i<n;i++){const o=p*(1+no()*.0004),q=[o];for(let k=0;k<8;k++)q.push(p=q[q.length-1]*(1+der+no()*.0012));b.push([t0+i*pas,o,Math.max(...q),Math.min(...q),p,100+al()*100])}return b};
 const b=cours(5000),D=M.serie(b,36e5,.0002),tir=l=>l[al()*l.length|0],gene=(s,st=1)=>{const G=M.genes(s,st),g={};for(const k in G)g[k]=tir(G[k]);return g};
 let nT=0;
+/* Le GEX : inventé pour tous les jours des essais. Une bougie ne voit que les jours d'avant le sien, et un chiffre trop vieux ne sert pas */
+{const j0=M.ny(b[0][0]).j-9;M.GEX.j=Array.from({length:900},(_,i)=>j0+i);M.GEX.r=M.GEX.j.map(()=>al());const g={n:20,k:0,s:2,d:0,f:0,h:0},S=c=>M.signaux(M.serie(b,36e5,.0002),1,{...g,c}),t=S(0),x=S(12),y=S(13);let n=0,o=0;
+ for(let i=0;i<t.length;i++){const v=M.GEX.r[D.jour[i]-1-j0];assert.equal(x[i],v<=.8?t[i]:0);assert.equal(y[i],v>.8?t[i]:0);n+=x[i]!==0;o+=y[i]!==0}assert(n>20&&o>3);
+ const de={...M.GEX},c=D.jour[2500];M.GEX.r=de.r.map((v,i)=>de.j[i]>=c?1-v:v);const z=S(12);for(let i=0;i<t.length&&D.jour[i]<=c;i++)assert.equal(z[i],x[i],'GEX du futur visible');
+ M.GEX.j=de.j.filter(j=>j<c);const w=S(12),u=S(13);for(let i=0;i<t.length;i++)if(D.jour[i]>c+6)assert(!w[i]&&!u[i],'GEX périmé');Object.assign(M.GEX,de);
+ const p=(c,k,st)=>M.permis({c},M.MARCHES.findIndex(m=>m[0]===k),st);assert(p(12,'es',0)&&p(13,'nq',1)&&!p(12,'or',0)&&!p(12,'es',2)&&p(11,'or',3));assert(!M.genes(1,2).c.includes(12)&&M.genes(1,0).c.includes(13))}
 for(let s=0;s<M.STRATS.length;s++)for(let z=0;z<(s===11?200:25);z++){const g=gene(s),G=2+z%9,S=M.signaux(D,s,g),A=M.calculA(D,S,g,G),B=M.calculB(D,S,g,G),t=A.reduce((a,x)=>a+x.R,0);nT+=A.length;
  assert.equal(A.length,B.n,`${s} ${JSON.stringify(g)}`);assert(Math.abs(t-B.somme)<1e-6,'somme '+s);assert(M.dis(s,g).every(x=>x&&!/undefined|NaN/.test(x)));
  /* Le futur ne change jamais un signal passé */
