@@ -13,6 +13,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="icon" href="icone-192.png">
+<script>
+/* Ordinateur, fenêtre de 700 à 1 100 pixels : la version grand écran est affichée en entier, réduite pour tenir. Elle vit dans un cadre large de 1 100 pixels, donc rien d'autre ne change dans l'appli. */
+(()=>{const G=1100,P=700,court=()=>innerWidth<G&&innerWidth>=P;if(self!==top||!matchMedia('(hover:hover) and (pointer:fine)').matches)return;
+if(!court()){let m;addEventListener('resize',()=>{clearTimeout(m);m=setTimeout(()=>{if(court()&&!document.querySelector('dialog[open]')&&!document.activeElement?.matches('input,textarea,select'))location.reload()},400)});return}
+document.documentElement.style.cssText='overflow:hidden;background:#000';document.write('</head><body style="margin:0;overflow:hidden;background:#000"><iframe title="Cartes de trading" allow="fullscreen; clipboard-read; clipboard-write" style="position:fixed;left:0;top:0;border:0;transform-origin:0 0"></iframe><plaintext hidden>'); // la suite de la page n'est plus que du texte caché : elle s'exécute dans le cadre
+const f=document.querySelector('iframe'),pose=()=>{const z=court()?innerWidth/G:1;f.style.width=innerWidth/z+'px';f.style.height=innerHeight/z+'px';f.style.transform=z<1?`scale(${z})`:'none'};
+pose();addEventListener('resize',pose);f.onload=()=>f.contentWindow.focus();f.src='./?cadre'+location.hash})()</script>
 <style>
 @font-face{font-family:PlexC;src:url(plexc-400.woff2) format("woff2");font-weight:400;font-display:swap}@font-face{font-family:PlexC;src:url(plexc-600.woff2) format("woff2");font-weight:600;font-display:swap}
 @font-face{font-family:Onest;src:url(onest.woff2) format("woff2");font-weight:100 900;font-display:swap}
