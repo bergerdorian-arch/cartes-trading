@@ -1,0 +1,18 @@
+name: Carnet d'ordres
+on:
+  push:
+    branches: [claude/hft]
+    paths: ['hft/enregistre.py']
+permissions:
+  contents: read
+jobs:
+  carnet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip -q install websockets && python3 hft/enregistre.py carnet 40
+      - uses: actions/upload-artifact@v4
+        with: {name: carnet, path: carnet, retention-days: 30}
+      - run: |
+          for m in BTC xyz_XYZ100; do for c in l b t; do echo "EX $m $c $(zcat carnet/$m.jsonl.gz | grep "\"$c\"" | sed -n 3p | cut -c1-500)"; done; done
