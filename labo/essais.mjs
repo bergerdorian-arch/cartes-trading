@@ -76,3 +76,18 @@ const f=p.filter(x=>x<=.05).length;assert(p.length>100&&f/p.length<.15,'trop de 
 /* La formule rapide du hasard doit donner la même chose que les tirages */
 {const K=M.serie(cours(20000),36e5,.0002);let e=0,n=0;for(let z=0;z<60&&n<8;z++){const g={...gene(1+z%2),d:0,f:0,h:0,c:0},l=M.calculA(K,M.signaux(K,1+z%2,g),g,2,K.coupe);if(l.length<60||l.length>250)continue;const a=M.hasard(K,g,2,l,al,1500,false),b=M.hasard(K,g,2,l,al,1500,true);e+=a-b;n++}assert(n>3&&Math.abs(e/n)<.06,'hasard biaisé '+e/n)}
 console.log(`Moteur vérifié : ${nT} trades recalculés à l’identique, ${f} faux gagnants sur ${p.length}, heure de New York ${JSON.stringify(M.ny(Date.UTC(2026,11,4,13,30)).h)} et ${M.ny(Date.UTC(2026,6,2,12,30)).h}`);
+/* Le champion : choisi à l'entraînement seulement, remplacé par meilleur que lui, et un capital en direct qui ne compte chaque trade qu'une fois */
+{const{champion,defi,suivis,clef,croissance,joue}=await import('./champion.mjs'),J=864e5,al=M.alea(8),T0=1500*J,tir=(a,n,g)=>Array.from({length:n},(_,i)=>[(a+i)*J,(a+i+.5)*J,al()<(1+g)/3?2:-1,1]),mb=(m,g,no,st=0)=>({st,s:m%5,m,G:2,g:{i:'4h',n:m},no,a:0,c:1000*J,z:1400*J,tr:tir(0,1000,g),te:tir(1000,400,0)});
+ const l=Array.from({length:10},(_,m)=>mb(m,.25,.1+m/100)),vus=(E,neufs=()=>[])=>new Map(suivis(E).map(x=>[clef(x),{...l.find(y=>clef(y)===clef(x)),neufs:neufs(x)}])),E={};
+ champion(E,l,new Map(),T0);const c=E.champ;assert(c.v===1&&c.l.length>=3&&c.f>0);assert.equal(c.cap,1000);
+ const f0={};champion(f0,l.map(x=>({...x,te:x.te.map(y=>[y[0],y[1],-3*y[2],1])})),new Map(),T0);assert.deepEqual(f0.champ.l,c.l,'le champion dépend de la période jamais vue');assert.equal(f0.champ.f,c.f);
+ /* Un trade gagnant et un trade entré avant l'arrivée du membre ; relire les mêmes prix ne change rien */
+ const k=clef(c.l[0]),n=x=>clef(x)===k?[[T0-J,T0+J,5,1],[T0+J,T0+2*J,2,1],[T0+3*J,T0+9*J,2,1]]:[];const cap=1000*(1+c.l[0].p*2/100);for(let z=0;z<2;z++)champion(E,l,vus(E,n),T0+3*J);assert.equal(c.n,1);assert(Math.abs(c.cap-cap)<1e-9);assert.equal(c.v,1,'personne ne fait mieux, il reste');
+ /* Bien meilleur : il prend la place, le capital continue, et le trade resté ouvert est compté à sa sortie */
+ const fort=Array.from({length:10},(_,m)=>mb(m+10,.9,.9));champion(E,[...l,...fort],vus(E,n),T0+4*J);assert.equal(c.v,2);assert(c.l.some(x=>x.m>9));assert(Math.abs(c.cap-cap)<1e-9);l.push(...fort);champion(E,l,vus(E,n),T0+10*J);assert.equal(c.n,2,'le trade ouvert avant le changement compte aussi');
+ /* Rien ne gagne : pas de champion */
+ const E2={};champion(E2,l.map(x=>({...x,no:-1})),new Map(),T0);assert(!E2.champ);assert.equal(defi(Array.from({length:6},(_,m)=>mb(m,-.3,.1))).e,undefined);
+ /* Une panne de cours ne change pas le champion */
+ const v=c.v;champion(E,l,new Map(),T0+11*J);assert.equal(c.v,v);
+ assert.equal(croissance(Float64Array.from({length:100},(_,i)=>i%2?-20:21),15),-1,'un risque qui ruine le compte est écarté');assert.deepEqual(joue([[0,2,-1],[0,1,1]],10).map(x=>+x.toFixed(3)),[990,.1])}
+console.log('Champion : vérifié');
