@@ -1,0 +1,29 @@
+name: Essai du signal Nasdaq
+on:
+  push: # essai à part : ne touche ni au robot en ligne, ni à ses résultats
+    branches: [claude/project-thread-cexl97]
+    paths: ['hft/essai_nasdaq.py', '.github/workflows/essai-nasdaq.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env: {GH_TOKEN: '${{ github.token }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reprendre les séances enregistrées
+        run: |
+          for a in $(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?per_page=60&name=carnet" --jq '[.artifacts[]|select(.expired==false and .workflow_run.head_branch=="main")][:10][]|"\(.workflow_run.id):\(.id)"'); do
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${a#*:}/zip" > a.zip && mkdir -p "brut/${a%%:*}" && unzip -qo a.zip -d "brut/${a%%:*}"; rm -f a.zip
+          done; find brut -name fiche.json
+      - name: Mesurer et juger
+        run: pip -q install hftbacktest && python3 hft/essai_nasdaq.py brut hft/essai_nasdaq.json 2>&1 | tee sortie.txt; exit ${PIPESTATUS[0]}
+      - name: Garder le résultat dans cette branche
+        if: always()
+        run: |
+          tail -c 3000 sortie.txt > hft/essai_nasdaq.txt || true
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add hft/essai_nasdaq.txt; [ -f hft/essai_nasdaq.json ] && git add hft/essai_nasdaq.json
+          git commit -qm "Résultat de l'essai Nasdaq" && git push -q
