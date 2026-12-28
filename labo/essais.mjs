@@ -97,3 +97,24 @@ console.log(`Moteur vérifié : ${nT} trades recalculés à l’identique, ${f} 
  const v=c.v;champion(E,l,new Map(),T0+11*J);assert.equal(c.v,v);
  assert.equal(croissance(Float64Array.from({length:100},(_,i)=>i%2?-20:21),15),-1,'un risque qui ruine le compte est écarté');assert.deepEqual(joue([[0,2,-1],[0,1,1]],10).map(x=>+x.toFixed(3)),[990,.1])}
 console.log('Champion : vérifié');
+
+/* Le champion du sweep : ses trades recalculés à la main, aucune fuite du futur ni de la période jamais vue, et un direct compté une fois */
+{const S=await import('./sweep.mjs'),J=864e5,MN=6e4,al=M.alea(31),K=Object.keys(S.OP),tire=()=>K.map(k=>Math.floor(al()*S.OP[k].length));
+ const bougies=(de,nb)=>{const c=[[],[],[],[],[]];let x=2e4;for(let d=0;d<nb;d++)for(let m=0;m<1440;m+=1){const o=x;let h=o,b=o;for(let i=0;i<3;i++){x*=1+(al()-.5)*.0006;h=Math.max(h,x);b=Math.min(b,x)}[de+d*J+m*MN,o,h,b,x].forEach((v,k)=>c[k].push(v))}return{length:c[0].length,col:c.map(l=>Float64Array.from(l))}};
+ const D=bougies(Date.UTC(2026,2,2),50),X=S.jours(D),{length:n,col:[T,O,Ha,B,C]}=D;
+ assert(X.n>=34&&X.t0.every(t=>![0,6].includes(new Date(t+12*36e5).getUTCDay())));assert(X.t0.includes(Date.UTC(2026,2,27))&&X.t0.includes(Date.UTC(2026,2,30)-36e5),'minuit à Londres, heure d’été comprise');assert.equal(X.t0[X.coupe],Date.UTC(2026,3,1)-36e5);
+ let nt=0;for(let z=0;z<400;z++){const g=S.regle(tire()),l=S.rejoue(X,g,0,X.n);if(new Set(l.map(x=>x[0])).size!==l.length)assert.fail('deux trades le même jour');
+  for(const[d,j,q,R,ri]of l){const i=(X.t0[d]-T[0])/MN,e=C[i+j],s=g.s,st=e+s*ri*C[i+480];let x=null;for(let k=j+1;k<=q&&x===null;k++)if(s*(s>0?Ha[i+k]:B[i+k])>=s*st)x=-1;
+   assert(j>=g.fe[0]&&j<g.fe[1]+g.mr+1&&q>j&&q-j<=g.mh);assert(x===null?R>-1.4:R<=-1,'stop mal compté');if(g.tp[0]===0)assert(R<=g.tp[1]+1e-9);nt++;
+   /* La décision d'entrer ne dépend que du passé : tout changer après l'entrée ne la change pas */
+   if(nt%40===1){const c=D.col.map(l=>l.slice());for(let k=i+j+1;k<n;k++)for(let y=1;y<5;y++)c[y][k]*=1.01;const l2=S.rejoue(S.jours({length:n,col:c}),g,d,d+1);assert(l2.length===1&&l2[0][1]===j&&Math.abs(l2[0][4]-ri)<1e-12,'le sweep voit le futur')}}}
+ assert(nt>200,'trop peu de sweeps '+nt);
+ /* Des cours assez longs pour un championnat : la suite jamais vue ne change pas le choix */
+ const G=bougies(Date.UTC(2024,7,1),640),X1=S.jours(G),c2=G.col.map(l=>l.slice());for(let k=0;k<G.length;k++)if(G.col[0][k]>=S.COUPE)for(let y=1;y<5;y++)c2[y][k]=G.col[y][k]*(1+.01*Math.sin(k/300));const X2=S.jours({length:G.length,col:c2});
+ for(let z=0;z<40;z++){const g=S.regle(tire());assert.deepEqual(S.rejoue(X1,g,0,X1.coupe),S.rejoue(X2,g,0,X2.coupe),'l’entraînement dépend de la période jamais vue')}
+ assert.deepEqual([...S.melange(50,3)].sort((a,b)=>a-b),Array.from({length:50},(_,i)=>i));
+ const bon=S.regle(S.DEPART.p),som=S.DEPART.p.reduce((a,x)=>a+x,0),b=S.defi({p:S.DEPART.p,no:-som},p=>-p.reduce((a,x)=>a+x,0),al,false);assert(b.no>-som&&bon.s===-1);
+ /* Le direct : le champion en place ne compte que les jours arrivés après lui, une seule fois */
+ const E={},t0=X1.t0[X1.n-60],tot={...X1,n:X1.n-60,j:X1.j.slice(0,-60),t0:X1.t0.slice(0,-60)},p=[0,0,0,0,4,5,0,0,2,2,0,0,2];S.sweep(E,tot,0,t0,5);E.sweep.p=p;const at=S.rejoue(X1,S.regle(p),X1.n-60,X1.n).length;for(let z=0;z<2;z++)S.sweep(E,X1,0,X1.t0.at(-1)+J,5);
+ assert(at>10);assert.equal(E.sweep.fin.n,at);assert.equal(E.sweep.v,1);assert.equal(E.sweep.ri.length,S.RIVAUX);JSON.stringify(E);
+ console.log(`Sweep : vérifié, ${nt} trades recalculés`)}
