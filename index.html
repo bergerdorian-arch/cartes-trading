@@ -552,7 +552,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:600;font-size:15px;paddi
 <div id="jCorps"></div>
 <h2>Sauvegarde</h2>
 <p class="note" style="margin-top:0" id="jOu"></p>
-<div class="outils"><button type="button" id="jCopie">Copier une sauvegarde</button><button type="button" id="jTable">Copier pour un tableur</button><button type="button" id="jRest">Restaurer</button></div>
+<div class="outils"><button type="button" id="jCopie">Copier une sauvegarde</button><button type="button" id="jTable">Copier pour un tableur</button><button type="button" id="jRest">Restaurer</button><button type="button" id="jZero">Remettre à zéro</button><button type="button" id="jAvant" hidden>Reprendre l’ancien journal</button></div>
 <div id="jColle" hidden><textarea id="jCode" rows="3" aria-label="Sauvegarde à restaurer" placeholder="Colle ta sauvegarde ici" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea><button class="plein" type="button" id="jOk">Restaurer ces trades</button></div>
 <p class="note" id="jMsg" role="status" style="margin-top:12px"></p>
 </section>
@@ -1179,7 +1179,7 @@ function journal(){
   if(H.length)h+=`<h2>Ce que chaque habitude te rapporte</h2>${H.map(x=>`<button class="habit" type="button" data-open="${x.c}" data-deck="${byId[x.c].r}"><span>${esc(x.t)}<b class="${signe(x.v)}">${esc(argent(x.v))}</b></span><i class="${x.v<0?'m':''}" style="--l:${Math.max(2,Math.abs(x.v)/mx*100)}%"></i><small>${esc(plur(x.n,'trade','trades'))}. Lire « ${esc(byId[x.c].t)} »</small></button>`).join('')}`;
   h+=`<h2>Tes trades</h2>${l.map(t=>{const r=enRj(t),v=t.r??r;return `<button class="tr" type="button" data-trade="${t.id}"><span><b>${t.s<0?'Vente':'Achat'} ${esc(t.m||'sans marché')}</b><small>${esc(jour(t.d)+(t.h?' à '+t.h.replace(':',' h '):'')+(t.g?', '+TAGS[t.g][0].toLowerCase():'')+(clos(t)?'':((t.sa??t.st)!=null?', SL '+dec(t.sa??t.st):', sans SL')+(t.tp!=null?', TP '+dec(t.tp):'')))}</small></span><em class="${signe(v)}">${esc(clos(t)?t.r!=null?argent(t.r):r!=null?deuxR(r):'Fermé':'En cours')}${t.r!=null&&r!=null?`<small>${esc(deuxR(r))}</small>`:''}</em></button>`}).join('')}`;
  }
- $('jCorps').innerHTML=h;
+ $('jCorps').innerHTML=h;$('jAvant').hidden=!store.get('journal-avant');
  $('jOu').textContent=APPLI?pro()?'Tes trades restent dans ce navigateur, séparés de ceux du téléphone. Si tu effaces ses données, ils partent avec : copie une sauvegarde de temps en temps.':'Tes trades restent sur ce téléphone. Si tu supprimes l’application, ils partent avec elle : copie une sauvegarde de temps en temps, par exemple dans tes notes.':db?'Tes trades sont dans ta base privée, visible par toi seul.':'Tes trades restent sur cet appareil. Copie une sauvegarde de temps en temps.';
 }
 const F=$('fiche'),FF=$('fForm').elements;let enCours=null,surS=0;
@@ -1223,6 +1223,14 @@ $('fVoir').onclick=()=>{const t=enCours;F.close();gx().voir(t)};
 $('fSup').onclick=()=>{if(!surS){surS=1;$('fSup').textContent='Toucher encore pour supprimer';return}trades=trades.map(x=>x.id===enCours.id?{id:x.id,u:Date.now(),sup:1}:x);gardeJ();F.close();journal();$('jDit').textContent='Trade supprimé.'};
 $('jAjout').onclick=()=>fiche();$('jCorps').addEventListener('click',e=>{const b=e.target.closest('[data-trade]');if(b)fiche(trades.find(t=>t.id===b.dataset.trade))});
 async function copie(t,ok){try{await navigator.clipboard.writeText(t);$('jMsg').textContent=ok}catch{$('jColle').hidden=false;$('jCode').value=t;$('jCode').select();$('jMsg').textContent='La copie automatique est bloquée ici. Copie le texte sélectionné.'}}
+/* Remise à zéro : 100 €, plus aucun trade. L'ancien journal reste sur l'appareil, pour revenir en arrière. La date de départ est gardée, sinon les captures remises après ne compteraient pas. */
+let surZ=0;const finZ=t=>{surZ=0;$('jZero').textContent='Remettre à zéro';gardeJ();store.set('compte',CP);journal();GX?.rafraichis();$('jMsg').textContent=t};
+$('jZero').onclick=()=>{if(!surZ){surZ=1;$('jZero').textContent='Toucher encore pour tout effacer';$('jMsg').textContent=`${plur(vifs().length,'trade sera retiré','trades seront retirés')} et ton compte repartira de 100 €. Tu pourras reprendre l’ancien journal.`;return}
+ const l=vifs(),n=new Date(),z=x=>String(x).padStart(2,'0'),avant=JSON.stringify({journal:trades,compte:CP});
+ if(l.length)try{localStorage.setItem('cartes-journal-avant',avant)}catch{surZ=0;$('jZero').textContent='Remettre à zéro';$('jMsg').textContent='Je n’ai pas pu garder l’ancien journal, donc je n’ai rien effacé.';return}
+ const deb=[CP?.deb,...l.map(t=>t.d)].filter(Boolean).sort()[0]||`${n.getFullYear()}-${z(n.getMonth()+1)}-${z(n.getDate())}`;
+ trades=trades.map(t=>t.sup?t:{id:t.id,u:Date.now(),sup:1});CP={dep:100,deb,c:'€',aj:0};finZ(`Journal vide, compte à 100 €. Les trades fermés à partir du ${jour(deb)} compteront.`)};
+$('jAvant').onclick=()=>{const a=store.get('journal-avant');if(!a)return;const u=Date.now(),m=new Map(trades.map(t=>[t.id,t]));for(const t of propre(a.journal))if(!t.sup)m.set(t.id,{...t,u});trades=[...m.values()];CP=CPok(a.compte);localStorage.removeItem('cartes-journal-avant');finZ('Ancien journal repris. Les trades ajoutés depuis sont gardés aussi.')};
 $('jCopie').onclick=()=>copie(ecrit({journal:trades,compte:CP}),'Sauvegarde copiée. Colle-la dans un endroit privé.');
 /* Captures d'écran : lecture.js lit l'image sur l'appareil, la personne relit, puis les trades vont au journal */
 const LUD=$('lu'),LP={h:null,...store.get('lecture')};let luT=[];
