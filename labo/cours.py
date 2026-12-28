@@ -16,12 +16,12 @@ def lis(n):
         if os.path.exists(f'{DOS}/{n}.bin'):return np.fromfile(f'{DOS}/{n}.bin').reshape(6,-1).T
         return np.array(json.load(open(f'{DOS}/{n}.json')),float).reshape(-1,6)
     except Exception:return VIDE
-def net(a,i):
+def net(a,i,tout=False):
     """Trie, enlève les doublons (le dernier gagne), les bougies pas finies, les bougies vides et les prix absurdes isolés"""
     p=PAS[i];a=a[np.isfinite(a).all(1)];a=a[(a[:,1:5].min(1)>0)&(a[:,0]+p<=NOW)]
     if not len(a):return a
     a=a[np.argsort(a[:,0],kind='stable')];a=a[np.append(a[1:,0]!=a[:-1,0],True)];a[:,2]=a[:,1:5].max(1);a[:,3]=a[:,1:5].min(1);a=a[(a[:,2]>a[:,3])|(a[:,5]>0)]
-    m=pd.Series(a[:,4]).rolling(5,center=True,min_periods=1).median().to_numpy();s=.25 if i in('1h','1d') else .06;return a[(abs(a[:,4]/m-1)<s)&(a[:,2]/m<1+2*s)&(a[:,3]/m>1-2*s)][-MAXI[i]:]
+    m=pd.Series(a[:,4]).rolling(5,center=True,min_periods=1).median().to_numpy();s=.25 if i in('1h','1d') else .06;return a[(abs(a[:,4]/m-1)<s)&(a[:,2]/m<1+2*s)&(a[:,3]/m>1-2*s)][0 if tout else -MAXI[i]:]
 def pose(n,a,i,js=False):
     a=net(a,i)
     if len(a):
@@ -118,6 +118,19 @@ for k,s in YF.items():
             q=R['1h'];c,ia,ib=np.intersect1d(B['1h'][:,0],q[:,0],return_indices=True);r=np.median(q[ib[-300:],4]/B['1h'][ia[-300:],4]) if len(c)>50 else 1.;b=b.copy();b[:,1:5]*=r;y=y[y[:,0]>b[-1,0]].copy();y[:,5]=1;y=np.vstack([b,y])
         y=pose(f'{k}-{i}',y,i,i=='1h');R[i]=y
     print(k,*(f"{i} {len(a)} {dt.date.fromtimestamp(a[0,0]/1000) if len(a) else ''}" for i,a in R.items()),'1d',len(d),flush=True)
+# --- Sweep du Nasdaq (labo/sweep.mjs) : la minute depuis 2023 (quelques mois de plus pour la tendance), gardée à part car MAXI coupe nq-1m
+try:
+    a,m=lis('sweep-1m'),lis('nq-1m');d0=dt.datetime(2022,10,1,tzinfo=U).timestamp()*1000
+    if len(m) and(not len(a) or a[0,0]>d0+30*J or a[-1,0]<m[0,0]):
+        X=[a]
+        for y in range(2022,AN.year+1):
+            for q in(range(1,AN.month+1) if y==AN.year else(None,)):
+                x=histdata('NSXUSD',y,q)
+                if x is not None:X.append(net(x,'1m',True))
+        a=np.vstack(X)
+    if len(m) and len(a):
+        a=a[a[:,0]>=d0];a=a[np.argsort(a[:,0],kind='stable')];a=a[np.append(a[1:,0]!=a[:-1,0],True)];a=jonction(a,m,'1m');a.T.astype(float).tofile(f'{DOS}/sweep-1m.bin');print('sweep',len(a),*(dt.date.fromtimestamp(a[z,0]/1000) for z in(0,-1)),flush=True)
+except Exception as e:print('sweep',repr(e)[:200]);panne.append('sweep')
 # --- Cryptos
 def bina(s,i,j):
     z=telecharge(f'https://data.binance.vision/data/spot/{"monthly" if len(j)==7 else "daily"}/klines/{s}/{i}/{s}-{i}-{j}.zip')
