@@ -622,6 +622,39 @@ const der=B[n-1][0]+pas()*MN,ref=t.x??t.xf,i=rang(ref);if(i<0||ref>der)continue;
  document.addEventListener('visibilitychange',()=>{if(!actif)return;if(document.hidden)arret();else{essais=0;marche()}});
  addEventListener('online',()=>{if(actif){essais=0;marche()}});addEventListener('offline',()=>{if(!actif)return;coupe();etatR=B.length?'coupe':'panne';peinsEtat()});
  new ResizeObserver(()=>{dim=null;if(actif)redessine()}).observe(boite);
+ /* --- Image d'un trade : ses bougies sont gardées avec lui dans le journal, car Hyperliquid n'en rend que 5 000 par durée (3 jours en 1 min, 17 en 5 min, 52 en 15 min).
+    photo rend {i durée en minutes, t0, b [rang, ouverture, haut, bas, clôture] en prix du courtier, a entrée, z sortie, fini}, ou {non raison}. Elle lève une erreur si le réseau manque. */
+ const PAS_P=[[1,'1m'],[5,'5m'],[15,'15m'],[60,'1h'],[240,'4h'],[1440,'1d']];
+ async function photo(t){const k=cle(t.m),M=k&&MARCHES[k];if(!M||t.e==null)return{non:'marche'};
+  const a=t.h?quandT(t.d,t.h):null,z=t.f?quandT(...t.f.split('T')):null,now=Date.now();if(a==null&&z==null)return{non:'heure'};
+  const q0=a??z,q1=z??(clos(t)?a:now),durs=(z!=null&&a!=null||!clos(t))?q1-q0:0;if(q0>now)return{non:'heure'};
+  const lis=async(i,d,f)=>{const l=await demande({type:'candleSnapshot',req:{coin:M.co,interval:i,startTime:Math.round(d),endTime:Math.round(f)}});if(!Array.isArray(l))throw Error('format');return l.map(x=>[+x.t,+x.o,+x.h,+x.l,+x.c]).filter(x=>x.every(Number.isFinite)&&x[4]>0)};
+  /* La durée la plus fine qui montre tout le trade. Sans l'heure d'entrée, on élargit pour voir ce qui précède la sortie. */
+  const [w,i]=PAS_P.find(([w])=>w>=(a==null?5:1)&&durs/(w*MN)<=70&&(now-q0)/(w*MN)+45<4900)||PAS_P[5],p=w*MN,n=durs/p,av=Math.max(24,Math.round((60-n)*.65)),ap=Math.max(12,60-Math.round(n)-av);
+  const l=await lis(i,q0-av*p,q1+ap*p);if(!l.some(b=>b[0]<=q0&&b[0]+p>q0))return{non:'vieux'};
+  let o=t.o;if(o==null){const v=a!=null?t.e:t.x;if(v==null)return{non:'heure'};
+   const f=PAS_P.find(([w])=>(now-q0)/(w*MN)+5<4900),m=f&&f[0]<w?await lis(f[1],q0-2*f[0]*MN,q0+f[0]*MN):l,b=m.filter(b=>b[0]<=q0).pop()||l.filter(b=>b[0]<=q0).pop();
+   o=[0,Q.d[k]?.o||0].find(o=>v-o>=b[3]&&v-o<=b[2])??v-(b[2]+b[3])/2}
+  if(Math.abs(o)>t.e*.03)return{non:'loin'};
+  const t0=l[0][0],r=x=>+(x+o).toFixed(M.d+2);return{i:w,t0,a,z,fini:clos(t)&&now>=q1+ap*p,b:l.map(b=>[Math.round((b[0]-t0)/p),r(b[1]),r(b[2]),r(b[3]),r(b[4])])}}
+ /* Le dessin, refait à chaque affichage avec le SL et le TP du trade. petit : vignette de la liste, sans texte. */
+ function image(t,f,petit){const L=petit?96:360,Ht=petit?54:236,dr=petit?2:78,bas=petit?2:20,ht=petit?2:10,p=f.i*MN,n=f.b[f.b.length-1][0]+1,pl=L-dr,bw=pl/n,g=cle(t.m),d=g?MARCHES[g].d:2,fin=clos(t),sl=!fin&&t.sa!=null?t.sa:t.st;
+  let hi=Math.max(...f.b.map(b=>b[2])),lo=Math.min(...f.b.map(b=>b[3]));const e0=(hi-lo)||hi*.001,N=[['Entrée',t.e,ENCRE],['SL',sl,'#ff8a82'],['TP',t.tp,'#5fdcb8'],['Sortie',fin?t.x:null,(t.r??t.s*((t.x??t.e)-t.e))<0?'#ff8a82':'#5fdcb8']].filter(q=>q[1]!=null),H=hi+e0*2.5,B0=lo-e0*2.5,vus=N.filter(q=>q[1]<=H&&q[1]>=B0),hors=N.filter(q=>!vus.includes(q));
+  for(const q of vus){hi=Math.max(hi,q[1]);lo=Math.min(lo,q[1])}const m=(hi-lo)*.04;hi+=m;lo-=m;
+  const F=x=>x.toFixed(1),Y=v=>ht+(hi-v)/(hi-lo)*(Ht-ht-bas),Xt=q=>Math.max(0,Math.min(pl,(Math.floor((q-f.t0)/p)+.5)*bw)),xa=f.a!=null?Xt(f.a):null,xz=fin?f.z!=null?Xt(f.z):null:pl,x1=xa??0,x2=xz??pl;
+  let h=`<rect width="${L}" height="${Ht}" fill="${FOND}"/>`;const v=k=>vus.find(q=>q[0]===k),zone=(q,c)=>{if(q&&x2>x1){const y=Y(q[1]),y0=Y(t.e);h+=`<rect x="${F(x1)}" y="${F(Math.min(y,y0))}" width="${F(x2-x1)}" height="${F(Math.abs(y-y0))}" fill="${c}" opacity=".13"/>`}};if(v('Entrée')){zone(v('SL'),'#ff8a82');zone(v('TP'),'#5fdcb8')}
+  for(const s of[1,-1]){let m='',c='';for(const b of f.b){if((b[4]>=b[1]?1:-1)!==s)continue;const x=(b[0]+.5)*bw,y=Y(Math.max(b[1],b[4])),y2=Y(Math.min(b[1],b[4]));m+=`M${F(x)} ${F(Y(b[2]))}V${F(Y(b[3]))}`;c+=`M${F(x-bw*.36)} ${F(y)}h${F(bw*.72)}v${F(Math.max(.8,y2-y))}h${F(-bw*.72)}z`}const k=s>0?OR:FEU;if(m)h+=`<path d="${m}" stroke="${k}" stroke-width="${petit?.6:.9}" fill="none"/><path d="${c}" fill="${k}"/>`}
+  for(const [k,x,c] of vus)if(k!=='Sortie'||xz==null)h+=`<path d="M${F(k==='Sortie'?0:x1)} ${F(Y(x))}H${pl}" stroke="${c}" stroke-width="${petit?.8:1.1}"${k==='Entrée'?'':' stroke-dasharray="4 3"'}/>`;
+  const S=v('Sortie'),pt=(x,y,c)=>`<circle cx="${F(x)}" cy="${F(y)}" r="${petit?2.6:4.5}" fill="${c}" stroke="${FOND}" stroke-width="${petit?.8:1.5}"/>`;
+  if(S&&xz!=null&&xa!=null&&v('Entrée'))h+=`<path d="M${F(xa)} ${F(Y(t.e))}L${F(xz)} ${F(Y(t.x))}" stroke="${S[2]}" stroke-width="${petit?1:1.6}" stroke-dasharray="2 3"/>`;
+  if(xa!=null&&v('Entrée'))h+=pt(xa,Y(t.e),ENCRE);if(S&&xz!=null)h+=pt(xz,Y(t.x),S[2]);
+  if(!petit){/* Étiquettes à droite, écartées quand deux prix se touchent */
+   const E=vus.map(q=>({q,y:Y(q[1])})).sort((x,y)=>x.y-y.y),pas=26,mx=Ht-bas-4;E.forEach((x,i)=>{x.y=Math.max(i?E[i-1].y+pas:ht+8,x.y)});for(let i=E.length-1;i>=0;i--)E[i].y=Math.min(i<E.length-1?E[i+1].y-pas:mx-8,E[i].y);
+   for(const {q,y} of E)h+=`<path d="M${pl} ${F(Y(q[1]))}L${pl+6} ${F(y)}" stroke="${q[2]}" stroke-width="1" opacity=".6"/><text x="${pl+9}" y="${F(y-1)}" fill="${q[2]}" font-size="11" font-weight="600">${q[0]}</text><text x="${pl+9}" y="${F(y+11)}" fill="${q[2]}" font-size="11">${nb(q[1],Math.max(d,Math.min(5,(String(q[1]).split('.')[1]||'').length)))}</text>`;
+   const h1=q=>{const x=new Date(q);return f.i>=1440?`${x.getDate()} ${MO[x.getMonth()]}`:f.i>=60?`${x.getDate()} ${MO[x.getMonth()]} ${heure(q)}`:heure(q)};for(const [k,q] of[[0,f.t0],[1,f.t0+(n>>1)*p],[2,f.t0+(n-1)*p]])h+=`<text x="${[4,pl/2,pl-2][k]}" y="${Ht-6}" fill="${DOUX}" font-size="10.5" text-anchor="${['start','middle','end'][k]}">${h1(q)}</text>`}
+  const dit=`${t.s<0?'Vente':'Achat'} ${t.m}. ${N.map(q=>`${q[0]} ${nb(q[1],Math.max(d,1))}`).join(', ')}`;
+  return{svg:`<svg viewBox="0 0 ${L} ${Ht}" ${petit?'aria-hidden="true"':`role="img" aria-label="${esc(dit)}"`}>${h}</svg>`,hors:hors.map(q=>q[0]),pas:DUREES.find(q=>q[2]===f.i)[1]}}
+
  {const g=store.get('graphe-vu');if(g?.i===Q.i&&g.m===Q.m&&Array.isArray(g.b)&&g.b.every(x=>Array.isArray(x)&&x.length===6&&x.every(Number.isFinite))&&g.b.length){const k=D-(g.o||0);brut=g.b.map(b=>[b[0],b[1]+k,b[2]+k,b[3]+k,b[4]+k,b[5]]);refait();vu=g.t;cours=B[B.length-1][4];etatR='coupe'}}
  reglages();
  function infoM(){const A=B.length>21?calc().A:[],a=A[A.length-1];return{n:mc().n,v:mc().v||mc().n,cours:cours?cours-D:0,atr:a>0?a:null,d:dg(),duree:DUREES.find(d=>d[0]===Q.i)[1]}}
@@ -632,7 +665,7 @@ const der=B[n-1][0]+pas()*MN,ref=t.x??t.xf,i=rang(ref);if(i<0||ref>der)continue;
   /* Prix du courtier estimé pour un marché : p maintenant, f à la fermeture s'il est fermé */
   prix(m){const k=cle(m);if(!k)return{non:'marche'};const o=ecartDe(k);if(o==null&&/ft$/i.test(m))return{non:'cale'};const q=SU.p[k];if(!q)return{non:'attente'};return{p:q.p+(o||0),t:q.t,cale:o!=null,ferme:ferme(k),f:ferme(k)&&SU.f[k]?SU.f[k]+(o||0):null,d:MARCHES[k].d}},
   peau(){teintes();evV='';if(actif){peins();peinsCarnet(1)}},
-  choix,voir,aller:marcheA,ecartDe,marches:MARCHES,ailleurs:AILLEURS,zonesDe:k=>Q.z[k]||[],peut:t=>!!cle(t.m)&&t.e!=null,
+  photo,image,choix,voir,aller:marcheA,ecartDe,marches:MARCHES,ailleurs:AILLEURS,zonesDe:k=>Q.z[k]||[],peut:t=>!!cle(t.m)&&t.e!=null,
   /* Le même marché dans ce graphique, quand il existe */
   comme(s){const v=[...VANTAGE,...COMPTANT].find(q=>q[0]===s)?.[2],k=v&&Object.keys(MARCHES).find(k=>MARCHES[k].v===v);if(k&&k!==Q.m)bascule(k)},
   marche:infoM,
