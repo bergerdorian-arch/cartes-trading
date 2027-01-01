@@ -336,7 +336,7 @@ html[data-v=graphe],html[data-v=terminal]{color-scheme:dark;--bg:#1c0f0c;--ink:#
 .habit{display:block;width:100%;padding:12px 0}.habit span{display:flex;justify-content:space-between;gap:12px;font-weight:600}.habit small{display:block;font-size:14px;color:var(--soft)}
 .habit i{display:block;height:10px;border-radius:9px;margin:7px 0 5px;background:#1f9d7e;width:var(--l)}.habit i.m{background:#e0564d}
 .tr{display:flex;align-items:center;gap:14px;width:100%;padding:12px 0;border-top:1px solid var(--press)}.tr>span{flex:1}.tr b{display:block;font-weight:600;line-height:1.3}.tr small{display:block;font-size:14px;color:var(--soft)}
-.tph{flex:none;width:80px;height:45px;border-radius:8px;overflow:hidden;background:var(--press)}.tph svg,.fph svg{display:block;width:100%;height:auto}html.pro .tph{width:64px;height:36px;border-radius:0}.fph{margin:0}.fph svg{border-radius:14px}html.pro .fph svg{border-radius:0}.fph figcaption{margin-top:8px;font-size:14px;line-height:1.4;color:var(--soft)}.fph:empty{display:none}
+.tph{flex:none;width:80px;height:45px;border-radius:8px;overflow:hidden;background:var(--press)}.tph svg,.fph svg{display:block;width:100%;height:auto}html.pro .tph{width:64px;height:36px;border-radius:0}.fph{margin:0}.fph ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px;font-size:14px}.fph li{display:flex;gap:8px;align-items:baseline}.fph li i{flex:none;width:12px;height:4px;border-radius:2px;transform:translateY(-4px)}.fph svg{border-radius:14px}html.pro .fph svg{border-radius:0}.fph figcaption{margin-top:8px;font-size:14px;line-height:1.4;color:var(--soft)}.fph:empty{display:none}
 .tr em{font-style:normal;text-align:right;font-weight:700;letter-spacing:-.02em;white-space:nowrap}.tr em small{font-weight:500;letter-spacing:0}
 .pos{color:light-dark(#0b7a5e,#4fd8b4)}.neg{color:light-dark(#c2352c,#ff8a82)}
 .fiche{width:min(100%,560px);max-width:none;max-height:none;height:100dvh;margin:0 auto;padding:0;border:0;background:var(--bg);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
@@ -1135,11 +1135,14 @@ function gardeJ(){setTimeout(photos);trades=propre(trades);let ok=true;try{local
    Un trade en cours, ou fermé depuis peu, est complété à la prochaine ouverture. k : ce qui oblige à refaire l'image quand on corrige le trade. */
 const PH=(o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{})(store.get('photos')),phNon=new Map();let phOcc=false,phRe=false,phT=0,phPlein=false;
 for(const k in PH)if(!Array.isArray(PH[k]?.b)||!PH[k].b.length||!PH[k].b.every(b=>Array.isArray(b)&&b.length===5&&b.every(Number.isFinite))||!Number.isFinite(PH[k].t0)||![1,5,15,60,240,1440].includes(PH[k].i))delete PH[k];
+/* Indicateurs gardés avec l'image : mal formés, ils sont recalculés */
+for(const k in PH){const n=PH[k].n;if(!n)continue;const c=l=>Array.isArray(l)&&l.every(x=>Array.isArray(x)&&x.length===2&&x.every(Number.isFinite));if(n.v&&!([5,1,15,60].includes(n.i)&&c(n.v)&&c(n.a)&&c(n.b)&&(n.p==null||Number.isFinite(n.p))&&(n.s==null||Array.isArray(n.s)&&n.s.length===3&&n.s.every(Number.isFinite))))delete PH[k].n}
 const cleP=t=>[t.d,t.h||'',t.f||'',t.e,t.x??'',t.m,t.s,clos(t)?1:0].join('|');
 const RAISON={marche:'Pas d’image : ce marché n’a pas de cours ici.',heure:'Pas d’image : il me faut l’heure d’entrée, ou celle de sortie avec son prix.',vieux:'Pas d’image : les cours de ce moment-là ne sont plus disponibles.',loin:'Pas d’image : à cette heure, le cours est trop loin de ton prix. Vérifie la date, l’heure et le prix.'};
 async function photos(){if(!APPLI)return;if(phOcc){phRe=true;return}phOcc=true;clearTimeout(phT);let rate=false;
- try{for(const t of vifs()){const k=cleP(t),p=PH[t.id];if(phNon.get(t.id)?.k===k||p&&p.k===k&&(p.fini||Date.now()-p.q<6e4))continue;
-  let f;try{f=await gx().photo(t)}catch{rate=true;break}
+ try{for(const t of vifs()){const k=cleP(t),p=PH[t.id];if(phNon.get(t.id)?.k===k||p&&p.k===k&&p.n&&(p.fini||Date.now()-p.q<6e4))continue;
+  if(p?.k===k&&p.fini){let n;try{n=await gx().indics(t,p)}catch{rate=true;break}if(PH[t.id]===p){p.n=n;gardeP();montreP(t.id)}continue}
+  let f;try{f=await gx().photo(t);if(!f.non)f.n=await gx().indics(t,f)}catch{rate=true;break}
   const v=vifs().find(x=>x.id===t.id);if(!v||cleP(v)!==k)continue;
   if(f.non){if(p?.k===k){p.fini=true}else{delete PH[t.id];phNon.set(t.id,{k,non:f.non})}}
   else if(p?.k===k&&f.i>p.i)p.fini=true; // les bougies fines ne sont plus disponibles : la première image reste la meilleure
@@ -1152,7 +1155,7 @@ function montreP(id){const t=vifs().find(t=>t.id===id);if(!t)return;const b=docu
 function grandeP(t){const e=$('fPh');if(!t||!APPLI){e.innerHTML='';return}const f=PH[t.id];
  if(!f){e.innerHTML=`<figcaption>${esc(RAISON[phNon.get(t.id)?.non]||(t.e==null?'Pas d’image : il manque le prix d’entrée.':navigator.onLine?'L’image du trade se prépare.':'L’image se fera avec Internet.'))}</figcaption>`;return}
  const g=gx().image(t,f),l=[`Bougies de ${g.pas}, cours d’Hyperliquid recalés sur ton prix ${f.a!=null?'d’entrée':'de sortie'}.`];if(f.a==null)l.push('L’heure d’entrée n’est pas notée : seul son prix est tracé.');if(clos(t)&&f.z==null)l.push('L’heure de sortie n’est pas notée.');if(g.hors.length)l.push(`Trop loin pour tenir dans l’image : ${g.hors.join(', ')}.`);if(phPlein)l.push('La mémoire de l’appareil est pleine : cette image ne sera pas gardée.');
- e.innerHTML=g.svg+`<figcaption>${esc(l.join(' '))}</figcaption>`}
+ e.innerHTML=g.svg+(g.ind.length?`<ul>${g.ind.map(([c,x])=>`<li><i style="background:${c}"></i>${esc(x)}</li>`).join('')}</ul>`:'')+`<figcaption>${esc(l.join(' '))}</figcaption>`}
 addEventListener('online',()=>photos());setTimeout(()=>{if(vifs().length)photos()},4000);
 /* Compte suivi : dépôt, date de départ, monnaie, ajustement. Il reste sur l'appareil. */
 const CPok=o=>o&&o.dep>0&&/^\d{4}-\d\d-\d\d$/.test(o.deb)?{dep:+o.dep,deb:o.deb,c:o.c==='$'?'$':'€',aj:Number.isFinite(o.aj)?o.aj:0}:null;let CP=CPok(store.get('compte'));const mon=()=>CP?.c||'€';
