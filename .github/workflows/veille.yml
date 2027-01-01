@@ -1,0 +1,27 @@
+name: Veille du setup
+on:
+  schedule: # secours : le labo relance aussi ce programme toutes les 2 heures. Un lancement en trop attend, puis prend la suite
+    - cron: '37 4-19 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      mode: {description: 'veille, ou essai pour recevoir une notification de test', default: veille}
+  push:
+    branches: [claude/project-thread-ck3zby] # essai : rien n'est envoyé
+    paths: ['veille/**', '.github/workflows/veille.yml']
+permissions:
+  contents: read
+concurrency: {group: "veille-${{ github.ref }}-${{ inputs.mode == 'essai' && 'essai' || 'veille' }}"} # une seule veille à la fois, la suivante en attente
+jobs:
+  veille:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env: {NTFY_SUJET: '${{ secrets.NTFY_SUJET }}'} # dépôt public : le nom du canal reste secret
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 veille/essais.py
+      - if: github.event_name == 'push'
+        run: python3 veille/guetteur.py ecart && python3 veille/guetteur.py rejoue | tail -12
+      - if: github.event_name != 'push' && inputs.mode == 'essai'
+        run: python3 veille/guetteur.py essai
+      - if: github.event_name != 'push' && inputs.mode != 'essai'
+        run: python3 -u veille/guetteur.py 330
