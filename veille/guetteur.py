@@ -119,3 +119,10 @@ if __name__=='__main__':
     for t,q,m in r:print('\n',heure(t).strftime('%a %d/%m %H:%M'),q['vue'],m[0]);print(m[1])
     print(len(r))
   else:veille(float(a))
+  if a=='ecart':
+    f=m[-1][0]//1000
+    for n,q in(('NQ%3DF',f'interval=1m&period1={f-172800}&period2={f}'),('NQ%3DF',f'interval=5m&period1={f-400000}&period2={f}'),('NQH27.CME',f'interval=1m&period1={f-172800}&period2={f}'),('NQH27.CME','interval=1m&range=5d'),('QQQ','interval=1m&range=5d'),('MNQ%3DF',f'interval=1m&period1={f-172800}&period2={f}')):
+      for hote in('query1','query2'):
+        try:
+          z=json.loads(lit(f'https://{hote}.finance.yahoo.com/v8/finance/chart/{n}?{q}'))['chart']['result'][0];t=z.get('timestamp',[]);print('DIAG',hote,n,q[:22],len(t),t[:1],t[-1:],z['meta'].get('regularMarketPrice'),z['meta'].get('exchangeDataDelayedBy'))
+        except Exception as e:print('DIAG',hote,n,repr(e))
