@@ -10,15 +10,21 @@ def bougies(i,n,now=None):
   now=now or int(time.time()*1000);d=DUREE[i]*MIN
   q=json.loads(lit('https://api.hyperliquid.xyz/info',{'type':'candleSnapshot','req':{'coin':NOM,'interval':i,'startTime':now-n*d,'endTime':now}}))
   return [(x['t'],*(float(x[k]) for k in'ohlcv')) for x in q if x['t']+d<=now]
-def ecart(m1,ref=None):
-  """Écart entre le contrat NQ de Chicago (à 1 ou 2 points de Vantage, 10 min de retard) et Hyperliquid, aux mêmes minutes."""
+RELEVES={} # heure du prix de Chicago -> écart
+def point(m1):
+  """Dernier prix du contrat NQ de Chicago chez Yahoo (à 1 ou 2 points de Vantage, 10 min de retard), moins Hyperliquid à la même minute."""
+  z=json.loads(lit('https://query1.finance.yahoo.com/v8/finance/chart/NQ%3DF?interval=1m&range=1d'))['chart']['result'][0]['meta']
+  t=z['regularMarketTime']*1000;x=[b for b in m1 if b[0]<=t<b[0]+MIN]
+  if not x:return None
+  b=x[0];f=(t-b[0])/MIN;return t,z['regularMarketPrice']-(b[1]+(b[4]-b[1])*f) # prix estimé à la seconde près
+def ecart(m1,age=40):
+  """Médiane des derniers relevés de moins de 40 minutes."""
   try:
-    ref=ref or m1[-1][0];f=ref//1000
-    r=json.loads(lit(f'https://query1.finance.yahoo.com/v8/finance/chart/NQ%3DF?interval=1m&period1={f-5400}&period2={f+60}'))['chart']['result'][0]
-    nq={t*1000:c for t,c in zip(r.get('timestamp',[]),r['indicators']['quote'][0].get('close',[])) if c}
-    d=sorted(nq[x[0]]-x[4] for x in m1 if ref-45*MIN<=x[0]<=ref and x[0] in nq)
-    return d[len(d)//2] if len(d)>=8 else None
-  except Exception as e:print('écart indisponible',type(e).__name__);return None
+    q=point(m1)
+    if q:RELEVES[q[0]]=q[1]
+  except Exception as e:print('écart indisponible',type(e).__name__)
+  d=sorted(v for t,v in sorted(RELEVES.items())[-7:] if t>=m1[-1][0]-age*MIN)
+  return d[len(d)//2] if d else None
 def gex():
   """Rang du GEX de la veille sur un an : bas = le mouvement peut pousser."""
   try:
@@ -79,6 +85,7 @@ def veille(minutes):
       continue
     if prevenu:prevenu=False
     now=int(time.time()*1000);tu=silence(now,S['1m'])
+    if now//MIN%5==0:ecart(S['1m'])
     for q in cherche(S):
       if now-q['t']-DUREE[q['conf']]*MIN>2*MIN or cle(q) in vus:continue # confirmation trop vieille ou déjà dite
       if tu:print(hm(now,now),'setup pendant',tu,': ignoré');continue
@@ -111,18 +118,9 @@ if __name__=='__main__':
     if not SUJET:sys.exit('secret NTFY_SUJET absent')
     m=bougies('1m',200);e=ecart(m);print('écart Vantage trouvé' if e is not None else'écart indisponible')
     envoie('Essai réussi',"Ton téléphone est bien branché. La prochaine alerte sera un vrai setup.",f'{GRAPHE}5#essai')
-  elif a=='ecart':
-    m=bougies('1m',4900);print('gex',gex())
-    for h in(6,26,30,50):print('écart il y a',h,'h :',ecart(m,m[-1][0]-h*60*MIN))
+  elif a=='ecart':m=bougies('1m',4900);print('gex',gex(),'écart au dernier prix de Chicago',ecart(m,9e9),[str(heure(t)) for t in RELEVES])
   elif a=='rejoue':
     r,t0=rejoue();print('M1 depuis',heure(t0))
     for t,q,m in r:print('\n',heure(t).strftime('%a %d/%m %H:%M'),q['vue'],m[0]);print(m[1])
     print(len(r))
   else:veille(float(a))
-  if a=='ecart':
-    f=m[-1][0]//1000
-    for n,q in(('NQ%3DF',f'interval=1m&period1={f-172800}&period2={f}'),('NQ%3DF',f'interval=5m&period1={f-400000}&period2={f}'),('NQH27.CME',f'interval=1m&period1={f-172800}&period2={f}'),('NQH27.CME','interval=1m&range=5d'),('QQQ','interval=1m&range=5d'),('MNQ%3DF',f'interval=1m&period1={f-172800}&period2={f}')):
-      for hote in('query1','query2'):
-        try:
-          z=json.loads(lit(f'https://{hote}.finance.yahoo.com/v8/finance/chart/{n}?{q}'))['chart']['result'][0];t=z.get('timestamp',[]);print('DIAG',hote,n,q[:22],len(t),t[:1],t[-1:],z['meta'].get('regularMarketPrice'),z['meta'].get('exchangeDataDelayedBy'))
-        except Exception as e:print('DIAG',hote,n,repr(e))

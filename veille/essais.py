@@ -27,6 +27,8 @@ assert silence(h(2026,12,30,15,35),[])and silence(h(2026,12,30,9,14),[]) and not
 assert silence(h(2027,3,16,14,35),[])=='ouverture de New York','les deux semaines où New York est à 5 heures de Paris'
 n=suite([1000.]*120,fin=h(2026,12,30,16,2));assert silence(h(2026,12,30,16,3),n) is None
 n[-2]=(n[-2][0],1000,1030,990,1000,9);assert silence(h(2026,12,30,16,3),n)=='news' and silence(h(2026,12,30,16,31),n) is None
+G.lit=lambda u:'{"chart":{"result":[{"meta":{"regularMarketTime":%d,"regularMarketPrice":1300}}]}}'%(T0//1000-600)
+m=suite([1020.]*60);assert G.ecart(m)==280 and G.ecart([(b[0]+60*MIN,*b[1:]) for b in m]) is None
 # la boucle : une seule alerte, pas de répétition après un relais, un envoi raté est retenté
 import types
 envois=[];hor=[T0/1000+61];G.SUJET='x';E=etat(bon);rate=[1]
