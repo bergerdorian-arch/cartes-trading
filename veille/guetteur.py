@@ -13,8 +13,9 @@ def bougies(i,n,now=None):
 def ecart(m1,ref=None):
   """Écart entre le contrat NQ de Chicago (à 1 ou 2 points de Vantage, 10 min de retard) et Hyperliquid, aux mêmes minutes."""
   try:
-    r=json.loads(lit('https://query1.finance.yahoo.com/v8/finance/chart/NQ=F?interval=1m&range=5d'))['chart']['result'][0]
-    nq={t*1000:c for t,c in zip(r['timestamp'],r['indicators']['quote'][0]['close']) if c};ref=ref or m1[-1][0]
+    ref=ref or m1[-1][0];f=ref//1000
+    r=json.loads(lit(f'https://query1.finance.yahoo.com/v8/finance/chart/NQ%3DF?interval=1m&period1={f-5400}&period2={f+60}'))['chart']['result'][0]
+    nq={t*1000:c for t,c in zip(r.get('timestamp',[]),r['indicators']['quote'][0].get('close',[])) if c}
     d=sorted(nq[x[0]]-x[4] for x in m1 if ref-45*MIN<=x[0]<=ref and x[0] in nq)
     return d[len(d)//2] if len(d)>=8 else None
   except Exception as e:print('écart indisponible',type(e).__name__);return None
@@ -118,8 +119,3 @@ if __name__=='__main__':
     for t,q,m in r:print('\n',heure(t).strftime('%a %d/%m %H:%M'),q['vue'],m[0]);print(m[1])
     print(len(r))
   else:veille(float(a))
-  if a=='ecart':
-    for u in('NQ%3DF?interval=1m&range=5d','NQ%3DF?interval=1m&range=1d','NQ%3DF?interval=5m&range=5d'):
-      try:
-        z=json.loads(lit('https://query1.finance.yahoo.com/v8/finance/chart/'+u))['chart']['result'][0];print('DIAG',u,list(z),len(z.get('timestamp',[])),list(z['indicators']['quote'][0]),json.dumps(z['meta'])[:500])
-      except Exception as e:print('DIAG',u,repr(e))
