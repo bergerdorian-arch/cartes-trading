@@ -118,3 +118,8 @@ if __name__=='__main__':
     for t,q,m in r:print('\n',heure(t).strftime('%a %d/%m %H:%M'),q['vue'],m[0]);print(m[1])
     print(len(r))
   else:veille(float(a))
+  if a=='ecart':
+    for u in('NQ%3DF?interval=1m&range=5d','NQ%3DF?interval=1m&range=1d','NQ%3DF?interval=5m&range=5d'):
+      try:
+        z=json.loads(lit('https://query1.finance.yahoo.com/v8/finance/chart/'+u))['chart']['result'][0];print('DIAG',u,list(z),len(z.get('timestamp',[])),list(z['indicators']['quote'][0]),json.dumps(z['meta'])[:500])
+      except Exception as e:print('DIAG',u,repr(e))
