@@ -10,12 +10,12 @@ def bougies(i,n,now=None):
   now=now or int(time.time()*1000);d=DUREE[i]*MIN
   q=json.loads(lit('https://api.hyperliquid.xyz/info',{'type':'candleSnapshot','req':{'coin':NOM,'interval':i,'startTime':now-n*d,'endTime':now}}))
   return [(x['t'],*(float(x[k]) for k in'ohlcv')) for x in q if x['t']+d<=now]
-def ecart(m1):
+def ecart(m1,ref=None):
   """Écart entre le contrat NQ de Chicago (à 1 ou 2 points de Vantage, 10 min de retard) et Hyperliquid, aux mêmes minutes."""
   try:
-    r=json.loads(lit('https://query1.finance.yahoo.com/v8/finance/chart/NQ=F?interval=1m&range=1d'))['chart']['result'][0]
-    nq={t*1000:c for t,c in zip(r['timestamp'],r['indicators']['quote'][0]['close']) if c};recent=m1[-1][0]-45*MIN
-    d=sorted(nq[x[0]]-x[4] for x in m1 if x[0]>=recent and x[0] in nq)
+    r=json.loads(lit('https://query1.finance.yahoo.com/v8/finance/chart/NQ=F?interval=1m&range=5d'))['chart']['result'][0]
+    nq={t*1000:c for t,c in zip(r['timestamp'],r['indicators']['quote'][0]['close']) if c};ref=ref or m1[-1][0]
+    d=sorted(nq[x[0]]-x[4] for x in m1 if ref-45*MIN<=x[0]<=ref and x[0] in nq)
     return d[len(d)//2] if len(d)>=8 else None
   except Exception as e:print('écart indisponible',type(e).__name__);return None
 def gex():
@@ -110,7 +110,9 @@ if __name__=='__main__':
     if not SUJET:sys.exit('secret NTFY_SUJET absent')
     m=bougies('1m',200);e=ecart(m);print('écart Vantage trouvé' if e is not None else'écart indisponible')
     envoie('Essai réussi',"Ton téléphone est bien branché. La prochaine alerte sera un vrai setup.",f'{GRAPHE}5#essai')
-  elif a=='ecart':m=bougies('1m',4000);print(len(m),ecart(m),gex() is not None)
+  elif a=='ecart':
+    m=bougies('1m',4900);print('gex',gex())
+    for h in(6,26,30,50):print('écart il y a',h,'h :',ecart(m,m[-1][0]-h*60*MIN))
   elif a=='rejoue':
     r,t0=rejoue();print('M1 depuis',heure(t0))
     for t,q,m in r:print('\n',heure(t).strftime('%a %d/%m %H:%M'),q['vue'],m[0]);print(m[1])
