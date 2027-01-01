@@ -48,7 +48,7 @@ def message(q,S,ec,g):
   if g is not None:L.append('✅ GEX bas : ça peut pousser' if g<.5 else'⚠️ GEX haut : mouvement souvent freiné')
   a=oppose(S,q)
   if a:L.append(f"❌ Setup inverse plus grand ({p(a['depart'])} points, mèche {p(a['meche']+o)}) : prudence")
-  L.append('Prix ramenés vers Vantage, à quelques points près.' if ec is not None else'Prix Hyperliquid : Vantage est souvent 270 à 290 points plus haut, regarde les heures.')
+  L.append('Prix ramenés vers Vantage, à quelques points près.' if ec is not None else'Prix Hyperliquid : Vantage est environ 240 à 290 points plus haut, regarde les heures.')
   return f"{'SHORT' if s>0 else'LONG'} Nasdaq : setup confirmé",'\n'.join(L),f"{GRAPHE}{DUREE[q['conf']]}#{cle(q)}"
 def cle(q):return f"{'S' if q['sens']>0 else'L'}{q['tmeche']//(5*MIN)}"
 def envoie(titre,texte,lien,prio=4):
