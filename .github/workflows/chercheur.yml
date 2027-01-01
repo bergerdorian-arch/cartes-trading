@@ -1,0 +1,34 @@
+name: Chercheur du setup
+on:
+  schedule: # secours : le labo relance aussi ce programme toutes les 2 heures
+    - cron: '47 */4 * * *'
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-pbc60b] # essai : tout tourne en court, rien n'est publié
+    paths: ['chercheur/**', '.github/workflows/chercheur.yml']
+permissions:
+  contents: write
+concurrency: {group: 'chercheur-${{ github.ref }}'} # un seul à la fois, le suivant attend puis reprend où le premier s'est arrêté
+jobs:
+  cherche:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env: {GH_TOKEN: '${{ github.token }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip -q install numba numpy pandas requests
+      - run: python3 chercheur/essais.py
+      - uses: actions/cache/restore@v4
+        with: {path: nasdaq, key: 'nasdaq1-${{ github.run_id }}', restore-keys: nasdaq1-}
+      - name: Reprendre la recherche
+        run: |
+          git fetch -q --depth 1 origin apprentissage-donnees
+          if git cat-file -e FETCH_HEAD:setup.json 2>/dev/null; then git show FETCH_HEAD:setup.json > avant.json; fi
+      - run: python3 -u chercheur/chercheur.py nasdaq avant.json setup.json ${{ github.event_name == 'push' && '2' || '50' }}
+      - run: echo "JOUR=$(date -u +%F)" >> $GITHUB_ENV
+      - uses: actions/cache/save@v4
+        continue-on-error: true
+        with: {path: nasdaq, key: 'nasdaq1-${{ env.JOUR }}'}
+      - name: Publier
+        if: github.ref == 'refs/heads/main'
+        run: bash hft/publie.sh setup.json
