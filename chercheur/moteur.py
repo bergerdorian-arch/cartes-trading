@@ -7,7 +7,7 @@ MIN=60000;FRAIS=7e-5 # aller-retour, écart compris
 CHOIX=dict(
  D=[60,120,240,480],dep=[7,8,10,12,15,20],depmax=[20,30,99],ret=[.4,.5,.6,.7,.8],retmax=[.7,.8,.9,1.],loin=[.2,.35,.5],
  att=[4,8,15],mx=[90,180,300],conf=[1,5,15],sl=[0,1],marge=[.2,.5,1.,2.],tp=[1.5,2.,2.5,3.,4.,5.,6.,-1.,-2.],be=[0.,1.,1.5,2.],
- duree=[120,240,480,900],heures=[0,1,2,3,4],tend=[0,1,2,3,4],vite=[0,20,45],agite=[0,1,2],gex=[0,1,2],dom=[0,1],sens=[0,1,2])
+ duree=[120,240,480,900],heures=[0,1,2,3,4],tend=[0,1,2,3,4],vite=[0,20,45],agite=[0,1,2],gex=[0,1,2],dom=[0,1],sens=[0]) # toujours short et long : sinon il suffirait de suivre la hausse de ces années
 CLES=list(CHOIX)
 BASE=dict(D=120,dep=10,depmax=99,ret=.5,retmax=1.,loin=.35,att=8,mx=180,conf=1,sl=0,marge=.2,tp=3.,be=0.,duree=480,heures=0,tend=0,vite=0,agite=0,gex=0,dom=1,sens=0)
 vec=lambda p:np.array([float(p[k]) for k in CLES])

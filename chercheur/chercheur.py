@@ -1,13 +1,13 @@
 """Cherche sans arrêt de meilleurs réglages pour le setup de Dorian. Gratuit : aucune IA, aucun ordre réel.
 Usage : chercheur.py DOSSIER_COURS avant.json apres.json MINUTES
-1. Il apprend sur le Nasdaq de janvier 2023 à juin 2025. C'est la seule période qui sert à choisir.
+1. Il apprend sur le Nasdaq de janvier 2023 à décembre 2025. C'est la seule période qui sert à choisir.
 2. La même recherche, aussi longue, tourne sur trois faux marchés à pile ou face : ce qu'elle y trouve mesure la chance pure.
-3. L'examen, depuis juillet 2025, est affiché mais ne choisit jamais. 4. Le direct compte les trades simulés pris après le choix."""
+3. L'examen, depuis janvier 2026, est affiché mais ne choisit jamais. 4. Le direct compte les trades simulés pris après le choix."""
 import sys,os,json,time,io,zipfile,random,urllib.request as U,datetime as dt
 from multiprocessing import get_context
 from moteur import *
 ms=lambda *a:int(dt.datetime(*a,tzinfo=dt.timezone.utc).timestamp()*1000)
-DEBUT,COUPE=ms(2023,1,1),ms(2025,7,1);MINI=300;FAUX=3;DEB=1600
+DEBUT,COUPE=ms(2023,1,1),ms(2026,1,1);MINI=450;PRIX=.01;FAUX=3;DEB=1600
 def lit(u,corps=None):return U.urlopen(U.Request(u,None if corps is None else json.dumps(corps).encode(),{'Content-Type':'application/json','User-Agent':'Mozilla/5.0'}),timeout=40).read()
 
 # ----- Cours
@@ -58,12 +58,13 @@ def recents():
 # ----- Recherche
 cle=lambda p:','.join(f'{p[k]:g}' for k in CLES)
 def note(P,p):
-  """Note d'entraînement : gain moyen moins deux fois sa marge d'erreur, moins une pénalité si un semestre est mauvais. None : trop peu de trades."""
+  """Note d'entraînement : gain moyen moins deux fois sa marge d'erreur, moins une pénalité si un semestre est mauvais,
+  moins 0,01R par réglage changé : une version compliquée doit le mériter. None : trop peu de trades."""
   i,r,*_=joue(P,p,DEB);t=P['t'][i];k=(t>=DEBUT)&(t<COUPE)&(r>-99);i,r,t=i[k],r[k],t[k];n,m,se=bilan(t,r)
   if n<MINI:return None
   s=P['an'][i];u,j=np.unique(s,return_inverse=True);c=np.bincount(j);g=np.bincount(j,r)/c
   if len(u)<5 or c.min()<15:return None
-  return float(m-2*se-.25*max(0.,-g.min()))
+  return float(m-2*se-.25*max(0.,-g.min())-PRIX*sum(p[k]!=BASE[k] for k in CLES))
 def hasard(h):return{k:h.choice(v) for k,v in CHOIX.items()}
 def mute(p,h):
   p=dict(p)
