@@ -16,6 +16,8 @@ Labo de stratégies : le dossier labo/ rejoue des stratégies en cycles enchaîn
 
 Carnet d'ordres (dossier hft/) : deux fois par jour, au plus 280 minutes, une machine de GitHub écoute le carnet public d'Hyperliquid, puis HftBacktest y rejoue des robots avec délai et frais. Le réglage choisi la veille est jugé une seule fois sur la nouvelle séance, puis celle-ci rejoint l'apprentissage. `python3 hft/essais.py` vérifie le banc.
 
+Chercheur du setup (dossier chercheur/) : toutes les 2 heures, une machine de GitHub essaie pendant 50 minutes des variantes du setup « gros sweep puis retour » sur le Nasdaq à la minute (HistData.com, puis Hyperliquid en direct). Aucune IA, aucun ordre réel. Le choix se fait de janvier 2023 à décembre 2025 ; la suite est affichée mais ne choisit jamais. La même recherche tourne aussi longtemps sur trois faux marchés à pile ou face, pour mesurer la chance pure. `python3 chercheur/essais.py` vérifie le moteur.
+
 Machine learning (labo/apprend.py) : une fois par jour, un modèle LightGBM apprend sur les cours du labo, puis il est jugé sur six périodes successives qu'il n'a pas vues. `python3 labo/apprend_essais.py` vérifie qu'il ne trouve rien dans du hasard. Les deux résultats sont rangés dans la branche apprentissage-donnees (hft.json et ml.json). Aucun compte, aucun ordre réel.
 
 Une IA libre (Qwen3.5-4B, licence Apache 2.0) propose des idées de stratégies. Elle tourne sur la même machine, choisit dans une liste fermée de briques et ne voit jamais la période de contrôle.
